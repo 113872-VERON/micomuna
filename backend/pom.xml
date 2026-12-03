@@ -28,6 +28,8 @@
 	</scm>
 	<properties>
 		<java.version>21</java.version>
+		<!-- Opciones extra de la JVM de las pruebas (por ejemplo -Djdk.net.unixdomain.tmpdir=... en Windows). No usar -DargLine: pisaria el agente de JaCoCo. -->
+		<micomuna.test.jvmArgs>-Dfile.encoding=UTF-8</micomuna.test.jvmArgs>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -172,11 +174,47 @@
 						clave reales. Las propiedades del sistema pisan a esos archivos, así que las pruebas nunca arman
 						un asistente real ni llaman (y pagan) a la API. Las pruebas que necesitan otro proveedor lo fijan
 						ellas mismas con @SpringBootTest(properties=...) o @TestPropertySource, que tienen prioridad. -->
+					<!-- @{argLine} se completa con el agente de JaCoCo (prepare-agent). -->
+					<argLine>@{argLine} ${micomuna.test.jvmArgs}</argLine>
 					<systemPropertyVariables>
 						<micomuna.ia.proveedor>ninguno</micomuna.ia.proveedor>
 						<micomuna.ia.claude.api-key></micomuna.ia.claude.api-key>
 					</systemPropertyVariables>
 				</configuration>
+			</plugin>
+			<!-- Cobertura (MC-28). Solo informativa: no hay regla "check", asi que nunca rompe el build. El informe se
+			     arma en la fase test, para que ./mvnw test y ./mvnw verify lo generen. prepare-agent deja el agente en la
+			     propiedad argLine, que surefire toma solo (por eso no se fija argLine en surefire). -->
+			<plugin>
+				<groupId>org.jacoco</groupId>
+				<artifactId>jacoco-maven-plugin</artifactId>
+				<version>0.8.13</version>
+				<configuration>
+					<excludes>
+						<!-- Clase principal: solo arranca Spring. -->
+						<exclude>com/micomuna/MiComunaApplication*</exclude>
+						<!-- DTOs: records y clases de datos sin logica propia. -->
+						<exclude>com/micomuna/dtos/**</exclude>
+						<!-- Entidades JPA y enums: datos y getters/setters generados. -->
+						<exclude>com/micomuna/entities/**</exclude>
+						<exclude>com/micomuna/enums/**</exclude>
+					</excludes>
+				</configuration>
+				<executions>
+					<execution>
+						<id>prepare-agent</id>
+						<goals>
+							<goal>prepare-agent</goal>
+						</goals>
+					</execution>
+					<execution>
+						<id>report</id>
+						<phase>test</phase>
+						<goals>
+							<goal>report</goal>
+						</goals>
+					</execution>
+				</executions>
 			</plugin>
 		</plugins>
 	</build>
