@@ -1490,7 +1490,7 @@ describe('Reportar un problema', () => {
         await llegarConMapa();
 
         const aviso = el().querySelector('.aviso-ia') as HTMLElement;
-        expect(aviso.textContent?.trim()).toBe('Las fotos y la descripción pueden analizarse con inteligencia artificial para ayudar a la comuna a clasificar el reclamo.');
+        expect(aviso.textContent?.trim()).toBe('Para ayudar a la comuna a ordenar los reclamos, las fotos y la descripción pueden enviarse a un servicio de inteligencia artificial, que puede ser externo a la comuna. No se envían tu nombre, tu correo ni la ubicación. La IA solo sugiere: lo decide siempre la comuna.');
         // Solo informativo: no hay casilla ni se bloquea el botón.
         expect(el().querySelector('input[type="checkbox"]')).toBeNull();
         expect(boton('Enviar reclamo').disabled).toBe(false);
