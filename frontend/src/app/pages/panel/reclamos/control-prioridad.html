@@ -3,7 +3,7 @@
 </div>
 @switch (origen()) {
   @case ('PERSONAL') {
-    <p class="linea">Fijada por {{ prioridad()?.fijadaPor || 'el personal' }}@if (prioridad()?.fijadaEn) { el {{ prioridad()?.fijadaEn | date: 'dd/MM/yyyy' }}}.</p>
+    <p class="linea">Fijada por {{ prioridad()?.fijadaPor || 'el personal' }}@if (prioridad()?.fijadaEn) { el {{ prioridad()?.fijadaEn | date: 'd/M/yyyy H:mm' }}}.</p>
   }
   @case ('IA') {
     <p class="linea">Es la prioridad que sugirió la IA y todavía nadie la fijó. Si la elegís abajo, la confirmás.</p>

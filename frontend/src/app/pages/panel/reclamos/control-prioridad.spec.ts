@@ -54,7 +54,7 @@ describe('ControlPrioridad', () => {
   it('conPrioridadDelPersonalDiceQuienYCuandoYMarcaLaElegida', () => {
     const f = crear(DEL_PERSONAL);
 
-    expect(texto(f)).toContain('Fijada por Marta Gil el 26/11/2026.');
+    expect(texto(f)).toContain('Fijada por Marta Gil el 26/11/2026 ');
     expect(opcion(f, 'Media').getAttribute('aria-pressed')).toBe('true');
     expect(opcion(f, 'Alta').getAttribute('aria-pressed')).toBe('false');
   });

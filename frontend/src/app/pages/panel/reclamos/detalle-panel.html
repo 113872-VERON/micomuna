@@ -53,7 +53,7 @@
               }
             }
             @case ('NO_DISPONIBLE') {
-              <p class="ia-linea">La IA no pudo analizar este reclamo.</p>
+              <p class="ia-linea">La IA no analizó este reclamo: puede estar desactivada o haber fallado. Elegí el tipo y la prioridad a mano.</p>
             }
             @default {
               <p class="ia-linea">Todavía no hay sugerencia de la IA.</p>
@@ -108,7 +108,7 @@
               <div class="caja-error" role="alert">{{ m }}</div>
             }
           }
-          <p class="ia-aviso">La IA solo sugiere: el tipo lo decide la comuna.</p>
+          <p class="ia-aviso">La IA solo sugiere: el tipo y la prioridad los decide la comuna.</p>
         </section>
       }
 
@@ -153,7 +153,7 @@
               </div>
             }
           } @else {
-            <p class="ia-linea">Marcado como reclamo nuevo por {{ duplicados()?.marcadoNuevoPor || 'el personal' }} el {{ duplicados()?.marcadoNuevoEn | date: 'dd/MM/yyyy' }}.</p>
+            <p class="ia-linea">Marcado como reclamo nuevo por {{ duplicados()?.marcadoNuevoPor || 'el personal' }} el {{ duplicados()?.marcadoNuevoEn | date: 'd/M/yyyy H:mm' }}.</p>
           }
           @if (errorDuplicados(); as m) {
             <div class="caja-error" role="alert">{{ m }}</div>

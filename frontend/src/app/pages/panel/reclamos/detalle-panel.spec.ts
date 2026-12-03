@@ -680,7 +680,7 @@ describe('DetallePanel', () => {
       p.flush(reclamo({ posiblesDuplicados: { candidatos: [], marcadoNuevoPor: 'Marta Gil', marcadoNuevoEn: '2026-11-26T11:30:00' } }));
       f.detectChanges();
 
-      expect(textoTarjeta(f)).toContain('Marcado como reclamo nuevo por Marta Gil el 26/11/2026.');
+      expect(textoTarjeta(f)).toContain('Marcado como reclamo nuevo por Marta Gil el 26/11/2026 ');
       expect(tarjeta(f)!.querySelectorAll('button').length).toBe(0);
       expect(tarjeta(f)!.querySelectorAll('li').length).toBe(0);
     });
@@ -735,7 +735,7 @@ describe('DetallePanel', () => {
 
       expect(textoTarjeta(f)).toContain('La IA coincide con el tipo elegido: Bache o calle rota.');
       expect(textoTarjeta(f)).toContain('Se ve un farol apagado.');
-      expect(textoTarjeta(f)).toContain('La IA solo sugiere: el tipo lo decide la comuna.');
+      expect(textoTarjeta(f)).toContain('La IA solo sugiere: el tipo y la prioridad los decide la comuna.');
       expect(botonesDeTarjeta(f)).toEqual(['Cambiar tipo']);
     });
 
@@ -830,7 +830,7 @@ describe('DetallePanel', () => {
     it('noDisponibleLoDiceYDejaCambiarElTipo', () => {
       const f = crear('42', reclamo({ sugerenciaIa: { estado: 'NO_DISPONIBLE', coincide: false } }));
 
-      expect(textoTarjeta(f)).toContain('La IA no pudo analizar este reclamo.');
+      expect(textoTarjeta(f)).toContain('La IA no analizó este reclamo: puede estar desactivada o haber fallado.');
       expect(botonesDeTarjeta(f)).toEqual(['Cambiar tipo']);
     });
 
@@ -876,7 +876,7 @@ describe('DetallePanel', () => {
     it('conPrioridadDelPersonalDiceQuienYCuando', () => {
       const f = crear('42', reclamo({ prioridad: personal }));
 
-      expect(textoPrioridad(f)).toContain('Fijada por Marta Gil el 26/11/2026.');
+      expect(textoPrioridad(f)).toContain('Fijada por Marta Gil el 26/11/2026 ');
       expect(tarjetaPrioridad(f).querySelector('app-chip-prioridad .marca')).toBeNull();
     });
 
@@ -896,7 +896,7 @@ describe('DetallePanel', () => {
       p.flush(reclamo({ prioridad: { valor: 'ALTA', origen: 'PERSONAL', fijadaPor: 'Marta Gil', fijadaEn: '2026-11-26T11:00:00' } }));
       f.detectChanges();
 
-      expect(textoPrioridad(f)).toContain('Fijada por Marta Gil el 26/11/2026.');
+      expect(textoPrioridad(f)).toContain('Fijada por Marta Gil el 26/11/2026 ');
       expect(opcion(f, 'Alta').getAttribute('aria-pressed')).toBe('true');
     });
 
