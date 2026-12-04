@@ -1,6 +1,6 @@
 # Datos de demostración: Villa Demo
 
-Script `datos-demo.sql`: deja lista una comuna de ejemplo para grabar el video promocional y hacer la defensa.
+Script `datos-demo.sql`: deja lista una comuna de ejemplo para hacer la defensa.
 Todo es ficticio (nombres, correos y contraseña). Es solo para la base local de desarrollo.
 
 ## Qué carga
@@ -50,12 +50,12 @@ docker exec -e NLS_LANG=.AL32UTF8 micomuna-oracle bash -c \
 
 Cada corrida **borra todo lo de Villa Demo** (reclamos, fotos, sugerencias, historial, usuarios y la comuna, siempre por el
 slug `villa-demo-cordoba`) y lo vuelve a crear. No toca ninguna otra comuna ni al superadmin. Las fechas son relativas a
-"ahora": conviene correrlo justo antes de grabar. Los ids cambian en cada corrida, así que hay que volver a iniciar sesión.
+"ahora": conviene correrlo justo antes de la demo. Los ids cambian en cada corrida, así que hay que volver a iniciar sesión.
 
 ## Fotos
 
 Las fotos se guardan como BLOB en `reclamo_foto` (PNG o JPEG, hasta 3 por reclamo y origen). El script las carga desde SQL
 sin archivos externos: son 7 imágenes PNG de 320x240 con el texto "Foto de ejemplo", generadas para esto, y van embebidas en
-base64 dentro del script. Si para el video se quieren fotos reales, hay que subirlas desde la app (como vecino, al crear
+base64 dentro del script. Si se quieren fotos reales, hay que subirlas desde la app (como vecino, al crear
 el reclamo) o cargarlas con una herramienta que lea archivos (por ejemplo SQL Developer o SQLcl); un script SQL puro no
 puede leer archivos del disco del contenedor sin crear un `DIRECTORY` de Oracle.
