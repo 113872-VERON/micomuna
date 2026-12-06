@@ -53,6 +53,19 @@ describe('NuevaComuna', () => {
   const boton = (f: ComponentFixture<unknown>, texto: string) =>
     Array.from(el(f).querySelectorAll('button')).find((b) => b.textContent?.includes(texto));
 
+  it('elNombreAdmiteHasta50Caracteres', () => {
+    const f = crear();
+    completarLoMinimo(f);
+    escribir(f, 'nombre', 'a'.repeat(51));
+    enviar(f);
+    http.expectNone(URL);
+    expect(el(f).textContent).toContain('hasta 50 caracteres');
+
+    escribir(f, 'nombre', 'a'.repeat(50));
+    enviar(f);
+    http.expectOne(URL).flush(creada(true), { status: 201, statusText: 'Created' });
+  });
+
   it('ofreceLas24Jurisdicciones', () => {
     const opciones = (campo(crear(), 'provincia') as HTMLSelectElement).options;
     // 24 jurisdicciones más la opción vacía "Elegí la provincia"

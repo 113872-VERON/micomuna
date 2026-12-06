@@ -8,6 +8,8 @@ import { sesionGuard } from './auth/sesion.guard';
 // Las pantallas de una comuna reciben `slug`, `comuna` y los datos de la ruta como inputs
 // (withComponentInputBinding + paramsInheritanceStrategy 'always' en app.config.ts).
 export const routes: Routes = [
+  // Inicio de la plataforma (MC-100): pública, para elegir la comuna e ingresar. Va antes que `:slug`.
+  { path: '', pathMatch: 'full', loadComponent: () => import('./pages/inicio-plataforma/inicio-plataforma').then((m) => m.InicioPlataforma) },
   { path: 'inicio', canActivate: [sesionGuard, inicioDelVecinoGuard], loadComponent: () => import('./pages/inicio/inicio').then((m) => m.Inicio) },
   { path: 'sin-permiso', canActivate: [sesionGuard], loadComponent: () => import('./pages/sin-permiso/sin-permiso').then((m) => m.SinPermiso) },
   { path: 'no-encontrada', loadComponent: () => import('./pages/no-encontrada/no-encontrada').then((m) => m.NoEncontrada) },

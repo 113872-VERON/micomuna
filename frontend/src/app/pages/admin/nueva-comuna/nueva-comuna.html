@@ -62,7 +62,7 @@
         <div>
           <label for="nombre">Nombre</label>
           <input id="nombre" type="text" formControlName="nombre" autocomplete="off" [attr.aria-invalid]="c.nombre.touched && c.nombre.invalid" />
-          @if (c.nombre.touched && c.nombre.invalid) { <p class="msg-error" role="alert">Escribí el nombre de la comuna.</p> }
+          @if (c.nombre.touched && c.nombre.invalid) { <p class="msg-error" role="alert">Escribí el nombre de la comuna (hasta 50 caracteres).</p> }
         </div>
         <div class="par">
           <div>

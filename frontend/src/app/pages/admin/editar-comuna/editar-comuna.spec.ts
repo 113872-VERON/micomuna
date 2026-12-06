@@ -142,6 +142,19 @@ describe('EditarComuna', () => {
     expect(el(f).textContent).toContain('Escribí el nombre de la comuna');
   });
 
+  it('elNombreAdmiteHasta50CaracteresYNoMas', () => {
+    const f = crear();
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    escribir(f, 'nombre', 'a'.repeat(51));
+    guardar(f);
+    http.expectNone(`${URL}/5`);
+    expect(el(f).textContent).toContain('hasta 50 caracteres');
+
+    escribir(f, 'nombre', 'a'.repeat(50));
+    guardar(f);
+    http.expectOne(`${URL}/5`).flush(agua);
+  });
+
   it('muestraElErrorDelServidorYSigueEnLaPantalla', () => {
     const f = crear();
     const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);

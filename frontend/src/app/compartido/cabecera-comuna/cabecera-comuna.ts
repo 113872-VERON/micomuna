@@ -1,16 +1,15 @@
 import { Component, computed, input, signal } from '@angular/core';
 import { ComunaDto } from '../../auth/modelos';
+import { LogoMicomuna } from '../logo-micomuna/logo-micomuna';
 
 // Encabezado de las pantallas de una comuna: el nombre es lo más grande y "MiComuna" una marca chica.
 @Component({
   selector: 'app-cabecera-comuna',
+  imports: [LogoMicomuna],
   template: `
     <header class="cab">
       <div class="plataforma">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
-          <circle cx="12" cy="10" r="2.5" stroke="currentColor" stroke-width="2" />
-        </svg>
+        <app-logo-micomuna [tamano]="24" style="--logo-fondo: var(--p); --logo-pin: #fff" />
         MiComuna
       </div>
       <div class="comuna" [class.sin-logo]="!mostrarLogo()">

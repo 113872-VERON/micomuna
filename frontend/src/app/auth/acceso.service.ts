@@ -16,8 +16,8 @@ export class AccesoService {
     return this.http.post<AuthRespuesta>('/api/admin/login', { correo, clave });
   }
 
-  registrar(slug: string, nombre: string, correo: string, clave: string): Observable<AuthRespuesta> {
-    return this.http.post<AuthRespuesta>(this.url(slug, 'registro'), { nombre, correo, clave });
+  registrar(slug: string, nombre: string, correo: string, clave: string, aceptaTerminos: boolean): Observable<AuthRespuesta> {
+    return this.http.post<AuthRespuesta>(this.url(slug, 'registro'), { nombre, correo, clave, aceptaTerminos });
   }
 
   recuperar(slug: string, correo: string): Observable<void> {

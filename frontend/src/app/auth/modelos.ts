@@ -13,6 +13,15 @@ export interface ComunaDto {
   whatsapp?: string | null;
 }
 
+// Lo que publica GET /api/comunas (sin sesión) para la página de inicio de la plataforma.
+export interface ComunaResumenDto {
+  nombre: string;
+  slug: string;
+  provincia: string;
+  color: ColorComuna | string;
+  tieneLogo: boolean;
+}
+
 export interface UsuarioDto {
   id: number;
   nombre: string;
