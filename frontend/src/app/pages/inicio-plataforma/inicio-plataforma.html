@@ -1,0 +1,187 @@
+<div class="pagina" [style.--acento]="acento()">
+  <div class="franja">
+    <div class="ancho barra">
+      <a class="marca" routerLink="/" aria-label="MiComuna, inicio">
+        <app-logo-micomuna [tamano]="32" style="--logo-fondo: var(--acento); --logo-pin: #fff" />
+        MiComuna
+      </a>
+    </div>
+
+    <div class="ancho hero">
+      <div>
+        <h1>Reportá los problemas de tu barrio</h1>
+        <p class="bajada">Un caño roto, un farol apagado o un bache: mandalo con una foto y el lugar en el mapa, y seguí cómo avanza.</p>
+
+        <section class="elegir" aria-labelledby="elegir-titulo" [attr.aria-busy]="carga() === 'cargando'">
+          <h2 id="elegir-titulo">¿En qué comuna vivís?</h2>
+          @switch (carga()) {
+            @case ('cargando') {
+              <p class="estado" role="status">Cargando las comunas…</p>
+            }
+            @case ('error') {
+              <p class="estado error" role="alert">No pudimos cargar las comunas. Revisá tu conexión e intentá de nuevo.</p>
+              <button class="reintentar" type="button" (click)="cargar()">Reintentar</button>
+            }
+            @default {
+              @if (lista().length === 0) {
+                <p class="estado" role="status">Todavía no hay comunas en MiComuna. Volvé a probar más adelante.</p>
+              } @else {
+                <div class="fila">
+                  <div class="campo">
+                    <label for="provincia">Provincia</label>
+                    <div class="caja">
+                      <select #prov id="provincia" (change)="elegirProvincia(prov.value)">
+                        <option value="" [selected]="!provincia()">Todas</option>
+                        @for (p of provincias(); track p) {
+                          <option [value]="p" [selected]="p === provincia()">{{ p }}</option>
+                        }
+                      </select>
+                      <svg class="flecha" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                    </div>
+                  </div>
+                  <div class="campo">
+                    <label for="comuna">Comuna</label>
+                    <div class="caja">
+                      <select
+                        #com
+                        id="comuna"
+                        required
+                        [class.vacio]="!slug()"
+                        [attr.aria-describedby]="aviso() ? 'aviso' : null"
+                        [attr.aria-invalid]="aviso() ? true : null"
+                        (change)="elegirComuna(com.value)"
+                      >
+                        <option value="" disabled [selected]="!slug()">Elegí tu comuna</option>
+                        @for (c of visibles(); track c.slug) {
+                          <option [value]="c.slug" [selected]="c.slug === slug()">{{ provincia() ? c.nombre : c.nombre + ' (' + c.provincia + ')' }}</option>
+                        }
+                      </select>
+                      <svg class="flecha" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                    </div>
+                  </div>
+                  <button class="ingresar" type="button" (click)="ingresar(com)">Ingresar</button>
+                </div>
+                @if (aviso(); as mensaje) {
+                  <p class="aviso" id="aviso" role="alert">{{ mensaje }}</p>
+                }
+                <p class="nota">Buscá tu comuna e ingresá con tu correo.</p>
+              }
+            }
+          }
+        </section>
+      </div>
+
+      <div class="plano" aria-hidden="true">
+        <svg viewBox="0 0 400 400">
+          <g fill="#fff" fill-opacity=".14">
+            <rect x="10" y="10" width="110" height="110" rx="6" /><rect x="145" y="10" width="110" height="110" rx="6" /><rect x="280" y="10" width="110" height="110" rx="6" />
+            <rect x="10" y="145" width="110" height="110" rx="6" /><rect x="280" y="145" width="110" height="110" rx="6" />
+            <rect x="10" y="280" width="110" height="110" rx="6" /><rect x="145" y="280" width="110" height="110" rx="6" /><rect x="280" y="280" width="110" height="110" rx="6" />
+          </g>
+          <rect x="145" y="145" width="110" height="110" rx="6" fill="#fff" fill-opacity=".32" />
+          <g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7">
+            <path d="M200 152 V184 M200 216 V248 M152 200 H184 M216 200 H248" /><circle cx="200" cy="200" r="16" />
+          </g>
+          <g transform="translate(266 116)">
+            <path d="M0-30c-9 0-16 7-16 15.5C-16-3 0 12 0 12s16-15 16-26.5C16-23 9-30 0-30Z" fill="#fff" />
+            <circle cx="0" cy="-14.5" r="5.5" fill="var(--acento)" />
+          </g>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <main>
+    <section class="ancho seccion" aria-labelledby="como">
+      <h2 id="como">Cómo funciona</h2>
+      <ol class="pasos">
+        <li><strong>Reportás el problema</strong><span>Sacás una foto, marcás el lugar en el mapa y contás qué pasa.</span></li>
+        <li><strong>La comuna lo recibe</strong><span>El personal lo revisa y se lo asigna a un agente para que lo arregle.</span></li>
+        <li><strong>Sabés en qué está</strong><span>En tu inicio ves si fue recibido, asignado, está en reparación o ya se resolvió.</span></li>
+      </ol>
+    </section>
+
+    @if (lista().length > 0) {
+      <section class="ancho seccion" aria-labelledby="donde">
+        <div class="cab-comunas">
+          <h2 id="donde">Comunas que usan MiComuna</h2>
+          @if (animada()) {
+            <button class="pausa" type="button" [attr.aria-pressed]="pausada()" (click)="alternarPausa()">
+              {{ pausada() ? 'Reanudar' : 'Pausar' }}
+            </button>
+          }
+        </div>
+        <div class="cinta" [class.pausada]="pausada()" [class.quieta]="!animada()">
+          <div class="pista" [style.--duracion]="duracionCinta()">
+            @for (copia of (animada() ? [false, true] : [false]); track copia) {
+              @for (c of lista(); track c.slug) {
+                <a
+                  class="comuna"
+                  [routerLink]="['/', c.slug]"
+                  [attr.title]="c.nombre"
+                  [attr.aria-hidden]="copia ? 'true' : null"
+                  [attr.tabindex]="copia ? -1 : null"
+                >
+                  <span class="escudo">
+                    @if (conLogo(c)) {
+                      <img [src]="urlLogo(c)" alt="" loading="lazy" (error)="logoRoto(c)" />
+                    } @else {
+                      <span class="inicial" [style.background]="colorDe(c)">{{ inicial(c) }}</span>
+                    }
+                  </span>
+                  <span class="texto">
+                    <strong>{{ c.nombre }}</strong>
+                    <small>{{ c.provincia }}</small>
+                  </span>
+                </a>
+              }
+            }
+          </div>
+        </div>
+      </section>
+    }
+  </main>
+
+  <footer>
+    <div class="ancho pie">
+      <div class="pie-izq">
+        <span>MiComuna, gestión de reclamos para pueblos y comunas.</span>
+        <ul class="redes" aria-label="Redes sociales de MiComuna">
+          @for (r of redes; track r.id) {
+            <li>
+              <a [href]="r.url" target="_blank" rel="noopener" [attr.aria-label]="r.nombre + ' de MiComuna'">
+                @switch (r.id) {
+                  @case ('instagram') {
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2" /><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2" /><circle cx="17.5" cy="6.5" r="1.3" fill="currentColor" /></svg>
+                  }
+                  @case ('facebook') {
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 21v-7.5h2.5l.4-3h-2.9V8.6c0-.9.3-1.5 1.5-1.5h1.5V4.4c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.4H8v3h2.6V21h2.9Z" /></svg>
+                  }
+                  @case ('linkedin') {
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4.5 9h3v10.5h-3V9Zm1.5-5a1.8 1.8 0 1 1 0 3.6A1.8 1.8 0 0 1 6 4Zm3.6 5h2.9v1.4c.4-.8 1.4-1.6 2.9-1.6 3.1 0 3.6 2 3.6 4.6v6.1h-3v-5.4c0-1.3 0-3-1.8-3s-2.1 1.4-2.1 2.9v5.5h-3V9Z" /></svg>
+                  }
+                }
+              </a>
+            </li>
+          }
+          <li>
+            <a class="red-whatsapp" [href]="whatsappUrl" target="_blank" rel="noopener" aria-label="WhatsApp de MiComuna"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1-.7-.3-1.5-.7-2.3-1.5-.6-.6-1-1.2-1.1-1.4-.1-.2 0-.4.1-.5l.4-.5.3-.4c.1-.2 0-.3 0-.4l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z" /></svg></a>
+          </li>
+        </ul>
+      </div>
+      <nav aria-label="Ayuda e información legal">
+        <button class="enlace" type="button" (click)="dialogo.set('nosotros')">Quiénes somos</button>
+        <button class="enlace" type="button" (click)="dialogo.set('contacto')">Contacto</button>
+        <button class="enlace" type="button" (click)="dialogo.set('faq')">Preguntas frecuentes</button>
+        <button class="enlace" type="button" (click)="dialogo.set('terminos')">Términos y condiciones</button>
+      </nav>
+    </div>
+  </footer>
+
+  <!-- WhatsApp de contacto: abre un chat con un mensaje ya escrito -->
+  <a class="whatsapp" [href]="whatsappUrl" target="_blank" rel="noopener" aria-label="Contactanos por WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1-.7-.3-1.5-.7-2.3-1.5-.6-.6-1-1.2-1.1-1.4-.1-.2 0-.4.1-.5l.4-.5.3-.4c.1-.2 0-.3 0-.4l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z" /></svg></a>
+</div>
+
+@if (dialogo(); as tipo) {
+  <app-dialogo-legal [tipo]="tipo" (cerrar)="dialogo.set(null)" />
+}

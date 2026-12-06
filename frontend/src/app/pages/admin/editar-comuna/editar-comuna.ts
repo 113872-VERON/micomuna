@@ -37,7 +37,7 @@ export class EditarComuna implements OnInit {
   }));
 
   protected readonly form = inject(NonNullableFormBuilder).group({
-    nombre: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(100)]],
+    nombre: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(50)]],
     departamento: ['', Validators.maxLength(80)],
     telefono: ['', validarTelefono],
     whatsapp: ['', validarTelefono],

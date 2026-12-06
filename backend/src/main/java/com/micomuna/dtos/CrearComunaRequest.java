@@ -14,7 +14,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record CrearComunaRequest(
-		@NotBlank(message = "El nombre es obligatorio") @Size(max = 100, message = "El nombre no puede superar los 100 caracteres") String nombre,
+		@NotBlank(message = "El nombre es obligatorio") @Size(max = 50, message = "El nombre no puede superar los 50 caracteres") String nombre,
 		@NotNull(message = "La provincia es obligatoria") Provincia provincia,
 		@Schema(description = "Enlace de la comuna. Si falta, se arma con el nombre y la provincia (salsipuedes-cordoba). No se puede cambiar después.") @Pattern(regexp = SlugUtil.EXPRESION, message = "El enlace solo puede tener minúsculas, números y guiones") @Size(max = SlugUtil.MAXIMO, message = "El enlace no puede superar los 120 caracteres") String slug,
 		@Schema(description = "Color de la paleta. Si falta, CELESTE.") ColorComuna color,

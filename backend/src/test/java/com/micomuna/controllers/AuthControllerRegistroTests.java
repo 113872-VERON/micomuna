@@ -66,7 +66,33 @@ class AuthControllerRegistroTests {
 	}
 
 	private String cuerpo(String nombre, String correo, String clave) {
-		return "{\"nombre\":\"" + nombre + "\",\"correo\":\"" + correo + "\",\"clave\":\"" + clave + "\"}";
+		return "{\"nombre\":\"" + nombre + "\",\"correo\":\"" + correo + "\",\"clave\":\"" + clave
+				+ "\",\"aceptaTerminos\":true}";
+	}
+
+	@Test
+	void sinAceptarLosTerminosElRegistroDa400ConMensajeYNoCreaElUsuario() throws Exception {
+		Comuna c = comuna("t100-terminos", true);
+		String base = "{\"nombre\":\"Ana\",\"correo\":\"ana@mail.com\",\"clave\":\"clave-segura-1\"";
+
+		registrar("t100-terminos", base + "}").andExpect(status().isBadRequest())
+				.andExpect(content().string(org.hamcrest.Matchers.containsString("Tenés que aceptar los términos y condiciones")));
+		registrar("t100-terminos", base + ",\"aceptaTerminos\":false}").andExpect(status().isBadRequest())
+				.andExpect(content().string(org.hamcrest.Matchers.containsString("Tenés que aceptar los términos y condiciones")));
+		registrar("t100-terminos", base + ",\"aceptaTerminos\":null}").andExpect(status().isBadRequest());
+
+		assertThat(usuarios.findByComunaIdAndCorreo(c.getId(), "ana@mail.com")).isEmpty();
+	}
+
+	@Test
+	void aceptandoLosTerminosSeGuardaLaFechaDeAceptacion() throws Exception {
+		Comuna c = comuna("t100-acepta", true);
+		java.time.Instant antes = java.time.Instant.now().minusSeconds(5);
+
+		registrar("t100-acepta", cuerpo("Ana", "ana@mail.com", "clave-segura-1")).andExpect(status().isCreated());
+
+		Usuario u = usuarios.findByComunaIdAndCorreo(c.getId(), "ana@mail.com").orElseThrow();
+		assertThat(u.getTerminosAceptadosEn()).isNotNull().isAfter(antes).isBeforeOrEqualTo(java.time.Instant.now());
 	}
 
 	@Test
@@ -210,7 +236,7 @@ class AuthControllerRegistroTests {
 	void ignoraUnRolEnviadoEnElCuerpo() throws Exception {
 		comuna("t5-rol", true);
 
-		registrar("t5-rol", "{\"nombre\":\"Ana\",\"correo\":\"ana@mail.com\",\"clave\":\"clave-segura-1\","
+		registrar("t5-rol", "{\"nombre\":\"Ana\",\"correo\":\"ana@mail.com\",\"clave\":\"clave-segura-1\",\"aceptaTerminos\":true,"
 				+ "\"rol\":\"SUPERADMIN\"}")
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.usuario.rol").value("VECINO"));

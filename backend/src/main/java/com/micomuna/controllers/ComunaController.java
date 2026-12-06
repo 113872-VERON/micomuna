@@ -1,6 +1,7 @@
 package com.micomuna.controllers;
 
 import java.time.Duration;
+import java.util.List;
 
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.micomuna.dtos.ComunaDto;
+import com.micomuna.dtos.ComunaResumenDto;
 import com.micomuna.entities.ComunaLogo;
 import com.micomuna.services.ComunaService;
 
@@ -26,6 +28,12 @@ import lombok.RequiredArgsConstructor;
 public class ComunaController {
 
 	private final ComunaService comunaService;
+
+	@Operation(summary = "Comunas activas", description = "Lista pública para la página de inicio, ordenada por nombre. No requiere sesión.")
+	@GetMapping
+	public List<ComunaResumenDto> listarActivas() {
+		return comunaService.listarActivas();
+	}
 
 	@Operation(summary = "Datos públicos de una comuna", description = "Sirve para armar la cabecera de las pantallas de ingreso. No requiere sesión.")
 	@ApiResponse(responseCode = "404", description = "La comuna no existe o está inactiva")

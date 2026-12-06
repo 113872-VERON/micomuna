@@ -12,6 +12,7 @@ import org.springframework.data.repository.query.Param;
 
 import com.micomuna.constants.Bloqueo;
 import com.micomuna.dtos.ComunaAdminDto;
+import com.micomuna.dtos.ComunaResumenDto;
 import com.micomuna.entities.Comuna;
 
 import jakarta.persistence.LockModeType;
@@ -20,6 +21,14 @@ import jakarta.persistence.QueryHint;
 public interface ComunaRepository extends JpaRepository<Comuna, Long> {
 
 	Optional<Comuna> findBySlug(String slug);
+
+	// Solo las activas, sin traer logo ni límite. El orden alfabético lo hace el servicio (en español, sin mayúsculas ni tildes).
+	@Query("""
+			select new com.micomuna.dtos.ComunaResumenDto(c.nombre, c.slug, c.provincia, c.color,
+				case when c.logoTipo is null then false else true end)
+			from Comuna c where c.activa = true
+			""")
+	List<ComunaResumenDto> listarActivas();
 
 	boolean existsBySlug(String slug);
 

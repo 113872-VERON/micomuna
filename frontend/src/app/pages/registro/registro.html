@@ -71,6 +71,26 @@
     }
   </div>
 
+  <div>
+    <div class="acepta">
+      <input
+        id="acepta"
+        type="checkbox"
+        formControlName="acepta"
+        aria-label="Acepto los términos y condiciones"
+        [attr.aria-invalid]="acepta.touched && acepta.invalid"
+        aria-describedby="error-acepta"
+      />
+      <label for="acepta">Acepto los <button type="button" class="enlace-tyc" (click)="verTerminos.set(true)">términos y condiciones</button></label>
+    </div>
+    @if (acepta.touched && acepta.invalid) {
+      <p class="msg-error" id="error-acepta" role="alert">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v6M12 16.5v.5" /></svg>
+        Para crear tu cuenta tenés que aceptar los términos y condiciones.
+      </p>
+    }
+  </div>
+
   @if (error(); as mensaje) {
     <p class="msg-error caja-error" role="alert">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v6M12 16.5v.5" /></svg>
@@ -84,3 +104,7 @@
 </form>
 
 <a class="link" [routerLink]="['/', slug(), 'login']">Ya tengo cuenta</a>
+
+@if (verTerminos()) {
+  <app-dialogo-legal tipo="terminos" (cerrar)="verTerminos.set(false)" />
+}

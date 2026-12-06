@@ -2044,6 +2044,56 @@ paths:
                 format: binary
         "404":
           description: La comuna no existe, está inactiva o no tiene logo
+  /api/contacto:
+    post:
+      tags:
+      - Contacto
+      summary: Enviar un mensaje de contacto
+      description: "Formulario público del inicio de la plataforma (consultas o sugerencias sobre MiComuna, no reclamos del barrio). Manda un correo a la casilla de soporte con el correo del remitente como dirección de respuesta. No requiere sesión. Límite: 3 mensajes por hora por dirección IP."
+      operationId: enviarContacto
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContactoRequest"
+        required: true
+      responses:
+        "202":
+          description: Mensaje recibido
+        "400":
+          description: Datos inválidos
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+        "429":
+          description: "Se mandaron demasiados mensajes desde la misma dirección (DEMASIADOS_MENSAJES). Puede volver a intentar más tarde."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+        "503":
+          description: "No se pudo enviar el correo (CORREO_NO_ENVIADO). Puede volver a intentar más tarde."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+  /api/comunas:
+    get:
+      tags:
+      - Comunas
+      summary: Comunas activas
+      description: "Lista pública de las comunas activas, ordenadas por nombre, para la página de inicio (elegir la comuna e ingresar). No requiere sesión. Solo trae lo que ya muestra la pantalla de ingreso de cada comuna; el logo se pide a /api/comunas/{slug}/logo."
+      operationId: listarActivas
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ComunaResumenDto"
   /api/comunas/{slug}:
     get:
       tags:
@@ -3194,7 +3244,11 @@ components:
           type: string
           format: password
           description: De 8 a 72 caracteres
+        aceptaTerminos:
+          type: boolean
+          description: "Tiene que ser true: el vecino tildó 'Acepto los términos y condiciones'. Si falta o es false, 400. Se guarda la fecha de aceptación."
       required:
+      - aceptaTerminos
       - correo
       - nombre
     AuthRespuesta:
@@ -3277,7 +3331,7 @@ components:
       properties:
         nombre:
           type: string
-          maxLength: 100
+          maxLength: 50
           minLength: 0
         provincia:
           type: string
@@ -3407,7 +3461,7 @@ components:
           description: "Opcional. Número argentino con código de país 54, sin el 0 ni el 15 (por ejemplo 5493543123456). Se aceptan espacios, guiones, paréntesis y un + inicial, que el servidor quita; después tiene que quedar 54 seguido de 10 u 11 dígitos. Un texto vacío lo borra; si no viene, no se toca."
         nombre:
           type: string
-          maxLength: 100
+          maxLength: 50
           minLength: 1
         activa:
           type: boolean
@@ -3426,6 +3480,51 @@ components:
           description: Un texto vacío borra el departamento.
           maxLength: 80
           minLength: 0
+    ContactoRequest:
+      type: object
+      properties:
+        nombre:
+          type: string
+          maxLength: 100
+          minLength: 1
+        correo:
+          type: string
+          format: email
+          maxLength: 254
+        motivo:
+          type: string
+          enum:
+          - CONSULTA
+          - SUGERENCIA
+          - PROBLEMA
+          - COMUNA
+          description: "CONSULTA, SUGERENCIA, PROBLEMA (con la app) o COMUNA (quiere sumar su comuna)"
+        mensaje:
+          type: string
+          maxLength: 1000
+          minLength: 1
+        sitioWeb:
+          type: string
+          description: "Campo trampa: debe ir vacío"
+      required:
+      - correo
+      - mensaje
+      - motivo
+      - nombre
+    ComunaResumenDto:
+      type: object
+      description: Datos públicos mínimos de una comuna activa para la página de inicio
+      properties:
+        nombre:
+          type: string
+        slug:
+          type: string
+        provincia:
+          type: string
+        color:
+          type: string
+        tieneLogo:
+          type: boolean
     ComunaDto:
       type: object
       properties:

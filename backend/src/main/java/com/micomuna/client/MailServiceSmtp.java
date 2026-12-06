@@ -18,9 +18,17 @@ public class MailServiceSmtp implements MailService {
 
 	@Override
 	public void enviar(String destino, String asunto, String texto) {
+		enviar(destino, asunto, texto, null);
+	}
+
+	@Override
+	public void enviar(String destino, String asunto, String texto, String responderA) {
 		SimpleMailMessage mensaje = new SimpleMailMessage();
 		mensaje.setFrom(remitente);
 		mensaje.setTo(destino);
+		if (responderA != null) {
+			mensaje.setReplyTo(responderA);
+		}
 		mensaje.setSubject(asunto);
 		mensaje.setText(texto);
 		sender.send(mensaje);

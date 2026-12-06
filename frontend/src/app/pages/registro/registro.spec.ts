@@ -53,6 +53,13 @@ describe('Registro', () => {
     escribir(f, 'nombre', '  Rosa Gimenez ');
     escribir(f, 'correo', 'Rosa@Correo.com');
     escribir(f, 'clave', clave);
+    tildar(f);
+  }
+  function tildar(f: ComponentFixture<unknown>, valor = true) {
+    const c = el(f).querySelector('#acepta') as HTMLInputElement;
+    c.checked = valor;
+    c.dispatchEvent(new Event('change'));
+    f.detectChanges();
   }
 
   it('registroValidaLargoDeClave', () => {
@@ -84,7 +91,7 @@ describe('Registro', () => {
     enviar(f);
 
     const pedido = http.expectOne(URL_REGISTRO);
-    expect(pedido.request.body).toEqual({ nombre: 'Rosa Gimenez', correo: 'rosa@correo.com', clave: 'miclave123' });
+    expect(pedido.request.body).toEqual({ nombre: 'Rosa Gimenez', correo: 'rosa@correo.com', clave: 'miclave123', aceptaTerminos: true });
     pedido.flush(
       { token: 'tk', usuario: { id: 3, nombre: 'Rosa Gimenez', correo: 'rosa@correo.com', rol: 'VECINO', comunaSlug: 'salsipuedes-cordoba' } },
       { status: 201, statusText: 'Created' },
@@ -92,6 +99,39 @@ describe('Registro', () => {
 
     expect(TestBed.inject(AuthService).token()).toBe('tk');
     expect(router.navigateByUrl).toHaveBeenCalledWith('/salsipuedes-cordoba/inicio');
+  });
+
+  it('sinTildarLosTerminosNoSeEnviaYAvisa', () => {
+    const f = crear();
+    completar(f, 'miclave123');
+    tildar(f, false);
+    enviar(f);
+
+    http.expectNone(URL_REGISTRO);
+    const aviso = el(f).querySelector('#error-acepta');
+    expect(aviso?.getAttribute('role')).toBe('alert');
+    expect(aviso?.textContent).toContain('aceptar los términos y condiciones');
+    expect(el(f).querySelector('#acepta')?.getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('laCasillaTieneElNombreAccesibleCompletoYElEnlaceSigueAbriendoLosTerminos', () => {
+    const f = crear();
+    expect(el(f).querySelector('#acepta')?.getAttribute('aria-label')).toBe('Acepto los términos y condiciones');
+    (el(f).querySelector('label[for="acepta"] .enlace-tyc') as HTMLButtonElement).click();
+    f.detectChanges();
+    expect(el(f).querySelector('app-dialogo-legal h2')?.textContent).toContain('Términos y condiciones');
+    expect((el(f).querySelector('#acepta') as HTMLInputElement).checked).toBe(false);
+  });
+
+  it('elEnlaceDeTerminosAbreElTextoYSeCierra', () => {
+    const f = crear();
+    expect(el(f).querySelector('app-dialogo-legal')).toBeNull();
+    (el(f).querySelector('.enlace-tyc') as HTMLButtonElement).click();
+    f.detectChanges();
+    expect(el(f).querySelector('app-dialogo-legal h2')?.textContent).toContain('Términos y condiciones');
+    (el(f).querySelector('app-dialogo-legal .cerrar') as HTMLButtonElement).click();
+    f.detectChanges();
+    expect(el(f).querySelector('app-dialogo-legal')).toBeNull();
   });
 
   it('registroMuestraElErrorDeCorreoRepetido', () => {

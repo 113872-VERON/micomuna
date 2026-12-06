@@ -6,11 +6,12 @@ import { AuthService } from '../../../auth/auth.service';
 import { mensajeDeError } from '../../../auth/errores';
 import { limpiarCorreo, mensajeCorreo } from '../../../auth/mensajes-de-formulario';
 import { CampoClave } from '../../../compartido/campo-clave/campo-clave';
+import { LogoMicomuna } from '../../../compartido/logo-micomuna/logo-micomuna';
 
 // Ingreso del superadmin: no pertenece a ninguna comuna, así que no hay cabecera de comuna.
 @Component({
   selector: 'app-admin-login',
-  imports: [ReactiveFormsModule, CampoClave],
+  imports: [ReactiveFormsModule, CampoClave, LogoMicomuna],
   templateUrl: './admin-login.html',
   styles: `
     :host { display: block; min-height: 100dvh; background: var(--fondo); }

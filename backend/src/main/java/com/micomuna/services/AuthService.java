@@ -1,6 +1,7 @@
 package com.micomuna.services;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -60,6 +61,7 @@ public class AuthService {
 		usuario.setNombre(pedido.nombre());
 		usuario.setClaveHash(encoder.encode(pedido.clave()));
 		usuario.setRol(Rol.VECINO);
+		usuario.setTerminosAceptadosEn(Instant.now());
 		usuario.setActivo(true);
 		try {
 			usuarios.saveAndFlush(usuario);

@@ -19,7 +19,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 // No es un @Component a propósito: lo registra SecurityConfig dentro de la cadena de seguridad.
-// Si no hay header Bearer deja pasar y decide SecurityConfig; si el token no sirve, responde 401.
+// Si no hay header Bearer, o el token no sirve, sigue como anónimo y decide SecurityConfig (401 en rutas protegidas).
 public class JwtAuthFilter extends OncePerRequestFilter {
 
 	private static final String PREFIJO = "Bearer ";
@@ -43,8 +43,10 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
 		UsuarioAutenticado autenticado = autenticar(header.substring(PREFIJO.length()).trim());
 		if (autenticado == null) {
+			// Token vencido, inválido o de un usuario inactivo: se sigue como anónimo. Las rutas públicas se atienden
+			// igual y las protegidas responden 401 por el entry point de SecurityConfig.
 			SecurityContextHolder.clearContext();
-			response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+			chain.doFilter(request, response);
 			return;
 		}
 

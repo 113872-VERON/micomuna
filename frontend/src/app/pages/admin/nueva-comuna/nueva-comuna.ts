@@ -33,7 +33,7 @@ export class NuevaComuna {
   }));
 
   protected readonly form = inject(NonNullableFormBuilder).group({
-    nombre: ['', [Validators.required, Validators.maxLength(100)]],
+    nombre: ['', [Validators.required, Validators.maxLength(50)]],
     provincia: ['', Validators.required],
     departamento: ['', Validators.maxLength(80)],
     slug: ['', Validators.pattern(/^[a-z0-9]+(-[a-z0-9]+)*$/)],

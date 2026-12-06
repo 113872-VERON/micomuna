@@ -32,6 +32,7 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 class EndpointsDeclaranSuAccesoTests {
 
 	private static final Set<String> PUBLICOS = Set.of(
+			"GET /api/comunas",
 			"GET /api/comunas/{slug}",
 			"GET /api/comunas/{slug}/logo",
 			"POST /api/comunas/{slug}/registro",
@@ -40,6 +41,7 @@ class EndpointsDeclaranSuAccesoTests {
 			"POST /api/comunas/{slug}/restablecer-clave",
 			"POST /api/comunas/{slug}/aceptar-invitacion",
 			"POST /api/admin/login",
+			"POST /api/contacto",
 			"GET /api/salud");
 
 	// Endpoints que cualquier usuario con sesión puede usar, sin importar el rol (los frena el anyRequest().authenticated()

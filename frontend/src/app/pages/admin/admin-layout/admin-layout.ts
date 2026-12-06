@@ -1,19 +1,17 @@
 import { Component } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { MenuUsuario } from '../../../compartido/menu-usuario/menu-usuario';
+import { LogoMicomuna } from '../../../compartido/logo-micomuna/logo-micomuna';
 
 // Marco del panel del superadmin: barra superior con la marca, el menú y quién ingresó.
 // Mismo criterio que la barra del panel: la marca a la izquierda, la opción al centro y el usuario a la derecha.
 @Component({
   selector: 'app-admin-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, MenuUsuario],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, MenuUsuario, LogoMicomuna],
   template: `
     <header class="top">
       <div class="marca">
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
-          <circle cx="12" cy="10" r="2.5" stroke="currentColor" stroke-width="2" />
-        </svg>
+        <app-logo-micomuna [tamano]="32" style="--logo-fondo: var(--p); --logo-pin: #fff" />
         <div><small>Plataforma</small><b>MiComuna</b></div>
       </div>
       <nav aria-label="Principal">
