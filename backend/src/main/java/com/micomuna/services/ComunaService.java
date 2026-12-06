@@ -1,7 +1,10 @@
 package com.micomuna.services;
 
+import java.text.Collator;
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 import org.springframework.dao.DataIntegrityViolationException;
@@ -12,6 +15,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import com.micomuna.dtos.ActualizarComunaRequest;
 import com.micomuna.dtos.ComunaAdminDto;
 import com.micomuna.dtos.ComunaCreadaDto;
+import com.micomuna.dtos.ComunaResumenDto;
 import com.micomuna.dtos.CrearComunaRequest;
 import com.micomuna.entities.Comuna;
 import com.micomuna.entities.ComunaLogo;
@@ -61,6 +65,16 @@ public class ComunaService {
 	@Transactional(readOnly = true)
 	public List<ComunaAdminDto> listar() {
 		return comunas.listarParaAdmin();
+	}
+
+	// Comunas activas para la página de inicio, en orden alfabético del español (sin distinguir mayúsculas ni tildes).
+	@Transactional(readOnly = true)
+	public List<ComunaResumenDto> listarActivas() {
+		Collator orden = Collator.getInstance(Locale.forLanguageTag("es-AR"));
+		orden.setStrength(Collator.PRIMARY);
+		return comunas.listarActivas().stream()
+				.sorted(Comparator.comparing(ComunaResumenDto::nombre, orden).thenComparing(ComunaResumenDto::slug))
+				.toList();
 	}
 
 	// Crea la comuna, su administrador y el código de invitación en una sola transacción: si algo falla, no queda nada.

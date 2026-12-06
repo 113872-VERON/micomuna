@@ -4,8 +4,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.Duration;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
@@ -36,6 +39,9 @@ class JwtAuthFilterTests {
 
 	@Autowired
 	private JwtService jwt;
+
+	@Value("${jwt.secret}")
+	private String secreto;
 
 	private Comuna comuna(String slug, boolean activa) {
 		Comuna c = new Comuna();
@@ -121,9 +127,39 @@ class JwtAuthFilterTests {
 		mockMvc.perform(get(RUTA)).andExpect(status().isUnauthorized());
 	}
 
+	// MC-100: un token que no sirve no corta el pedido, se sigue como anónimo. Las rutas públicas responden normal.
 	@Test
-	void unTokenInvalidoNoDaAccesoAUnaRutaPublica() throws Exception {
+	void unTokenInvalidoEnUnaRutaPublicaSeAtiendeComoAnonimo() throws Exception {
 		mockMvc.perform(get("/api/salud").header("Authorization", "Bearer esto.no.sirve"))
+				.andExpect(status().isOk());
+	}
+
+	@Test
+	void unTokenVencidoNoImpideVerElListadoNiLaComunaPublica() throws Exception {
+		Comuna c = comuna("t100-token-vencido", true);
+		Usuario u = usuario(c, "ana@mail.com", Rol.VECINO, true);
+		String vencido = "Bearer " + new JwtService(secreto, Duration.ofSeconds(-1)).generar(u);
+
+		mockMvc.perform(get("/api/comunas").header("Authorization", vencido)).andExpect(status().isOk());
+		mockMvc.perform(get("/api/comunas/t100-token-vencido").header("Authorization", vencido))
+				.andExpect(status().isOk());
+	}
+
+	@Test
+	void unTokenVencidoSigueDando401EnUnaRutaProtegida() throws Exception {
+		Usuario u = usuario(comuna("t100-token-vencido-2", true), "ana@mail.com", Rol.VECINO, true);
+		String vencido = "Bearer " + new JwtService(secreto, Duration.ofSeconds(-1)).generar(u);
+
+		mockMvc.perform(get(RUTA).header("Authorization", vencido)).andExpect(status().isUnauthorized());
+		mockMvc.perform(get("/api/auth/mis-datos").header("Authorization", vencido)).andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void unUsuarioDesactivadoSeAtiendeComoAnonimoEnRutaPublicaYDa401EnProtegida() throws Exception {
+		Usuario u = usuario(comuna("t100-usuario-off", true), "ana@mail.com", Rol.VECINO, false);
+
+		mockMvc.perform(get("/api/comunas").header("Authorization", bearer(u))).andExpect(status().isOk());
+		mockMvc.perform(get("/api/auth/mis-datos").header("Authorization", bearer(u)))
 				.andExpect(status().isUnauthorized());
 	}
 }

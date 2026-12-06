@@ -5,4 +5,10 @@ package com.micomuna.client;
 public interface MailService {
 
 	void enviar(String destino, String asunto, String texto);
+
+	// Igual que el anterior, pero con una dirección de respuesta (Reply-To). Quien implementa el correo real lo sobrescribe;
+	// si no, se manda sin dirección de respuesta.
+	default void enviar(String destino, String asunto, String texto, String responderA) {
+		enviar(destino, asunto, texto);
+	}
 }

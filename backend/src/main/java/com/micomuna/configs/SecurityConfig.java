@@ -48,10 +48,10 @@ public class SecurityConfig {
 								.permitAll();
 					}
 					auth
-						.requestMatchers(HttpMethod.GET, "/api/comunas/*", "/api/comunas/*/logo").permitAll()
+						.requestMatchers(HttpMethod.GET, "/api/comunas", "/api/comunas/*", "/api/comunas/*/logo").permitAll()
 						.requestMatchers(HttpMethod.POST, "/api/comunas/*/registro", "/api/comunas/*/login",
 								"/api/comunas/*/recuperar-clave", "/api/comunas/*/restablecer-clave",
-								"/api/comunas/*/aceptar-invitacion", "/api/admin/login").permitAll()
+								"/api/comunas/*/aceptar-invitacion", "/api/admin/login", "/api/contacto").permitAll()
 						.requestMatchers("/api/salud").permitAll()
 						// Defensa en profundidad: todo lo de /api/admin es del superadmin, además del @PreAuthorize de cada controlador.
 						.requestMatchers("/api/admin/**").hasRole("SUPERADMIN")

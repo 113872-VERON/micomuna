@@ -324,6 +324,27 @@ class AdminComunaControllerTests {
 	}
 
 	@Test
+	void elNombreAdmiteHasta50CaracteresEnElAlta() throws Exception {
+		String de50 = "A".repeat(50);
+		String de51 = "A".repeat(51);
+
+		crear(tokenSuperadmin, cuerpo(de51, "CORDOBA", "")).andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.errores.nombre").value("El nombre no puede superar los 50 caracteres"));
+		crear(tokenSuperadmin, cuerpo(de50, "CORDOBA", "")).andExpect(status().isCreated())
+				.andExpect(jsonPath("$.comuna.nombre").value(de50));
+	}
+
+	@Test
+	void elNombreAdmiteHasta50CaracteresEnLaEdicion() throws Exception {
+		Comuna c = comuna("t100-edita-nombre");
+
+		modificar(c.getId(), "{\"nombre\":\"" + "B".repeat(51) + "\"}").andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.errores.nombre").exists());
+		modificar(c.getId(), "{\"nombre\":\"" + "B".repeat(50) + "\"}").andExpect(status().isOk())
+				.andExpect(jsonPath("$.nombre").value("B".repeat(50)));
+	}
+
+	@Test
 	void normalizaElCorreoDelAdministradorYElEnlace() throws Exception {
 		crear(tokenSuperadmin, "{\"nombre\":\" Salsipuedes \",\"provincia\":\"CORDOBA\",\"slug\":\"  Mi-Enlace \","
 				+ "\"adminCorreo\":\"  JEFE@Mail.com \",\"adminNombre\":\" Jefe \"}")

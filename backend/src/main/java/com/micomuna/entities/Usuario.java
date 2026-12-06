@@ -57,6 +57,10 @@ public class Usuario {
 	@Column(name = "creado_en", nullable = false)
 	private Instant creadoEn;
 
+	// Cuándo el vecino aceptó los términos al registrarse. Nula para el personal (entra por invitación) y para los anteriores.
+	@Column(name = "terminos_aceptados_en")
+	private Instant terminosAceptadosEn;
+
 	@PrePersist
 	void alCrear() {
 		if (creadoEn == null) {

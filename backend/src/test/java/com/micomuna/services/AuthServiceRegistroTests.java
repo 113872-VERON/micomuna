@@ -38,7 +38,7 @@ class AuthServiceRegistroTests {
 				new CuentaService(usuarios));
 
 		assertThatThrownBy(() -> servicio.registrarVecino("salsipuedes-cordoba",
-				new RegistroRequest("Ana", "ana@mail.com", "clave-segura-1")))
+				new RegistroRequest("Ana", "ana@mail.com", "clave-segura-1", true)))
 				.isInstanceOf(ConflictoException.class)
 				.hasMessage("Ese correo ya está registrado en esta comuna");
 	}

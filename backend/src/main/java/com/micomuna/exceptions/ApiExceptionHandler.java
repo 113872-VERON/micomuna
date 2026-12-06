@@ -59,6 +59,12 @@ public class ApiExceptionHandler {
 		return problema(HttpStatus.BAD_GATEWAY, "Correo no enviado", "CORREO_NO_ENVIADO", e.getMessage());
 	}
 
+	// El contrato de /api/contacto promete 503 (y no el 502 del resto): se elige por ser la excepción más específica.
+	@ExceptionHandler(ContactoNoEnviadoException.class)
+	ProblemDetail contactoNoEnviado(ContactoNoEnviadoException e) {
+		return problema(HttpStatus.SERVICE_UNAVAILABLE, "Correo no enviado", "CORREO_NO_ENVIADO", e.getMessage());
+	}
+
 	@ExceptionHandler(LimiteSuperadoException.class)
 	ProblemDetail limiteSuperado(LimiteSuperadoException e) {
 		return problema(HttpStatus.TOO_MANY_REQUESTS, "Demasiados pedidos", e.getCodigo(), e.getMessage());
