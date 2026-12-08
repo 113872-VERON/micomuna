@@ -1038,20 +1038,18 @@ describe('comuna sin mapa (sin límite cargado)', () => {
       expect(el().querySelector('.barra-acciones')).toBeNull();
     });
 
-    it('laBarraTieneSuLugarReservadoYNoMueveLaTabla', async () => {
+    it('laBarraNoReservaLugarSinSeleccionYApareceEncimaDeLaTablaAlElegir', async () => {
       await abrir('?vista=lista', { reclamos: FILAS }, false);
-      const reserva = el().querySelector('.reserva-barra') as HTMLElement;
-      expect(reserva).not.toBeNull();
-      const tabla = el().querySelector('.tarjeta') as HTMLElement;
-      const antes = Array.from(reserva.parentElement!.children).indexOf(reserva);
+      const cuerpo = el().querySelector('.cuerpo') as HTMLElement;
+      // Sin selección no hay ningún bloque entre los filtros y la tabla (era un hueco de 64 px).
+      expect(el().querySelector('.reserva-barra')).toBeNull();
+      expect(cuerpo.previousElementSibling?.classList.contains('filtros')).toBe(true);
 
       casilla(37).click();
       harness.detectChanges();
 
-      // La barra aparece adentro del lugar reservado (y no como un bloque nuevo que empuje la tabla).
-      expect(reserva.querySelector('.barra-acciones')).not.toBeNull();
-      expect(Array.from(reserva.parentElement!.children).indexOf(reserva)).toBe(antes);
-      expect(reserva.nextElementSibling?.contains(tabla)).toBe(true);
+      // Al elegir, la barra se inserta entre los filtros y la tabla.
+      expect(cuerpo.previousElementSibling?.classList.contains('barra-acciones')).toBe(true);
     });
 
     it('elegirTodosEligeTodaLaPaginaYDeNuevoLaQuita', async () => {

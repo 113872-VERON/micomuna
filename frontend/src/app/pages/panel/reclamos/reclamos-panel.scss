@@ -2,12 +2,31 @@
 
 .enc { display: flex; justify-content: space-between; align-items: center; gap: 12px 16px; flex-wrap: wrap; }
 
-// Las dos vistas: el activo va relleno (aria-pressed).
-.vistas { display: inline-flex; border: 2px solid var(--p); border-radius: 14px; overflow: hidden; }
+// Las dos vistas: el activo va relleno (aria-pressed). El relleno es un indicador que se desliza de un botón al otro (los dos
+// botones miden lo mismo, así que alcanza con moverlo el 100% de su ancho). Solo transform: se puede interrumpir a mitad de camino.
+.vistas {
+  --salida: cubic-bezier(0.23, 1, 0.32, 1);
+  position: relative; isolation: isolate; display: inline-grid; grid-template-columns: 1fr 1fr; border: 2px solid var(--p); border-radius: 14px; overflow: hidden; background: #fff;
+  &::before {
+    content: ''; position: absolute; z-index: -1; inset: 0 50% 0 0; background: var(--p); transform: translateX(0);
+    transition: transform 210ms var(--salida);
+  }
+  &.es-lista::before { transform: translateX(100%); }
+}
 .vista {
-  min-height: 44px; padding: 0 18px; border: 0; background: #fff; color: var(--p); font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; touch-action: manipulation;
-  &.on { background: var(--p); color: #fff; }
+  min-height: 44px; padding: 0 18px; border: 0; background: transparent; color: var(--p); font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; touch-action: manipulation; user-select: none;
+  transition: color 200ms var(--salida), background-color 150ms var(--salida), transform 120ms var(--salida);
+  &.on { color: #fff; }
   &.sin-mapa { background: #e4e7eb; color: #52606d; }
+  &:active { transform: scale(0.97); }
+  // El borde redondeado del control recorta el contorno de foco: se lo mete hacia adentro.
+  &:focus-visible { outline-offset: -5px; }
+  &.on:focus-visible { outline-color: #fff; }
+}
+@media (hover: hover) and (pointer: fine) { .vista:not(.on):not(.sin-mapa):hover { background: var(--ayuda); } }
+@media (prefers-reduced-motion: reduce) {
+  .vistas::before { transition: none; }
+  .vista:active { transform: none; }
 }
 
 .aviso { align-items: center; }
@@ -29,12 +48,9 @@
 @media (max-width: 900px) { .filtros { grid-template-columns: 1fr 1fr; } .f-buscar { grid-column: 1 / -1; order: -1; } }
 @media (max-width: 520px) { .filtros { grid-template-columns: 1fr; } }
 
-// El lugar de la barra está siempre reservado: al elegir un reclamo la barra aparece encima de ese lugar y la tabla
-// no se mueve (si hacía falta más alto, se superpone a las filas en vez de empujarlas).
-.reserva-barra { position: relative; min-height: 64px; }
+// La barra de acciones solo existe mientras haya reclamos elegidos: sin selección no deja ningún hueco entre los filtros y la tabla.
 .barra-acciones {
   display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 10px 14px; border: 2px solid var(--p); border-radius: 14px; background: var(--ayuda);
-  position: absolute; top: 0; left: 0; right: 0; z-index: 5; box-shadow: 0 4px 14px rgb(0 0 0 / 14%);
 }
 .aplican { flex: 1 1 100%; font-size: 16px; color: var(--tinta); }
 
@@ -144,7 +160,5 @@ tr.activa td { box-shadow: inset 0 2px 0 var(--p), inset 0 -2px 0 var(--p); }
   .f-ubicacion { grid-column: auto; align-self: end; }
   .casilla-filtro { min-height: 40px; font-size: 16px; white-space: nowrap; }
   .cantidad { white-space: nowrap; }
-  .reserva-barra { min-height: 0; }
-  .barra-acciones { position: static; box-shadow: none; }
   .lista, .mapa { gap: 8px; }
 }
