@@ -153,7 +153,7 @@ class DescarteEnHistorialTests {
 		assertThat(observacionDelDescarte(a)).isEqualTo("No es de la comuna: Es de la comuna vecina");
 		assertThat(observacionDelDescarte(b)).isEqualTo("No se puede atender: Requiere una obra mayor");
 		assertThat(observacionDelDescarte(c)).isEqualTo("Otro motivo: Era una broma");
-		assertThat(observacionDelDescarte(duplicado)).isEqualTo("Duplicado del n.º 4");
+		assertThat(observacionDelDescarte(duplicado)).isEqualTo("Duplicado del N° 4");
 		assertThat(original.getEstado()).isEqualTo(EstadoReclamo.RECIBIDO);
 	}
 
@@ -179,7 +179,7 @@ class DescarteEnHistorialTests {
 		mockMvc.perform(post("/api/panel/reclamos/descartes").header("Authorization", "Bearer " + jwt.generar(admin))
 				.contentType("application/json").content("{\"numeros\":[4],\"motivo\":\"DUPLICADO\",\"numeroOriginal\":3}"))
 				.andExpect(status().isOk());
-		assertThat(observacionDelDescarte(duplicado)).isEqualTo("Duplicado del n.º 3");
+		assertThat(observacionDelDescarte(duplicado)).isEqualTo("Duplicado del N° 3");
 		assertThat(original.getNumero()).isEqualTo(3);
 	}
 

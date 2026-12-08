@@ -276,7 +276,7 @@ class AgenteReclamosTests {
 
 	@Test
 	void paraHacerTrae_losMiosEnAsignadoOEnReparacion_delMasViejoAlMasNuevo() throws Exception {
-		// Números al revés de la antigüedad: el más viejo (n.º 3) tiene que ir primero.
+		// Números al revés de la antigüedad: el más viejo (N° 3) tiene que ir primero.
 		Reclamo r1 = reclamo(comunaA, 1, 10);
 		Reclamo r2 = reclamo(comunaA, 2, 20);
 		Reclamo r3 = reclamo(comunaA, 3, 30);
@@ -322,7 +322,7 @@ class AgenteReclamosTests {
 		for (Reclamo r : List.of(a, b, c)) {
 			cambiar(r, CambioDeEstado.resolver("Listo " + r.getNumero()));
 		}
-		// Fechas de resolución explícitas: el n.º 2 se resolvió primero, después el 3 y al final el 1.
+		// Fechas de resolución explícitas: el N° 2 se resolvió primero, después el 3 y al final el 1.
 		fecharResolucion(b, 3);
 		fecharResolucion(c, 2);
 		fecharResolucion(a, 1);

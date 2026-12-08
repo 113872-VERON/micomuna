@@ -144,8 +144,8 @@ export class MapaReclamos {
     for (const p of validos) {
       const marcador = L.marker([p.latitud, p.longitud], {
         icon: this.icono(p),
-        title: `Reclamo n.º ${p.numero}, ${nombreDeEstado(p.estado)}`,
-        alt: `Reclamo n.º ${p.numero}, ${nombreDeEstado(p.estado)}`,
+        title: `Reclamo N° ${p.numero}, ${nombreDeEstado(p.estado)}`,
+        alt: `Reclamo N° ${p.numero}, ${nombreDeEstado(p.estado)}`,
         keyboard: true,
       });
       marcador.on('click', () => this.elegido.emit(p.numero));

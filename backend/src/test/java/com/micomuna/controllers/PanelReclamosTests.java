@@ -844,13 +844,13 @@ class PanelReclamosTests {
 				.andExpect(jsonPath("$.omitidos", hasSize(4)))
 				.andExpect(jsonPath("$.omitidos[0].numero").value(2))
 				.andExpect(jsonPath("$.omitidos[0].codigo").value("YA_ESTABA_EN_ESE_ESTADO"))
-				.andExpect(jsonPath("$.omitidos[0].motivo").value("El n.º 2 ya está asignado a Álvaro Agente."))
+				.andExpect(jsonPath("$.omitidos[0].motivo").value("El N° 2 ya está asignado a Álvaro Agente."))
 				.andExpect(jsonPath("$.omitidos[1].numero").value(3))
 				.andExpect(jsonPath("$.omitidos[1].codigo").value("TRANSICION_INVALIDA"))
-				.andExpect(jsonPath("$.omitidos[1].motivo").value("El n.º 3 no puede pasar de «Resuelto» a «Asignado»."))
+				.andExpect(jsonPath("$.omitidos[1].motivo").value("El N° 3 no puede pasar de «Resuelto» a «Asignado»."))
 				.andExpect(jsonPath("$.omitidos[2].codigo").value("NO_ENCONTRADO"))
 				.andExpect(jsonPath("$.omitidos[3].codigo").value("NO_ENCONTRADO"))
-				.andExpect(jsonPath("$.omitidos[3].motivo").value("No encontramos el n.º 8."));
+				.andExpect(jsonPath("$.omitidos[3].motivo").value("No encontramos el N° 8."));
 
 		// Lo aplicado quedó con el agente, el historial y quién lo hizo; lo omitido no se tocó.
 		get(RUTA + "/1").andExpect(jsonPath("$.estado").value("ASIGNADO"))
@@ -959,7 +959,7 @@ class PanelReclamosTests {
 				.andExpect(jsonPath("$.aplicados", contains(1, 2)))
 				.andExpect(jsonPath("$.omitidos[0].numero").value(3))
 				.andExpect(jsonPath("$.omitidos[0].codigo").value("YA_CERRADO"))
-				.andExpect(jsonPath("$.omitidos[0].motivo").value("El n.º 3 ya está cerrado."))
+				.andExpect(jsonPath("$.omitidos[0].motivo").value("El N° 3 ya está cerrado."))
 				.andExpect(jsonPath("$.omitidos[1].codigo").value("YA_CERRADO"))
 				.andExpect(jsonPath("$.omitidos[2].numero").value(5))
 				.andExpect(jsonPath("$.omitidos[2].codigo").value("TRANSICION_INVALIDA"))
@@ -1077,7 +1077,7 @@ class PanelReclamosTests {
 		enviar(RUTA + "/cambios-de-estado", "{\"numeros\":[1],\"estado\":\"ASIGNADO\",\"idAgente\":" + agenteA.getId() + "}")
 				.andExpect(jsonPath("$.aplicados", hasSize(0)))
 				.andExpect(jsonPath("$.omitidos[0].codigo").value("YA_ESTABA_EN_ESE_ESTADO"))
-				.andExpect(jsonPath("$.omitidos[0].motivo").value("El n.º 1 ya estaba en ese estado."));
+				.andExpect(jsonPath("$.omitidos[0].motivo").value("El N° 1 ya estaba en ese estado."));
 		get(RUTA + "/1").andExpect(jsonPath("$.agente.id").value(agenteA.getId().intValue()));
 	}
 

@@ -511,14 +511,14 @@ describe('Panel de reclamos', () => {
       expect(primera.textContent).toContain('Marcos Díaz');
       expect(primera.textContent).toContain('3/11/2026');
       expect(primera.querySelector('a')?.getAttribute('href')).toBe('/salsipuedes-cordoba/panel/reclamos/42');
-      expect(primera.querySelector('a')?.getAttribute('aria-label')).toBe('Ver detalle del reclamo n.º 42');
+      expect(primera.querySelector('a')?.getAttribute('aria-label')).toBe('Ver detalle del reclamo N° 42');
     });
 
     it('marcaLosDuplicadosYLosOriginales', async () => {
       await abrir('', { reclamos: FILAS });
 
       expect(el().querySelector('#fila-42')?.textContent).toContain('1 duplicado vinculado');
-      expect(el().querySelector('#fila-43')?.textContent).toContain('Duplicado de n.º 42');
+      expect(el().querySelector('#fila-43')?.textContent).toContain('Duplicado de N° 42');
       expect(el().querySelector('#fila-43')?.textContent).toContain('Sin dirección');
       expect(el().querySelector('#fila-44')?.textContent).toContain('3 duplicados vinculados');
     });
@@ -982,13 +982,13 @@ describe('comuna sin mapa (sin límite cargado)', () => {
       const botones = Array.from(el().querySelectorAll('#fila-37 .iconos > *'));
       expect(botones.length).toBe(3);
       expect(botones.map((b) => b.getAttribute('aria-label'))).toEqual([
-        'Ver detalle del reclamo n.º 37',
-        'Cambiar el estado del reclamo n.º 37',
-        'Descartar el reclamo n.º 37',
+        'Ver detalle del reclamo N° 37',
+        'Cambiar el estado del reclamo N° 37',
+        'Descartar el reclamo N° 37',
       ]);
       // Solo ícono: ningún texto visible adentro (el ícono es decorativo).
       expect(botones.every((b) => b.querySelector('.material-symbols-outlined')?.getAttribute('aria-hidden') === 'true')).toBe(true);
-      expect(casilla(37).getAttribute('aria-label')).toBe('Elegir el reclamo n.º 37');
+      expect(casilla(37).getAttribute('aria-label')).toBe('Elegir el reclamo N° 37');
     });
 
     it('descartarEstaApagadoEnEnReparacionResueltosYDescartadosYNoAbreLaVentana', async () => {
@@ -999,7 +999,7 @@ describe('comuna sin mapa (sin límite cargado)', () => {
       expect(descartar(40).getAttribute('aria-disabled')).toBe('true');
       expect(descartar(41).getAttribute('aria-disabled')).toBeNull();
       expect(descartar(42).getAttribute('aria-disabled')).toBe('true');
-      expect(descartar(42).getAttribute('aria-label')).toBe('Descartar el reclamo n.º 42 (no disponible: el reclamo está en reparación)');
+      expect(descartar(42).getAttribute('aria-label')).toBe('Descartar el reclamo N° 42 (no disponible: el reclamo está en reparación)');
 
       descartar(39).click();
       harness.detectChanges();
@@ -1017,7 +1017,7 @@ describe('comuna sin mapa (sin límite cargado)', () => {
       harness.detectChanges();
 
       expect(el().querySelector('app-dialogo-cambiar-estado')).not.toBeNull();
-      expect(texto()).toContain('Reclamo n.º 38 (ahora: En reparación)');
+      expect(texto()).toContain('Reclamo N° 38 (ahora: En reparación)');
     });
 
     it('aparecenLasAccionesAlElegirYDesaparecenAlQuitar', async () => {
@@ -1071,11 +1071,11 @@ describe('comuna sin mapa (sin límite cargado)', () => {
       todas().click();
       harness.detectChanges();
 
-      expect(el().querySelector('.barra-acciones .aplican')?.textContent).toContain('Descartar aplica a 1 de 3: el n.º 38 está en reparación y el n.º 39 ya está cerrado.');
+      expect(el().querySelector('.barra-acciones .aplican')?.textContent).toContain('Descartar aplica a 1 de 3: el N° 38 está en reparación y el N° 39 ya está cerrado.');
 
       boton('Descartar').click();
       harness.detectChanges();
-      expect(el().querySelector('app-dialogo-descartar')?.textContent).toContain('Descartar aplica a 1 de 3: el n.º 38 está en reparación y el n.º 39 ya está cerrado.');
+      expect(el().querySelector('app-dialogo-descartar')?.textContent).toContain('Descartar aplica a 1 de 3: el N° 38 está en reparación y el N° 39 ya está cerrado.');
     });
 
     it('cambiarEstadoDeVariosLoAbreConTodosLosElegidos', async () => {
@@ -1087,7 +1087,7 @@ describe('comuna sin mapa (sin límite cargado)', () => {
       boton('Cambiar estado').click();
       harness.detectChanges();
 
-      expect(el().querySelector('app-dialogo-cambiar-estado')?.textContent).toContain('2 reclamos: n.º 37, n.º 38');
+      expect(el().querySelector('app-dialogo-cambiar-estado')?.textContent).toContain('2 reclamos: N° 37, N° 38');
     });
 
     it('cambiarDeFiltroOPaginaLimpiaLaSeleccion', async () => {
@@ -1124,7 +1124,7 @@ describe('comuna sin mapa (sin límite cargado)', () => {
       lista().flush(pagina([fila(37, { estado: 'EN_REPARACION' })]));
       resumen().flush(RESUMEN);
       harness.detectChanges();
-      expect(el().querySelector('app-dialogo-cambiar-estado')?.textContent).toContain('Cambió 1 reclamo: n.º 37');
+      expect(el().querySelector('app-dialogo-cambiar-estado')?.textContent).toContain('Cambió 1 reclamo: N° 37');
 
       (Array.from(el().querySelectorAll('app-dialogo-cambiar-estado button')).find((b) => b.textContent?.trim() === 'Cerrar') as HTMLButtonElement).click();
       harness.detectChanges();

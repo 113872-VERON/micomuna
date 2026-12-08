@@ -130,7 +130,7 @@ describe('DetallePanel', () => {
   it('muestraLoQueReportoElVecinoYQuienLoHizo', () => {
     const f = crear();
 
-    expect(el(f).querySelector('h1')?.textContent).toContain('Reclamo n.º 42');
+    expect(el(f).querySelector('h1')?.textContent).toContain('Reclamo N° 42');
     expect(texto(f)).toContain('Bache o calle rota');
     expect(texto(f)).toContain('Hay un pozo grande frente a la panadería.');
     expect(texto(f)).toContain('Frente a la panadería');
@@ -166,13 +166,13 @@ describe('DetallePanel', () => {
   it('elHistorialMuestraLaObservacionDeLosDescartesComoTextoPlano', () => {
     const f = crear('42', reclamo({
       historial: [
-        { estadoAnterior: 'RECIBIDO', estado: 'DESCARTADO', fecha: '2026-11-04T10:30:00', usuarioNombre: 'Marta Gil', observacion: 'Duplicado del n.º 1' },
+        { estadoAnterior: 'RECIBIDO', estado: 'DESCARTADO', fecha: '2026-11-04T10:30:00', usuarioNombre: 'Marta Gil', observacion: 'Duplicado del N° 1' },
         { estadoAnterior: 'RECIBIDO', estado: 'DESCARTADO', fecha: '2026-11-05T10:30:00', usuarioNombre: 'Marta Gil', observacion: 'No se puede atender: <b>está en un terreno privado</b>' },
       ],
     }));
 
     const obs = Array.from((f.nativeElement as HTMLElement).querySelectorAll('.h-obs')).map((e) => e.textContent?.replace(/\s+/g, ' ').trim());
-    expect(obs).toEqual(['Motivo del descarte (interno) Duplicado del n.º 1', 'Motivo del descarte (interno) No se puede atender: <b>está en un terreno privado</b>']);
+    expect(obs).toEqual(['Motivo del descarte (interno) Duplicado del N° 1', 'Motivo del descarte (interno) No se puede atender: <b>está en un terreno privado</b>']);
     expect((f.nativeElement as HTMLElement).querySelector('.h-obs b')).toBeNull();
   });
 
@@ -245,7 +245,7 @@ describe('DetallePanel', () => {
 
     const caja = seccion(f, 'Descartado') as HTMLElement;
     expect(caja.textContent).toContain('Ya había un reclamo por el mismo problema');
-    expect(caja.textContent).toContain('Duplicado del reclamo n.º 7');
+    expect(caja.textContent).toContain('Duplicado del reclamo N° 7');
     expect(caja.querySelector('a')?.getAttribute('href')).toBe('/salsipuedes-cordoba/panel/reclamos/7');
     expect(caja.textContent).toContain('<b>Es el mismo pozo</b>');
     expect(caja.querySelector('b')).toBeNull();
@@ -272,14 +272,14 @@ describe('DetallePanel', () => {
 
     boton(f, 'Cambiar estado').click();
     f.detectChanges();
-    expect(el(f).querySelector('app-dialogo-cambiar-estado')?.textContent).toContain('Reclamo n.º 42 (ahora: Asignado)');
+    expect(el(f).querySelector('app-dialogo-cambiar-estado')?.textContent).toContain('Reclamo N° 42 (ahora: Asignado)');
     (Array.from(el(f).querySelectorAll('app-dialogo-cambiar-estado button')).find((b) => b.textContent?.trim() === 'Cancelar') as HTMLButtonElement).click();
     f.detectChanges();
     expect(el(f).querySelector('app-dialogo-cambiar-estado')).toBeNull();
 
     boton(f, 'Descartar').click();
     f.detectChanges();
-    expect(el(f).querySelector('app-dialogo-descartar')?.textContent).toContain('Reclamo n.º 42');
+    expect(el(f).querySelector('app-dialogo-descartar')?.textContent).toContain('Reclamo N° 42');
   });
 
   describe('asignar a un agente', () => {
@@ -524,9 +524,9 @@ describe('DetallePanel', () => {
     http.expectOne('/api/panel/reclamos/42').flush(reclamo({ estado: 'EN_REPARACION' }));
     f.detectChanges();
 
-    expect(el(f).querySelector('h1')?.textContent).toContain('Reclamo n.º 42');
+    expect(el(f).querySelector('h1')?.textContent).toContain('Reclamo N° 42');
     expect(el(f).querySelector('.titulo app-chip-estado')?.textContent).toContain('En reparación');
-    expect(el(f).querySelector('app-dialogo-cambiar-estado')?.textContent).toContain('Cambió 1 reclamo: n.º 42');
+    expect(el(f).querySelector('app-dialogo-cambiar-estado')?.textContent).toContain('Cambió 1 reclamo: N° 42');
   });
 
   it('unReclamoInexistenteODeOtraComunaDa404ConBotonParaVolver', () => {
@@ -554,7 +554,7 @@ describe('DetallePanel', () => {
     http.expectOne('/api/panel/reclamos/42').flush(reclamo());
     f.detectChanges();
 
-    expect(el(f).querySelector('h1')?.textContent).toContain('Reclamo n.º 42');
+    expect(el(f).querySelector('h1')?.textContent).toContain('Reclamo N° 42');
   });
 
   it('losTextosDelVecinoSeMuestranComoTextoPlano', () => {

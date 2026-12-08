@@ -505,7 +505,7 @@ export class ReclamosPanel {
 
   protected textoDuplicado(r: ReclamoPanelDto): string | null {
     if (r.numeroOriginal) {
-      return `Duplicado de n.º ${r.numeroOriginal}`;
+      return `Duplicado de N° ${r.numeroOriginal}`;
     }
     if (r.cantidadDuplicados > 0) {
       return r.cantidadDuplicados === 1 ? '1 duplicado vinculado' : `${r.cantidadDuplicados} duplicados vinculados`;

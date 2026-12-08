@@ -234,8 +234,8 @@ class AvisosDeCambioDeEstadoTests {
 			// Sin nombres del personal ni del agente.
 			assertThat(e.texto()).doesNotContain("Admin").doesNotContain("Agente");
 		});
-		assertThat(correo.enviados.stream().map(Enviado::asunto).toList()).containsExactly("Tu reclamo n.º 1: Asignado",
-				"Tu reclamo n.º 1: En reparación", "Tu reclamo n.º 1 fue resuelto", "Tu reclamo n.º 1: En reparación");
+		assertThat(correo.enviados.stream().map(Enviado::asunto).toList()).containsExactly("Tu reclamo N° 1: Asignado",
+				"Tu reclamo N° 1: En reparación", "Tu reclamo N° 1 fue resuelto", "Tu reclamo N° 1: En reparación");
 		assertThat(correo.enviados.get(2).texto()).contains("Lo que se hizo: Se tapó el pozo");
 		assertThat(correo.enviados.get(0).texto()).contains("/" + comuna.getSlug() + "/reclamos/1");
 	}
@@ -249,10 +249,10 @@ class AvisosDeCambioDeEstadoTests {
 		cambiar(r, CambioDeEstado.a(EstadoReclamo.RECIBIDO));
 		esperar(2);
 
-		assertThat(correo.enviados.get(0).asunto()).isEqualTo("Tu reclamo n.º 1 fue descartado");
+		assertThat(correo.enviados.get(0).asunto()).isEqualTo("Tu reclamo N° 1 fue descartado");
 		assertThat(correo.enviados.get(0).texto()).contains("Motivo: No es un problema de esta comuna")
 				.contains("Lo que nos dijo la comuna: Es de la ruta");
-		assertThat(correo.enviados.get(1).asunto()).isEqualTo("Tu reclamo n.º 1: Recibido");
+		assertThat(correo.enviados.get(1).asunto()).isEqualTo("Tu reclamo N° 1: Recibido");
 	}
 
 	@Test
@@ -261,7 +261,7 @@ class AvisosDeCambioDeEstadoTests {
 
 		como(admin, () -> servicio.asignarAgente(1, agente.getId(), admin.getId()));
 		esperar(1);
-		assertThat(correo.enviados.get(0).asunto()).isEqualTo("Tu reclamo n.º 1: Asignado");
+		assertThat(correo.enviados.get(0).asunto()).isEqualTo("Tu reclamo N° 1: Asignado");
 
 		// Reasignar a otro agente: el estado sigue igual, no hay correo.
 		Usuario otro = usuario("Otro", Rol.AGENTE);
@@ -273,7 +273,7 @@ class AvisosDeCambioDeEstadoTests {
 		esperar(2);
 		como(admin, () -> servicio.asignarAgente(1, agente.getId(), admin.getId()));
 		esperar(3);
-		assertThat(correo.enviados.get(2).asunto()).isEqualTo("Tu reclamo n.º 1: Asignado");
+		assertThat(correo.enviados.get(2).asunto()).isEqualTo("Tu reclamo N° 1: Asignado");
 	}
 
 	@Test
@@ -288,8 +288,8 @@ class AvisosDeCambioDeEstadoTests {
 				new UsuarioAutenticado(agente.getId(), Rol.AGENTE, comuna.getId())));
 		esperar(3);
 
-		assertThat(correo.enviados.get(1).asunto()).isEqualTo("Tu reclamo n.º 1: En reparación");
-		assertThat(correo.enviados.get(2).asunto()).isEqualTo("Tu reclamo n.º 1 fue resuelto");
+		assertThat(correo.enviados.get(1).asunto()).isEqualTo("Tu reclamo N° 1: En reparación");
+		assertThat(correo.enviados.get(2).asunto()).isEqualTo("Tu reclamo N° 1 fue resuelto");
 		assertThat(correo.enviados.get(2).texto()).contains("Lo que se hizo: Quedó listo");
 	}
 
@@ -329,7 +329,7 @@ class AvisosDeCambioDeEstadoTests {
 		assertThat(correo.enviados).isEmpty();
 		assertThat(registro.list).hasSize(1);
 		String mensaje = registro.list.get(0).getFormattedMessage();
-		assertThat(mensaje).contains("n.º 1").contains(comuna.getSlug()).doesNotContain("@").doesNotContain("Ana");
+		assertThat(mensaje).contains("N° 1").contains(comuna.getSlug()).doesNotContain("@").doesNotContain("Ana");
 	}
 
 	@Test
@@ -373,12 +373,12 @@ class AvisosDeCambioDeEstadoTests {
 
 	@Test
 	void cuandoElOriginalCambiaSeAvisaALosVecinosDeSusDuplicadosSinRepetirYSinDatosDelOriginal() throws Exception {
-		Reclamo original = reclamo(ana); // n.º 1
-		Reclamo deBea1 = reclamo(bea); // n.º 2
-		Reclamo deBea2 = reclamo(bea); // n.º 3
-		Reclamo deCaro = reclamo(caro); // n.º 4
-		Reclamo deAna = reclamo(ana); // n.º 5: la misma vecina que el original
-		Reclamo noEsDuplicado = reclamo(caro); // n.º 6
+		Reclamo original = reclamo(ana); // N° 1
+		Reclamo deBea1 = reclamo(bea); // N° 2
+		Reclamo deBea2 = reclamo(bea); // N° 3
+		Reclamo deCaro = reclamo(caro); // N° 4
+		Reclamo deAna = reclamo(ana); // N° 5: la misma vecina que el original
+		Reclamo noEsDuplicado = reclamo(caro); // N° 6
 		for (Reclamo d : List.of(deBea1, deBea2, deCaro, deAna)) {
 			cambiar(d, CambioDeEstado.descartar(MotivoDescarte.DUPLICADO, null, original.getNumero()));
 		}
@@ -394,20 +394,20 @@ class AvisosDeCambioDeEstadoTests {
 		assertThat(correo.enviados.stream().map(Enviado::destino).toList())
 				.containsExactlyInAnyOrder(ana.getCorreo(), bea.getCorreo(), caro.getCorreo());
 		Enviado aBea = correo.enviados.stream().filter(e -> e.destino().equals(bea.getCorreo())).findFirst().orElseThrow();
-		assertThat(aBea.asunto()).isEqualTo("Novedades de tus reclamos n.º 2 y 3");
-		assertThat(aBea.texto()).contains("La comuna ya está atendiendo los problemas que reportaste en los reclamos n.º 2 y 3. Hay novedades: ahora está «asignado».").doesNotContain("/reclamos/1").doesNotContain("n.º 1 ")
+		assertThat(aBea.asunto()).isEqualTo("Novedades de tus reclamos N° 2 y 3");
+		assertThat(aBea.texto()).contains("La comuna ya está atendiendo los problemas que reportaste en los reclamos N° 2 y 3. Hay novedades: ahora está «asignado».").doesNotContain("/reclamos/1").doesNotContain("N° 1 ")
 				.doesNotContain("Ana");
 		Enviado aCaro = correo.enviados.stream().filter(e -> e.destino().equals(caro.getCorreo())).findFirst().orElseThrow();
-		assertThat(aCaro.asunto()).isEqualTo("Novedades de tu reclamo n.º 4");
+		assertThat(aCaro.asunto()).isEqualTo("Novedades de tu reclamo N° 4");
 		Enviado aAna = correo.enviados.stream().filter(e -> e.destino().equals(ana.getCorreo())).findFirst().orElseThrow();
-		assertThat(aAna.asunto()).isEqualTo("Tu reclamo n.º 1: Asignado");
+		assertThat(aAna.asunto()).isEqualTo("Tu reclamo N° 1: Asignado");
 	}
 
 	@Test
 	void unVecinoInactivoNoRecibeElAvisoDeSusDuplicados() throws Exception {
-		Reclamo original = reclamo(ana); // n.º 1
-		Reclamo deBea = reclamo(bea); // n.º 2
-		Reclamo deCaro = reclamo(caro); // n.º 3
+		Reclamo original = reclamo(ana); // N° 1
+		Reclamo deBea = reclamo(bea); // N° 2
+		Reclamo deCaro = reclamo(caro); // N° 3
 		cambiar(deBea, CambioDeEstado.descartar(MotivoDescarte.DUPLICADO, null, original.getNumero()));
 		cambiar(deCaro, CambioDeEstado.descartar(MotivoDescarte.DUPLICADO, null, original.getNumero()));
 		esperar(2);
@@ -425,8 +425,8 @@ class AvisosDeCambioDeEstadoTests {
 	@Test
 	void siElOriginalSeDescartaLosVecinosDeSusDuplicadosRecibenUnAvisoPropioConLosDatosDeContactoDeLaComuna() throws Exception {
 		jdbc.update("update comuna set telefono = '3511234567', whatsapp = '5493511234567' where id = ?", comuna.getId());
-		Reclamo original = reclamo(ana); // n.º 1
-		Reclamo deBea = reclamo(bea); // n.º 2
+		Reclamo original = reclamo(ana); // N° 1
+		Reclamo deBea = reclamo(bea); // N° 2
 		cambiar(deBea, CambioDeEstado.descartar(MotivoDescarte.DUPLICADO, null, original.getNumero()));
 		esperar(1);
 		correo.enviados.clear();
@@ -435,10 +435,10 @@ class AvisosDeCambioDeEstadoTests {
 
 		esperar(2);
 		Enviado aBea = correo.enviados.stream().filter(e -> e.destino().equals(bea.getCorreo())).findFirst().orElseThrow();
-		assertThat(aBea.asunto()).isEqualTo("La comuna descartó el reclamo que seguía tu reclamo n.º 2");
-		assertThat(aBea.texto()).contains("La comuna descartó el reclamo que seguía el problema que reportaste en el reclamo n.º 2. "
+		assertThat(aBea.asunto()).isEqualTo("La comuna descartó el reclamo que seguía tu reclamo N° 2");
+		assertThat(aBea.texto()).contains("La comuna descartó el reclamo que seguía el problema que reportaste en el reclamo N° 2. "
 				+ "Si el problema sigue, comunicate con la comuna.").contains("Teléfono: 3511234567")
-				.contains("WhatsApp: 5493511234567").doesNotContain("Obra mayor").doesNotContain("n.º 1.")
+				.contains("WhatsApp: 5493511234567").doesNotContain("Obra mayor").doesNotContain("N° 1.")
 				.doesNotContain("/reclamos/1\n");
 		Enviado aAna = correo.enviados.stream().filter(e -> e.destino().equals(ana.getCorreo())).findFirst().orElseThrow();
 		assertThat(aAna.texto()).contains("Motivo: No se puede atender").contains("Lo que nos dijo la comuna: Obra mayor");
@@ -446,8 +446,8 @@ class AvisosDeCambioDeEstadoTests {
 
 	@Test
 	void siElOriginalSeResuelveLosVecinosDeSusDuplicadosRecibenElCierre() throws Exception {
-		Reclamo original = reclamo(ana); // n.º 1
-		Reclamo deBea = reclamo(bea); // n.º 2
+		Reclamo original = reclamo(ana); // N° 1
+		Reclamo deBea = reclamo(bea); // N° 2
 		cambiar(deBea, CambioDeEstado.descartar(MotivoDescarte.DUPLICADO, null, original.getNumero()));
 		cambiar(original, CambioDeEstado.asignar(agente.getId()));
 		cambiar(original, CambioDeEstado.a(EstadoReclamo.EN_REPARACION));
@@ -458,8 +458,8 @@ class AvisosDeCambioDeEstadoTests {
 
 		esperar(2);
 		Enviado aBea = correo.enviados.stream().filter(e -> e.destino().equals(bea.getCorreo())).findFirst().orElseThrow();
-		assertThat(aBea.asunto()).isEqualTo("Se resolvió el problema que reportaste (reclamo n.º 2)");
-		assertThat(aBea.texto()).contains("La comuna resolvió el problema que reportaste en el reclamo n.º 2.")
+		assertThat(aBea.asunto()).isEqualTo("Se resolvió el problema que reportaste (reclamo N° 2)");
+		assertThat(aBea.texto()).contains("La comuna resolvió el problema que reportaste en el reclamo N° 2.")
 				.contains("Lo que se hizo: Se tapó el pozo").doesNotContain("/reclamos/1\n").doesNotContain("Ana");
 	}
 

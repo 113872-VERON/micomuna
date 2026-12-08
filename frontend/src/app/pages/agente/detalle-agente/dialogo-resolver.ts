@@ -12,7 +12,7 @@ import { ACHICAR_FOTO } from '../../../reclamos/achicar-foto';
   imports: [Dialogo],
   template: `
     <app-dialogo titulo="Marcar como resuelto" [bloqueado]="enviando()" (cerrar)="cerrar.emit()">
-      <p class="quien">Reclamo n.º {{ numero() }}</p>
+      <p class="quien">Reclamo N° {{ numero() }}</p>
 
       <div>
         <label for="nota">Nota de lo que se hizo (opcional)</label>

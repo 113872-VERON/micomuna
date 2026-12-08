@@ -10,7 +10,7 @@ import { ResultadoLote } from './resultado-lote';
 const MOTIVOS = Object.keys(TEXTO_MOTIVO) as MotivoDescarte[];
 
 // Dice cuáles de los elegidos no se descartan: los que están en reparación y los ya cerrados (resueltos o descartados).
-// Ejemplo: "Descartar aplica a 1 de 3: el n.º 3 está en reparación y el n.º 4 ya está cerrado."
+// Ejemplo: "Descartar aplica a 1 de 3: el N° 3 está en reparación y el N° 4 ya está cerrado."
 export function textoDeAplicables(elegidos: readonly ReclamoElegido[]): string | null {
   const enReparacion = elegidos.filter((r) => r.estado === 'EN_REPARACION').map((r) => r.numero);
   const cerrados = elegidos.filter((r) => ESTADOS_CERRADOS.includes(r.estado)).map((r) => r.numero);
@@ -22,7 +22,7 @@ export function textoDeAplicables(elegidos: readonly ReclamoElegido[]): string |
     if (numeros.length > 3) {
       return `${numeros.length} ${plural}`;
     }
-    const lista = numeros.map((n) => `n.º ${n}`).join(', ').replace(/, ([^,]*)$/, ' y $1');
+    const lista = numeros.map((n) => `N° ${n}`).join(', ').replace(/, ([^,]*)$/, ' y $1');
     return `${numeros.length === 1 ? 'el' : 'los'} ${lista} ${numeros.length === 1 ? singular : plural}`;
   };
   const partes: string[] = [];
@@ -162,7 +162,7 @@ export class DialogoDescartar implements OnInit {
   protected readonly explicacion = computed(() => textoDeAplicables(this.reclamos()));
   protected readonly quien = computed(() => {
     const lista = this.reclamos();
-    return lista.length === 1 ? `Reclamo n.º ${lista[0].numero}` : `${lista.length} reclamos seleccionados`;
+    return lista.length === 1 ? `Reclamo N° ${lista[0].numero}` : `${lista.length} reclamos seleccionados`;
   });
 
   protected readonly errorMotivo = computed(() => (this.intentado() && !this.motivo() ? 'Elegí un motivo.' : null));

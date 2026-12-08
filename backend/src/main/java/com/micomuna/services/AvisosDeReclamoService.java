@@ -58,7 +58,7 @@ public class AvisosDeReclamoService {
 		try {
 			ejecutor.execute(() -> avisar(cambio));
 		} catch (RuntimeException e) {
-			log.warn("Cola de correos llena: se perdió el aviso del reclamo n.º {} de la comuna {} ({})", cambio.numero(),
+			log.warn("Cola de correos llena: se perdió el aviso del reclamo N° {} de la comuna {} ({})", cambio.numero(),
 					cambio.comunaSlug(), e.getClass().getSimpleName());
 		}
 	}
@@ -78,7 +78,7 @@ public class AvisosDeReclamoService {
 		try {
 			mail.enviar(destino, asunto.get(), texto.get());
 		} catch (RuntimeException e) {
-			log.warn("No se pudo enviar el aviso del reclamo n.º {} de la comuna {} ({})", cambio.numero(), cambio.comunaSlug(),
+			log.warn("No se pudo enviar el aviso del reclamo N° {} de la comuna {} ({})", cambio.numero(), cambio.comunaSlug(),
 					e.getClass().getSimpleName());
 		}
 	}
@@ -87,9 +87,9 @@ public class AvisosDeReclamoService {
 
 	static String asunto(CambioDeEstadoRegistrado c) {
 		return switch (c.estado()) {
-			case RESUELTO -> "Tu reclamo n.º " + c.numero() + " fue resuelto";
-			case DESCARTADO -> "Tu reclamo n.º " + c.numero() + " fue descartado";
-			default -> "Tu reclamo n.º " + c.numero() + ": " + titulo(c.estado());
+			case RESUELTO -> "Tu reclamo N° " + c.numero() + " fue resuelto";
+			case DESCARTADO -> "Tu reclamo N° " + c.numero() + " fue descartado";
+			default -> "Tu reclamo N° " + c.numero() + ": " + titulo(c.estado());
 		};
 	}
 
@@ -98,10 +98,10 @@ public class AvisosDeReclamoService {
 		StringBuilder t = new StringBuilder("Hola ").append(c.vecinoNombre()).append(",\n\n");
 		if (c.estado() == EstadoReclamo.RESUELTO) {
 			// MC-23: el correo de cierre.
-			t.append("Buenas noticias: la ").append(comuna).append(" dio por resuelto tu reclamo n.º ").append(c.numero())
+			t.append("Buenas noticias: la ").append(comuna).append(" dio por resuelto tu reclamo N° ").append(c.numero())
 					.append(".\n");
 		} else {
-			t.append("Hay novedades de tu reclamo n.º ").append(c.numero()).append(" en ").append(comuna).append(".\n");
+			t.append("Hay novedades de tu reclamo N° ").append(c.numero()).append(" en ").append(comuna).append(".\n");
 		}
 		t.append("\nEstado: ").append(titulo(c.estado())).append("\n");
 		t.append("Fecha: ").append(fecha(c)).append("\n");
@@ -134,19 +134,19 @@ public class AvisosDeReclamoService {
 	private static String asuntoDeDuplicados(CambioDeEstadoRegistrado c, VecinoDeDuplicados v) {
 		boolean uno = v.numeros().size() == 1;
 		return switch (c.estado()) {
-			case RESUELTO -> uno ? "Se resolvió el problema que reportaste (reclamo n.º " + v.numeros().get(0) + ")"
-					: "Se resolvió el problema que reportaste (reclamos n.º " + numeros(v.numeros()) + ")";
-			case DESCARTADO -> uno ? "La comuna descartó el reclamo que seguía tu reclamo n.º " + v.numeros().get(0)
-					: "La comuna descartó el reclamo que seguía tus reclamos n.º " + numeros(v.numeros());
-			default -> uno ? "Novedades de tu reclamo n.º " + v.numeros().get(0)
-					: "Novedades de tus reclamos n.º " + numeros(v.numeros());
+			case RESUELTO -> uno ? "Se resolvió el problema que reportaste (reclamo N° " + v.numeros().get(0) + ")"
+					: "Se resolvió el problema que reportaste (reclamos N° " + numeros(v.numeros()) + ")";
+			case DESCARTADO -> uno ? "La comuna descartó el reclamo que seguía tu reclamo N° " + v.numeros().get(0)
+					: "La comuna descartó el reclamo que seguía tus reclamos N° " + numeros(v.numeros());
+			default -> uno ? "Novedades de tu reclamo N° " + v.numeros().get(0)
+					: "Novedades de tus reclamos N° " + numeros(v.numeros());
 		};
 	}
 
 	// Nunca menciona el número del reclamo que sigue la comuna ni nada de otro vecino.
 	private String textoDeDuplicados(CambioDeEstadoRegistrado c, VecinoDeDuplicados v) {
 		boolean uno = v.numeros().size() == 1;
-		String propios = uno ? "el reclamo n.º " + v.numeros().get(0) : "los reclamos n.º " + numeros(v.numeros());
+		String propios = uno ? "el reclamo N° " + v.numeros().get(0) : "los reclamos N° " + numeros(v.numeros());
 		StringBuilder t = new StringBuilder("Hola ").append(v.nombre()).append(",\n\n");
 		switch (c.estado()) {
 			case RESUELTO -> {

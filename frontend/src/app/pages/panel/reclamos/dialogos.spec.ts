@@ -58,7 +58,7 @@ describe('Ventanas del panel', () => {
 
       const opciones = Array.from(el(f).querySelectorAll('label.opcion')).map((l) => l.textContent?.trim());
       expect(opciones).toEqual(['Recibido', 'Asignado', 'En reparación', 'Resuelto']);
-      expect(texto(f)).toContain('Reclamo n.º 12 (ahora: Recibido)');
+      expect(texto(f)).toContain('Reclamo N° 12 (ahora: Recibido)');
     });
 
     it('sinElegirNadaPideElegirUnEstadoYNoEnvia', () => {
@@ -96,14 +96,14 @@ describe('Ventanas del panel', () => {
       boton(f, 'Cambiar estado').click();
       const pedido = http.expectOne(URL_ESTADO);
       expect(pedido.request.body).toEqual({ numeros: [12, 14], estado: 'ASIGNADO', idAgente: 9 });
-      const resultado: ResultadoEnLoteDto = { aplicados: [12], omitidos: [{ numero: 14, codigo: 'TRANSICION_INVALIDA', motivo: 'El n.º 14 no puede pasar de Recibido a Resuelto' }] };
+      const resultado: ResultadoEnLoteDto = { aplicados: [12], omitidos: [{ numero: 14, codigo: 'TRANSICION_INVALIDA', motivo: 'El N° 14 no puede pasar de Recibido a Resuelto' }] };
       pedido.flush(resultado);
       f.detectChanges();
 
       expect(aplicado).toHaveBeenCalledWith(resultado);
-      expect(texto(f)).toContain('Cambió 1 reclamo: n.º 12');
+      expect(texto(f)).toContain('Cambió 1 reclamo: N° 12');
       expect(texto(f)).toContain('No se pudo en 1 reclamo');
-      expect(texto(f)).toContain('El n.º 14 no puede pasar de Recibido a Resuelto');
+      expect(texto(f)).toContain('El N° 14 no puede pasar de Recibido a Resuelto');
       expect(boton(f, 'Cerrar')).toBeDefined();
     });
 
@@ -142,7 +142,7 @@ describe('Ventanas del panel', () => {
 
     it('variosReclamosListanTodosLosNumeros', () => {
       const { f } = crear([{ numero: 1, estado: 'RECIBIDO' }, { numero: 2, estado: 'ASIGNADO' }, { numero: 3, estado: 'RESUELTO' }]);
-      expect(texto(f)).toContain('3 reclamos: n.º 1, n.º 2, n.º 3');
+      expect(texto(f)).toContain('3 reclamos: N° 1, N° 2, N° 3');
     });
 
     it('cadaAgenteMuestraCuantosReclamosTieneEnCurso', () => {
@@ -269,7 +269,7 @@ describe('Ventanas del panel', () => {
       f.detectChanges();
 
       expect(aplicado).toHaveBeenCalled();
-      expect(texto(f)).toContain('Se descartó 1 reclamo: n.º 12');
+      expect(texto(f)).toContain('Se descartó 1 reclamo: N° 12');
     });
 
     it('elContadorLlegaA300YNoDejaEscribirMas', () => {
@@ -353,7 +353,7 @@ describe('Ventanas del panel', () => {
         { numero: 39, estado: 'RESUELTO' },
       ]);
 
-      expect(texto(f)).toContain('Descartar aplica a 1 de 3: el n.º 38 está en reparación y el n.º 39 ya está cerrado.');
+      expect(texto(f)).toContain('Descartar aplica a 1 de 3: el N° 38 está en reparación y el N° 39 ya está cerrado.');
       elegir(f, 'Otro motivo');
       escribir(f, '#observacion', 'Ya está programado.');
       boton(f, 'Descartar reclamo').click();
@@ -361,15 +361,15 @@ describe('Ventanas del panel', () => {
       // No viajan los que no se pueden descartar.
       const pedido = http.expectOne(URL_DESCARTE);
       expect(pedido.request.body.numeros).toEqual([37]);
-      pedido.flush({ aplicados: [], omitidos: [{ numero: 37, codigo: 'CONFLICTO', motivo: 'El n.º 37 cambió mientras tanto' }] });
+      pedido.flush({ aplicados: [], omitidos: [{ numero: 37, codigo: 'CONFLICTO', motivo: 'El N° 37 cambió mientras tanto' }] });
       f.detectChanges();
-      expect(texto(f)).toContain('El n.º 37 cambió mientras tanto');
+      expect(texto(f)).toContain('El N° 37 cambió mientras tanto');
     });
 
     it('siNingunoSePuedeDescartarNoSePuedeConfirmar', () => {
       const { f } = crear([{ numero: 39, estado: 'RESUELTO' }, { numero: 40, estado: 'DESCARTADO' }, { numero: 41, estado: 'EN_REPARACION' }]);
 
-      expect(texto(f)).toContain('Descartar aplica a 0 de 3: el n.º 41 está en reparación y los n.º 39 y n.º 40 ya están cerrados.');
+      expect(texto(f)).toContain('Descartar aplica a 0 de 3: el N° 41 está en reparación y los N° 39 y N° 40 ya están cerrados.');
       expect(el(f).querySelector('fieldset')).toBeNull();
       expect(boton(f, 'Descartar').disabled).toBe(true);
       http.expectNone(URL_DESCARTE);
@@ -403,7 +403,7 @@ describe('Ventanas del panel', () => {
   describe('textoDeAplicables', () => {
     it('unoEnReparacionYUnoCerradoSeExplicanLosDos', () => {
       expect(textoDeAplicables([{ numero: 1, estado: 'RECIBIDO' }, { numero: 3, estado: 'EN_REPARACION' }, { numero: 4, estado: 'DESCARTADO' }])).toBe(
-        'Descartar aplica a 1 de 3: el n.º 3 está en reparación y el n.º 4 ya está cerrado.',
+        'Descartar aplica a 1 de 3: el N° 3 está en reparación y el N° 4 ya está cerrado.',
       );
     });
 

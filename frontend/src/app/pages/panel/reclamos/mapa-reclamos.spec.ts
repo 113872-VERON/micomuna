@@ -35,7 +35,7 @@ describe('MapaReclamos (con Leaflet de verdad)', () => {
   it('cadaPinTieneNombreAccesibleConElEstadoEnPalabras', async () => {
     const f = await crear();
 
-    expect(pines(f).map((p) => p.getAttribute('title'))).toEqual(['Reclamo n.º 12, Recibido', 'Reclamo n.º 1234, Resuelto']);
+    expect(pines(f).map((p) => p.getAttribute('title'))).toEqual(['Reclamo N° 12, Recibido', 'Reclamo N° 1234, Resuelto']);
     f.destroy();
   });
 

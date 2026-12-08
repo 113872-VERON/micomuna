@@ -96,12 +96,12 @@ public class AnalisisIaService {
 		try {
 			ejecutor.execute(() -> analizar(reclamo));
 		} catch (RuntimeException e) {
-			log.warn("Cola de análisis de IA llena: el reclamo n.º {} de la comuna {} queda sin sugerencia ({})",
+			log.warn("Cola de análisis de IA llena: el reclamo N° {} de la comuna {} queda sin sugerencia ({})",
 					reclamo.numero(), reclamo.comunaSlug(), e.getClass().getSimpleName());
 			try {
 				ejecutorDeOmisiones.execute(() -> guardar(reclamo, SugerenciaIa.omitida(reclamo.comunaId(), reclamo.reclamoId())));
 			} catch (RuntimeException otra) {
-				log.warn("Tampoco hay lugar para dejar la omisión: el reclamo n.º {} de la comuna {} queda sin fila de sugerencia",
+				log.warn("Tampoco hay lugar para dejar la omisión: el reclamo N° {} de la comuna {} queda sin fila de sugerencia",
 						reclamo.numero(), reclamo.comunaSlug());
 			}
 		}
@@ -116,7 +116,7 @@ public class AnalisisIaService {
 			}
 			String tope = topeSuperado(reclamo.comunaId());
 			if (tope != null) {
-				log.warn("Tope diario ({}) de análisis de IA superado: el reclamo n.º {} de la comuna {} queda sin sugerencia", tope,
+				log.warn("Tope diario ({}) de análisis de IA superado: el reclamo N° {} de la comuna {} queda sin sugerencia", tope,
 						reclamo.numero(), reclamo.comunaSlug());
 				guardar(reclamo, SugerenciaIa.omitida(reclamo.comunaId(), reclamo.reclamoId()));
 				return;
@@ -130,7 +130,7 @@ public class AnalisisIaService {
 			}
 			guardar(reclamo, aFila(reclamo, pedido, consultar(reclamo, pedido)));
 		} catch (RuntimeException e) {
-			log.error("No se pudo analizar el reclamo n.º {} de la comuna {} ({})", reclamo.numero(), reclamo.comunaSlug(),
+			log.error("No se pudo analizar el reclamo N° {} de la comuna {} ({})", reclamo.numero(), reclamo.comunaSlug(),
 					e.getClass().getSimpleName());
 		}
 	}
@@ -168,7 +168,7 @@ public class AnalisisIaService {
 			}
 			return resultado;
 		} catch (RuntimeException e) {
-			log.warn("El proveedor de IA falló en el reclamo n.º {} de la comuna {} ({})", reclamo.numero(),
+			log.warn("El proveedor de IA falló en el reclamo N° {} de la comuna {} ({})", reclamo.numero(),
 					reclamo.comunaSlug(), e.getClass().getSimpleName());
 			return new ResultadoIa.Fallida("El proveedor falló (" + e.getClass().getSimpleName() + ").", null, null);
 		}
@@ -207,14 +207,14 @@ public class AnalisisIaService {
 		try {
 			escritura.executeWithoutResult(estado -> sugerencias.save(fila));
 			if (fila.getEstado() == EstadoSugerenciaIa.OMITIDA) {
-				log.debug("Reclamo n.º {} de la comuna {}: análisis de IA omitido", reclamo.numero(), reclamo.comunaSlug());
+				log.debug("Reclamo N° {} de la comuna {}: análisis de IA omitido", reclamo.numero(), reclamo.comunaSlug());
 			} else {
-				log.info("Análisis de IA del reclamo n.º {} de la comuna {}: {} ({} {}, tokens {} de entrada y {} de salida)",
+				log.info("Análisis de IA del reclamo N° {} de la comuna {}: {} ({} {}, tokens {} de entrada y {} de salida)",
 						reclamo.numero(), reclamo.comunaSlug(), fila.getEstado(), fila.getProveedor(), fila.getModelo(),
 						fila.getTokensEntrada(), fila.getTokensSalida());
 			}
 		} catch (RuntimeException e) {
-			log.error("No se pudo guardar la sugerencia de IA del reclamo n.º {} de la comuna {} ({})", reclamo.numero(),
+			log.error("No se pudo guardar la sugerencia de IA del reclamo N° {} de la comuna {} ({})", reclamo.numero(),
 					reclamo.comunaSlug(), e.getClass().getSimpleName());
 		}
 	}

@@ -2912,7 +2912,7 @@ components:
           type:
           - string
           - "null"
-          description: "Nota interna del cambio, si la hay. El vecino no la ve. En un descarte, el motivo, la observación y el reclamo original, por ejemplo \"Duplicado del n.º 1\" o \"No se puede atender: El farol es de la empresa de energía\", para que no se pierdan si el reclamo se reabre"
+          description: "Nota interna del cambio, si la hay. El vecino no la ve. En un descarte, el motivo, la observación y el reclamo original, por ejemplo \"Duplicado del N° 1\" o \"No se puede atender: El farol es de la empresa de energía\", para que no se pierdan si el reclamo se reabre"
         agente:
           oneOf:
           - $ref: "#/components/schemas/AgenteDto"
@@ -3056,7 +3056,7 @@ components:
           - ERROR
         motivo:
           type: string
-          description: "Texto para mostrar, por ejemplo \"El n.º 39 ya está cerrado\""
+          description: "Texto para mostrar, por ejemplo \"El N° 39 ya está cerrado\""
     PaginaReclamosAgenteDto:
       type: object
       properties:

@@ -5,7 +5,7 @@
 
 @if (reclamo(); as r) {
   <header class="titulo">
-    <h1>Reclamo n.º {{ r.numero }}</h1>
+    <h1>Reclamo N° {{ r.numero }}</h1>
     <app-chip-estado [estado]="r.estado" />
     @if (aConfirmar()) {
       <app-etiqueta-ubicacion />
@@ -112,7 +112,7 @@
           <h2 id="t-descarte">Descartado</h2>
           <p>{{ motivo() }}</p>
           @if (d.numeroOriginal) {
-            <p>Duplicado del <a [routerLink]="['/', slug(), 'panel', 'reclamos', d.numeroOriginal]">reclamo n.º {{ d.numeroOriginal }}</a></p>
+            <p>Duplicado del <a [routerLink]="['/', slug(), 'panel', 'reclamos', d.numeroOriginal]">reclamo N° {{ d.numeroOriginal }}</a></p>
           }
           @if (d.observacion) {
             <p class="texto"><span class="rotulo">Observación (la lee el vecino)</span>&ngsp;{{ d.observacion }}</p>
@@ -274,10 +274,10 @@
               @for (c of candidatos(); track c.numero) {
                 <li>
                   <div class="h-arriba">
-                    <a [routerLink]="['/', slug(), 'panel', 'reclamos', c.numero]">Reclamo n.º {{ c.numero }}</a>
+                    <a [routerLink]="['/', slug(), 'panel', 'reclamos', c.numero]">Reclamo N° {{ c.numero }}</a>
                     <app-chip-estado [estado]="c.estado" />
                     <button type="button" class="btn sec chico" [disabled]="sinDescarte() !== null || confirmandoNuevo()" [attr.title]="sinDescarte()"
-                      [attr.aria-label]="'Es duplicado del reclamo n.º ' + c.numero" (click)="esDuplicadoDe(c.numero)">Es duplicado del n.º {{ c.numero }}</button>
+                      [attr.aria-label]="'Es duplicado del reclamo N° ' + c.numero" (click)="esDuplicadoDe(c.numero)">Es duplicado del N° {{ c.numero }}</button>
                   </div>
                   <p class="ia-sub">a {{ c.distanciaMetros }} m · {{ c.creadoEn | date: 'dd/MM/yyyy' }}@if (c.direccion) { · {{ c.direccion }}}</p>
                   @if (c.descripcion) {
@@ -319,7 +319,7 @@
           <p class="ayuda-c">Se descartaron como duplicados de este.</p>
           <ul class="vinculados">
             @for (n of r.duplicados; track n) {
-              <li><a [routerLink]="['/', slug(), 'panel', 'reclamos', n]">Reclamo n.º {{ n }}</a></li>
+              <li><a [routerLink]="['/', slug(), 'panel', 'reclamos', n]">Reclamo N° {{ n }}</a></li>
             }
           </ul>
         </section>

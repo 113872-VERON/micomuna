@@ -130,7 +130,7 @@
               @for (r of reclamos(); track r.numero) {
                 <tr class="entra" [style.--i]="$index" [id]="'fila-' + r.numero" [class.activa]="filaActiva() === r.numero" [class.elegida]="estaElegido(r.numero)">
                   <td class="c-check">
-                    <input type="checkbox" [checked]="estaElegido(r.numero)" [attr.aria-label]="'Elegir el reclamo n.º ' + r.numero" (change)="alternar(r.numero)" />
+                    <input type="checkbox" [checked]="estaElegido(r.numero)" [attr.aria-label]="'Elegir el reclamo N° ' + r.numero" (change)="alternar(r.numero)" />
                   </td>
                   <td class="c-num"><b>{{ r.numero }}</b></td>
                   <td class="c-tipo"><span class="tipo"><app-icono-tipo [codigo]="r.tipo" [tamano]="22" />{{ r.tipoNombre }}</span></td>
@@ -149,15 +149,15 @@
                   <td class="c-fecha">{{ r.creadoEn | date: 'd/M/yyyy' }}</td>
                   <td>
                     <div class="iconos">
-                      <a class="icono" [routerLink]="['/', slug(), 'panel', 'reclamos', r.numero]" appAyuda="Ver detalle" [appAyudaDescribe]="false" [attr.aria-label]="'Ver detalle del reclamo n.º ' + r.numero">
+                      <a class="icono" [routerLink]="['/', slug(), 'panel', 'reclamos', r.numero]" appAyuda="Ver detalle" [appAyudaDescribe]="false" [attr.aria-label]="'Ver detalle del reclamo N° ' + r.numero">
                         <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
                       </a>
-                      <button type="button" class="icono" appAyuda="Cambiar estado" [appAyudaDescribe]="false" [attr.aria-label]="'Cambiar el estado del reclamo n.º ' + r.numero" (click)="abrirEstado([elegido(r)])">
+                      <button type="button" class="icono" appAyuda="Cambiar estado" [appAyudaDescribe]="false" [attr.aria-label]="'Cambiar el estado del reclamo N° ' + r.numero" (click)="abrirEstado([elegido(r)])">
                         <span class="material-symbols-outlined" aria-hidden="true">swap_horiz</span>
                       </button>
                       <button type="button" class="icono peligro" [attr.aria-disabled]="motivoSinDescarte(r) ? 'true' : null"
                         [appAyuda]="motivoSinDescarte(r) || 'Descartar'" [appAyudaDescribe]="false"
-                        [attr.aria-label]="motivoSinDescarte(r) ? 'Descartar el reclamo n.º ' + r.numero + ' (no disponible: ' + motivoSinDescarte(r)!.replace('No se puede descartar: ', '') + ')' : 'Descartar el reclamo n.º ' + r.numero" (click)="descartarFila(r)">
+                        [attr.aria-label]="motivoSinDescarte(r) ? 'Descartar el reclamo N° ' + r.numero + ' (no disponible: ' + motivoSinDescarte(r)!.replace('No se puede descartar: ', '') + ')' : 'Descartar el reclamo N° ' + r.numero" (click)="descartarFila(r)">
                         <span class="material-symbols-outlined" aria-hidden="true">block</span>
                       </button>
                     </div>
@@ -187,7 +187,7 @@
                   <span class="meta">{{ d }}</span>
                 }
               </div>
-              <a class="icono" [routerLink]="['/', slug(), 'panel', 'reclamos', r.numero]" appAyuda="Ver detalle" [appAyudaDescribe]="false" [attr.aria-label]="'Ver detalle del reclamo n.º ' + r.numero">
+              <a class="icono" [routerLink]="['/', slug(), 'panel', 'reclamos', r.numero]" appAyuda="Ver detalle" [appAyudaDescribe]="false" [attr.aria-label]="'Ver detalle del reclamo N° ' + r.numero">
                 <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
               </a>
             </li>

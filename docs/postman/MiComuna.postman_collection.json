@@ -5804,7 +5804,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"aplicados\": [],\n  \"omitidos\": [\n    {\n      \"numero\": 13,\n      \"codigo\": \"TRANSICION_INVALIDA\",\n      \"motivo\": \"El n.º 13 no puede pasar a ese estado desde el que tiene\"\n    }\n  ]\n}"
+              "body": "{\n  \"aplicados\": [],\n  \"omitidos\": [\n    {\n      \"numero\": 13,\n      \"codigo\": \"TRANSICION_INVALIDA\",\n      \"motivo\": \"El N° 13 no puede pasar a ese estado desde el que tiene\"\n    }\n  ]\n}"
             },
             {
               "name": "400 - Lista vacía",
@@ -6559,7 +6559,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"aplicados\": [],\n  \"omitidos\": [\n    {\n      \"numero\": 15,\n      \"codigo\": \"YA_CERRADO\",\n      \"motivo\": \"El n.º 15 ya está cerrado\"\n    }\n  ]\n}"
+              "body": "{\n  \"aplicados\": [],\n  \"omitidos\": [\n    {\n      \"numero\": 15,\n      \"codigo\": \"YA_CERRADO\",\n      \"motivo\": \"El N° 15 ya está cerrado\"\n    }\n  ]\n}"
             },
             {
               "name": "400 - Falta la observación",

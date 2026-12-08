@@ -464,7 +464,7 @@ class MisReclamosTests {
 
 		// Del original no se filtra nada más (ni su descripción ni su vecino).
 		assertThat(cuerpo).doesNotContain("Descripcion privada del original").doesNotContain(otroVecinoA.getCorreo());
-		// Ni el número del original: el reclamo propio es el n.º 2 y el original, el 1.
+		// Ni el número del original: el reclamo propio es el N° 2 y el original, el 1.
 		assertThat(cuerpo).doesNotContain("numeroOriginal");
 		com.jayway.jsonpath.JsonPath.parse(cuerpo).read("$.descarte", java.util.Map.class)
 				.keySet().forEach(clave -> assertThat(clave).isIn("motivo", "observacion", "estadoOriginal", "historialOriginal"));
