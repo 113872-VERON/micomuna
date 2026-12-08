@@ -155,6 +155,9 @@ export class ReclamosPanel {
   protected readonly algunosElegidos = computed(() => this.seleccionados().length > 0 && !this.todosElegidos());
   protected readonly mostrarMapa = computed(() => this.vista() === 'mapa' && !this.sinMapa() && !this.esperandoLimite());
 
+  protected readonly textoMapaSinUbicacion = 'Estos reclamos todavía no tienen ubicación: abrí uno de la lista para ubicarlo en el mapa.';
+  protected readonly mapaSinUbicacion = computed(() => this.filtros().ubicacionAConfirmar);
+
   // Alto del mapa en escritorio (ej. "612px"); null en angosto, donde manda el valor del CSS.
   protected readonly altoMapa = signal<string | null>(null);
   private readonly cuerpo = viewChild<ElementRef<HTMLElement>>('cuerpo');
@@ -215,7 +218,8 @@ export class ReclamosPanel {
     effect((alLimpiar) => {
       const filtros = this.filtros();
       this.recarga();
-      if (this.vista() !== 'mapa' || this.esperandoLimite()) {
+      if (this.vista() !== 'mapa' || this.esperandoLimite() || filtros.ubicacionAConfirmar) {
+        // Con "ubicación a confirmar" los reclamos no tienen punto: no hay nada que pedir al mapa.
         return;
       }
       untracked(() => this.errorMapa.set(false));

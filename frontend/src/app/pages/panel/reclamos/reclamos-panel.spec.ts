@@ -315,11 +315,50 @@ describe('Panel de reclamos', () => {
       expect(l.request.params.get('tipo')).toBe('LUZ');
       expect(l.request.params.get('pagina')).toBe('0');
       expect(resumen().request.params.get('ubicacionAConfirmar')).toBe('true');
-      expect(mapa().request.params.has('ubicacionAConfirmar')).toBe(false);
+      // Con la casilla tildada el mapa no pide nada (y el filtro nunca viaja a /mapa).
+      http.expectNone((p) => p.url === '/api/panel/reclamos/mapa');
       l.flush(pagina([]));
       harness.detectChanges();
       expect(texto()).toContain('No hay reclamos con la ubicación a confirmar con estos filtros.');
-      http.match((p) => p.url === '/api/panel/reclamos/mapa').forEach((m) => m.flush({ puntos: [], recortado: false, sinUbicar: 0 }));
+    });
+
+    describe('mapa con la casilla tildada', () => {
+      const TEXTO = 'Estos reclamos todavía no tienen ubicación: abrí uno de la lista para ubicarlo en el mapa.';
+
+      it('noPideElMapaYMuestraElTextoAccesibleSinPinesNiAvisoDeSinUbicar', async () => {
+        await abrir('?ubicacionAConfirmar=true', { reclamos: [fila(12)], conLimite: true }, false);
+        http.expectNone((p) => p.url === '/api/panel/reclamos/mapa');
+
+        const aviso = el().querySelector('section.mapa [role="status"]') as HTMLElement;
+        expect(aviso.textContent?.trim()).toBe(TEXTO);
+        expect(mapaFalso()).toBeUndefined();
+        expect(texto()).not.toContain('sin ubicar no aparece');
+      });
+
+      it('alDestildarVuelveElMapaConSusPuntos', async () => {
+        await abrir('?ubicacionAConfirmar=true', { conLimite: true }, false);
+        const casilla = el().querySelector('#filtro-ubicacion') as HTMLInputElement;
+        casilla.checked = false;
+        casilla.dispatchEvent(new Event('change'));
+        await esperar();
+
+        lista().flush(pagina([fila(12)]));
+        resumen().flush(RESUMEN);
+        const m = mapa();
+        expect(m.request.params.has('ubicacionAConfirmar')).toBe(false);
+        m.flush({ puntos: [], recortado: false, sinUbicar: 2 });
+        harness.detectChanges();
+
+        expect(texto()).not.toContain(TEXTO);
+        expect(mapaFalso()).toBeDefined();
+        expect(texto()).toContain('2 reclamos sin ubicar no aparecen en el mapa');
+      });
+
+      it('enSoloListaNoHayMapaNiTexto', async () => {
+        await abrir('?ubicacionAConfirmar=true&vista=lista', {}, false);
+        http.expectNone((p) => p.url === '/api/panel/reclamos/mapa');
+        expect(texto()).not.toContain(TEXTO);
+      });
     });
 
     it('conLaUrlLaCasillaapareceMarcadaYSeLimpiaConQuitarLosFiltros', async () => {
