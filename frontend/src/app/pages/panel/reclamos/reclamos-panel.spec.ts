@@ -8,6 +8,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { AuthService } from '../../../auth/auth.service';
 import { ComunaDto } from '../../../auth/modelos';
 import { PuntoReclamoDto, ReclamoPanelDto, ResumenPanelDto } from '../../../reclamos/modelos-panel';
+import { AvisosPanelService } from '../../../panel/avisos-panel.service';
 import { MapaReclamos } from './mapa-reclamos';
 import { ALTO_MINIMO_MAPA, ReclamosPanel, altoDelMapa, textoDelAviso } from './reclamos-panel';
 
@@ -64,6 +65,8 @@ describe('Panel de reclamos', () => {
         provideRouter(RUTAS, withComponentInputBinding(), withRouterConfig({ paramsInheritanceStrategy: 'always' })),
         provideHttpClient(),
         provideHttpClientTesting(),
+        // La campanita pide sus propios datos: acá no, para no mezclar las llamadas de la pantalla.
+        { provide: AvisosPanelService, useValue: { cargar: () => undefined } },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -159,13 +162,15 @@ describe('Panel de reclamos', () => {
         window.dispatchEvent(new Event('resize'));
         await esperar();
         const seccion = el().querySelector<HTMLElement>('section.mapa')!;
-        const arriba = el().querySelector('.cuerpo')!.getBoundingClientRect().top + window.scrollY;
-        expect(seccion.style.getPropertyValue('--alto-mapa')).toBe(`${altoDelMapa(window.innerHeight, arriba)}px`);
+        const altoCuerpo = el().querySelector('.cuerpo')!.getBoundingClientRect().height;
+        expect(seccion.style.getPropertyValue('--alto-mapa')).toBe(`${altoDelMapa(altoCuerpo, 0, 240, 0)}px`);
+        expect(el().querySelector<HTMLElement>('app-reclamos-panel')!.style.getPropertyValue('--alto-panel')).not.toBe('');
 
         escritorio = false;
         window.dispatchEvent(new Event('resize'));
         await esperar();
         expect(seccion.style.getPropertyValue('--alto-mapa')).toBe('');
+        expect(el().querySelector<HTMLElement>('app-reclamos-panel')!.style.getPropertyValue('--alto-panel')).toBe('');
       } finally {
         window.matchMedia = original as typeof window.matchMedia;
       }
@@ -573,10 +578,75 @@ describe('Panel de reclamos', () => {
       expect(texto()).toContain('Página 2 de 2');
     });
 
-    it('unaListaDeUnaSolaPaginaNoMuestraLosBotonesDePagina', async () => {
-      await abrir();
+    it('unaListaDeUnaSolaPaginaMuestraPagina1De1SinLosBotones', async () => {
+      await abrir('', { reclamos: [fila(1)], total: 16 });
 
-      expect(el().querySelector('nav.paginas')).toBeNull();
+      const nav = el().querySelector('nav.paginas') as HTMLElement;
+      expect(nav.textContent).toContain('Página 1 de 1');
+      expect(nav.textContent).toContain('16 reclamos');
+      expect(nav.querySelector('button')).toBeNull();
+      expect(nav.querySelector('.pagina-actual')?.getAttribute('aria-live')).toBe('polite');
+    });
+
+    it('laListaTieneSuPropioDesplazamientoEnfocableYLaPaginacionQuedaAfuera', async () => {
+      await abrir('', { reclamos: [fila(1)], total: 60 });
+
+      const zona = el().querySelector('.lista-scroll') as HTMLElement;
+      expect(zona.getAttribute('tabindex')).toBe('0');
+      expect(zona.getAttribute('aria-label')).toBeTruthy();
+      expect(zona.contains(el().querySelector('nav.paginas'))).toBe(false);
+      expect(zona.querySelector('.fila-datos, table')).not.toBeNull();
+    });
+
+    it('elSelectorMostrarTieneLosTamaniosFijosYCambiarloVuelveALaPagina1', async () => {
+      await abrir('?pagina=2', { reclamos: [fila(1)], total: 60 });
+      const select = el().querySelector('#tamanio-pagina') as HTMLSelectElement;
+      expect(Array.from(select.options).map((o) => o.value)).toEqual(['10', '25', '50']);
+      expect(select.value).toBe('25');
+
+      await cambiarSelect('tamanio-pagina', '50');
+
+      expect(url()).toBe(`${BASE}?tamanio=50`);
+      const l = lista();
+      expect(l.request.params.get('tamanio')).toBe('50');
+      expect(l.request.params.get('pagina')).toBe('0');
+      l.flush({ reclamos: [fila(1)], pagina: 0, tamanio: 50, total: 60 });
+      await esperar();
+      expect(texto()).toContain('Página 1 de 2');
+    });
+
+    it('elTamanioDePaginaDeLaUrlSeUsaEnLaListaYEnElTotalDePaginas', async () => {
+      await harness.navigateByUrl(BASE + '?tamanio=10');
+      http.expectOne('/api/panel/agentes').flush([]);
+      http.expectOne('/api/tipos-reclamo').flush([]);
+      limiteConMapa();
+      resumen().flush(RESUMEN);
+      const l = lista();
+      expect(l.request.params.get('tamanio')).toBe('10');
+      l.flush({ reclamos: [fila(1)], pagina: 0, tamanio: 10, total: 35 });
+      mapa().flush({ puntos: [], recortado: false });
+      harness.detectChanges();
+      expect(texto()).toContain('Página 1 de 4');
+    });
+
+    it('losAvisosDeArribaQuedanSoloParaElCelular', async () => {
+      await abrir('', { resumen: { ...RESUMEN, sinAsignar: 2, sinAsignarMasAntiguo: null }, sinUbicar: 3 });
+      const avisos = Array.from(el().querySelectorAll('.aviso.solo-angosto'));
+      expect(avisos.length).toBe(2);
+    });
+
+    it('alCambiarDePaginaLaListaVuelveArriba', async () => {
+      await abrir('', { reclamos: [fila(1)], total: 60 });
+      const zona = el().querySelector('.lista-scroll') as HTMLElement;
+      let scroll = 300;
+      Object.defineProperty(zona, 'scrollTop', { configurable: true, get: () => scroll, set: (v: number) => (scroll = v) });
+
+      boton('Siguiente').click();
+      await esperar();
+      lista().flush({ reclamos: [fila(2)], pagina: 1, tamanio: 25, total: 60 });
+      await esperar();
+
+      expect(scroll).toBe(0);
     });
 
     it('siFallaLaListaLoAvisaYReintenta', async () => {

@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, ElementRef, afterNextRender, afterRenderEffect, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, Injector, afterNextRender, afterRenderEffect, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AyudaFlotante } from '../../../compartido/ayuda-flotante/ayuda-flotante';
@@ -8,6 +8,7 @@ import { IconoTipo } from '../../../compartido/icono-tipo/icono-tipo';
 import { EtiquetaUbicacion } from '../../../compartido/ubicacion-a-confirmar/etiqueta-ubicacion';
 import { ChipPrioridad } from '../../../compartido/prioridad/chip-prioridad';
 import { ComunaDto } from '../../../auth/modelos';
+import { AvisosPanelService, textoDelAviso, textoSinUbicar } from '../../../panel/avisos-panel.service';
 import { ReclamosPanelService } from '../../../panel/reclamos-panel.service';
 import {
   EstadoDePantalla,
@@ -15,6 +16,7 @@ import {
   MAX_BUSCAR,
   OrdenPanel,
   SIN_FILTROS,
+  TAMANIOS_PAGINA,
   VistaPanel,
   aQueryParams,
   buscarValido,
@@ -22,7 +24,6 @@ import {
   leerEstado,
 } from '../../../reclamos/filtros-panel';
 import { EstadoReclamo, TipoReclamoDto } from '../../../reclamos/modelos';
-import { diasDesde } from '../../../reclamos/estilo-estados';
 import {
   AgenteConCargaDto,
   PaginaReclamosPanelDto,
@@ -38,14 +39,15 @@ import { MapaReclamos } from './mapa-reclamos';
 import { DialogoCambiarEstado } from './dialogo-cambiar-estado';
 import { DialogoDescartar, textoDeAplicables } from './dialogo-descartar';
 
-const POR_PAGINA = 25;
 const ESPERA_BUSQUEDA_MS = 400;
 const ESTADOS: readonly EstadoReclamo[] = ['RECIBIDO', 'ASIGNADO', 'EN_REPARACION', 'RESUELTO', 'DESCARTADO'];
 
-// Alto mínimo del mapa en escritorio, margen que queda debajo y ancho desde el que hay dos columnas.
+// Alto mínimo del mapa en escritorio y margen que queda debajo.
 export const ALTO_MINIMO_MAPA = 480;
 export const MARGEN_INFERIOR_MAPA = 16;
-const ESCRITORIO = '(min-width: 1001px)';
+// Pantalla de compu con alto suficiente: la página no scrollea y la lista tiene su propio desplazamiento (igual que en el SCSS).
+export const PANTALLA_FIJA = '(min-width: 1024px) and (min-height: 600px)';
+const ALTO_MINIMO_LIENZO = 240;
 
 // Alto para que el mapa entre justo debajo de lo que tiene arriba: lo que queda de ventana, sin bajar del mínimo.
 export function altoDelMapa(altoVentana: number, arriba: number, minimo = ALTO_MINIMO_MAPA, margen = MARGEN_INFERIOR_MAPA): number {
@@ -61,17 +63,8 @@ export function hayLimite(limite: unknown): boolean {
 
 const mismos =(a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-// "El más antiguo es de hace 5 días."
-export function textoDelAviso(resumen: ResumenPanelDto, ahora = new Date()): string {
-  const n = resumen.sinAsignar;
-  const principal = n === 1 ? '1 reclamo espera que lo asignes.' : `${n} reclamos esperan que los asignes.`;
-  if (!resumen.sinAsignarMasAntiguo) {
-    return principal;
-  }
-  const dias = diasDesde(resumen.sinAsignarMasAntiguo, ahora);
-  const cuando = dias === 0 ? 'de hoy' : dias === 1 ? 'de hace 1 día' : `de hace ${dias} días`;
-  return `${principal} El más antiguo es ${cuando}.`;
-}
+// El texto del aviso de sin asignar vive en el servicio de avisos (lo usa también la campanita).
+export { textoDelAviso };
 
 // Panel de reclamos del personal (MC-18): dos vistas, "Lista y mapa" y "Solo lista", con los filtros en la URL.
 @Component({
@@ -89,11 +82,12 @@ export class ReclamosPanel {
   private readonly reclamosApi = inject(ReclamosService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly avisosPanel = inject(AvisosPanelService);
 
   protected readonly estados = ESTADOS;
   protected readonly nombres = NOMBRE_ESTADO;
   protected readonly maxBuscar = MAX_BUSCAR;
-  protected readonly porPagina = POR_PAGINA;
+  protected readonly tamanios = TAMANIOS_PAGINA;
 
   // ---- La URL manda: filtros, vista y página ----
   private readonly params = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
@@ -102,6 +96,7 @@ export class ReclamosPanel {
   // Sin límite cargado la comuna no tiene mapa: la vista es siempre "Solo lista", diga lo que diga la URL.
   protected readonly vista = computed<VistaPanel>(() => (this.sinLimite() ? 'lista' : this.pantalla().vista));
   protected readonly pagina = computed(() => this.pantalla().pagina);
+  protected readonly tamanio = computed(() => this.pantalla().tamanio);
   protected readonly orden = computed<OrdenPanel>(() => this.pantalla().orden);
   // El resumen no lleva el filtro de estado (así el desplegable muestra cuántos hay en cada uno).
   private readonly filtrosDelResumen = computed(() => ({ ...this.filtros(), estado: null }), { equal: mismos });
@@ -138,7 +133,7 @@ export class ReclamosPanel {
   protected readonly elegidosEnDialogo = signal<readonly ReclamoElegido[]>([]);
 
   protected readonly reclamos = computed(() => this.datos()?.reclamos ?? []);
-  protected readonly totalPaginas = computed(() => Math.max(1, Math.ceil((this.datos()?.total ?? 0) / POR_PAGINA)));
+  protected readonly totalPaginas = computed(() => Math.max(1, Math.ceil((this.datos()?.total ?? 0) / this.tamanio())));
   protected readonly aviso = computed(() => {
     const r = this.resumen();
     return r && r.sinAsignar > 0 && !this.avisoCerrado() ? textoDelAviso(r) : null;
@@ -162,6 +157,9 @@ export class ReclamosPanel {
   protected readonly altoMapa = signal<string | null>(null);
   private readonly cuerpo = viewChild<ElementRef<HTMLElement>>('cuerpo');
   private readonly anfitrion = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly listaScroll = viewChild<ElementRef<HTMLElement>>('listaScroll');
+  private readonly injector = inject(Injector);
+  private paginaMostrada = 0;
 
   private temporizador: ReturnType<typeof setTimeout> | undefined;
   private ultimoEnviado = '';
@@ -190,6 +188,7 @@ export class ReclamosPanel {
     effect((alLimpiar) => {
       const filtros = this.filtros();
       const pagina = this.pagina();
+      const tamanio = this.tamanio();
       const orden = this.orden();
       this.recarga();
       untracked(() => {
@@ -197,15 +196,20 @@ export class ReclamosPanel {
         this.errorLista.set(false);
         this.seleccion.set(new Set());
       });
-      const sub = this.api.listar(filtros, pagina, POR_PAGINA, orden).subscribe({
+      const sub = this.api.listar(filtros, pagina, tamanio, orden).subscribe({
         next: (d) => {
           // Una página fuera de rango (una URL vieja, o menos resultados al filtrar) lleva a la última con reclamos.
           if (d.reclamos.length === 0 && pagina > 0) {
-            this.navegar({ pagina: Math.max(0, Math.ceil(d.total / POR_PAGINA) - 1) }, true);
+            this.navegar({ pagina: Math.max(0, Math.ceil(d.total / tamanio) - 1) }, true);
             return;
           }
           this.datos.set(d);
           this.cargando.set(false);
+          // Otra página: la lista vuelve arriba (recién cuando ya se dibujaron las filas nuevas).
+          if (d.pagina !== this.paginaMostrada) {
+            this.paginaMostrada = d.pagina;
+            afterNextRender(() => this.volverArriba(), { injector: this.injector });
+          }
         },
         error: () => {
           this.errorLista.set(true);
@@ -242,6 +246,10 @@ export class ReclamosPanel {
     // Se mide cada vez que aparece el mapa, y cuando cambia lo de arriba (aviso, filtros, barra) o la ventana.
     afterRenderEffect(() => {
       this.mostrarMapa();
+      this.recortado();
+      this.errorMapa();
+      this.puntos();
+      this.mapaSinUbicacion();
       this.medirMapa();
     });
     let observador: ResizeObserver | undefined;
@@ -249,6 +257,10 @@ export class ReclamosPanel {
       if (typeof ResizeObserver !== 'undefined') {
         observador = new ResizeObserver(() => this.medirMapa());
         observador.observe(this.anfitrion.nativeElement);
+        const cuerpo = this.cuerpo()?.nativeElement;
+        if (cuerpo) {
+          observador.observe(cuerpo);
+        }
       }
     });
 
@@ -258,16 +270,42 @@ export class ReclamosPanel {
     });
   }
 
-  // Alto visible de la ventana menos lo que hay arriba del mapa (posición en la página, no en la ventana).
+  protected volverArriba(): void {
+    const lista = this.listaScroll()?.nativeElement;
+    if (lista) {
+      lista.scrollTop = 0;
+    }
+  }
+
+  // En pantalla fija el panel mide lo que queda de ventana desde donde empieza (menos el relleno de abajo del marco), así la
+  // página no scrollea; el mapa mide lo mismo que la zona de lista y mapa. En angosto o bajo manda el CSS y no se pone nada.
   protected medirMapa(): void {
+    const anfitrion = this.anfitrion.nativeElement;
     const cuerpo = this.cuerpo()?.nativeElement;
-    const escritorio = typeof matchMedia === 'function' && matchMedia(ESCRITORIO).matches;
-    if (!cuerpo || !this.mostrarMapa() || !escritorio) {
+    const fija = typeof matchMedia === 'function' && matchMedia(PANTALLA_FIJA).matches;
+    if (!fija) {
+      anfitrion.style.removeProperty('--alto-panel');
       this.altoMapa.set(null);
       return;
     }
-    const arriba = cuerpo.getBoundingClientRect().top + window.scrollY;
-    this.altoMapa.set(`${altoDelMapa(window.innerHeight, arriba)}px`);
+    const abajo = parseFloat(getComputedStyle(anfitrion.parentElement ?? anfitrion).paddingBottom) || 0;
+    const arriba = anfitrion.getBoundingClientRect().top + window.scrollY;
+    anfitrion.style.setProperty('--alto-panel', `${Math.max(0, Math.floor(window.innerHeight - arriba - abajo))}px`);
+    if (!cuerpo || !this.mostrarMapa()) {
+      this.altoMapa.set(null);
+      return;
+    }
+    // El mapa ocupa todo el alto de su columna, menos lo que pueda haber encima (por ejemplo un error o el aviso de más de 1000).
+    // En escritorio los avisos de sin ubicar están en la campanita (display: none: no ocupan lugar).
+    const seccion = cuerpo.querySelector<HTMLElement>('section.mapa');
+    const separacion = parseFloat(seccion ? getComputedStyle(seccion).rowGap : '0') || 0;
+    let otros = 0;
+    for (const hijo of Array.from(seccion?.children ?? []) as HTMLElement[]) {
+      if (hijo.tagName !== 'APP-MAPA-RECLAMOS' && hijo.offsetHeight > 0) {
+        otros += hijo.offsetHeight + separacion;
+      }
+    }
+    this.altoMapa.set(`${altoDelMapa(cuerpo.getBoundingClientRect().height - otros, 0, ALTO_MINIMO_LIENZO, 0)}px`);
   }
 
   protected cargarAgentes(): void {
@@ -362,6 +400,14 @@ export class ReclamosPanel {
     this.navegar({ filtros: SIN_FILTROS, pagina: 0 });
   }
 
+  // El tamaño de la página se guarda en la URL y vuelve a la primera.
+  protected cambiarTamanio(evento: Event): void {
+    const tamanio = Number((evento.target as HTMLSelectElement).value);
+    if (TAMANIOS_PAGINA.includes(tamanio) && tamanio !== this.tamanio()) {
+      this.navegar({ tamanio, pagina: 0 });
+    }
+  }
+
   protected irAPagina(pagina: number): void {
     if (pagina >= 0 && pagina < this.totalPaginas()) {
       this.navegar({ pagina });
@@ -431,6 +477,7 @@ export class ReclamosPanel {
   protected alAplicar(): void {
     this.recarga.update((n) => n + 1);
     this.cargarAgentes();
+    this.avisosPanel.cargar();
   }
 
   // ---- Mapa ----
@@ -444,8 +491,7 @@ export class ReclamosPanel {
   }
 
   protected textoSinUbicar(): string {
-    const n = this.sinUbicar();
-    return n === 1 ? '1 reclamo sin ubicar no aparece en el mapa' : `${n} reclamos sin ubicar no aparecen en el mapa`;
+    return textoSinUbicar(this.sinUbicar());
   }
 
   // La lista con los mismos filtros más "ubicación a confirmar".

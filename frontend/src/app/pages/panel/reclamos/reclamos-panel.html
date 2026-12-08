@@ -8,7 +8,7 @@
 </div>
 
 @if (aviso(); as texto) {
-  <div class="aviso alerta" role="status">
+  <div class="aviso alerta solo-angosto" role="status">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5" /><path d="M12 11v6M12 7.5v.5" /></svg>
     <span class="texto-aviso">{{ texto }}</span>
     <button type="button" class="cerrar" aria-label="Cerrar este aviso" (click)="avisoCerrado.set(true)">
@@ -108,8 +108,7 @@
         }
       </div>
     } @else {
-      <p class="cantidad" aria-live="polite">{{ datos()?.total === 1 ? '1 reclamo' : datos()?.total + ' reclamos' }}</p>
-
+      <div class="lista-scroll" #listaScroll tabindex="0" role="region" aria-label="Reclamos de esta página, con desplazamiento">
       @if (vista() === 'lista') {
         <div class="tarjeta">
           <table>
@@ -197,13 +196,26 @@
         </ul>
       }
 
-      @if (totalPaginas() > 1) {
-        <nav class="paginas" aria-label="Páginas de reclamos">
+      </div>
+
+      <nav class="paginas" aria-label="Páginas de reclamos">
+        <span class="cantidad">{{ datos()?.total === 1 ? '1 reclamo' : datos()?.total + ' reclamos' }}</span>
+        @if (totalPaginas() > 1) {
           <button type="button" class="btn sec chico" [disabled]="pagina() === 0" (click)="irAPagina(pagina() - 1)">Anterior</button>
-          <span aria-live="polite">Página {{ pagina() + 1 }} de {{ totalPaginas() }}</span>
+        }
+        <span class="por-pagina">
+          <label for="tamanio-pagina">Mostrar</label>
+          <select id="tamanio-pagina" (change)="cambiarTamanio($event)">
+            @for (t of tamanios; track t) {
+              <option [value]="t" [selected]="tamanio() === t">{{ t }}</option>
+            }
+          </select>
+        </span>
+        <span class="pagina-actual" aria-live="polite">Página {{ pagina() + 1 }} de {{ totalPaginas() }}</span>
+        @if (totalPaginas() > 1) {
           <button type="button" class="btn sec chico" [disabled]="pagina() + 1 >= totalPaginas()" (click)="irAPagina(pagina() + 1)">Siguiente</button>
-        </nav>
-      }
+        }
+      </nav>
     }
   </section>
 
@@ -222,7 +234,7 @@
           </div>
         }
         @if (sinUbicar() > 0) {
-          <div class="aviso alerta" role="status">
+          <div class="aviso alerta solo-angosto" role="status">
             <span class="texto-aviso">{{ textoSinUbicar() }}</span>
             <a class="enlace-lista" [routerLink]="[]" [queryParams]="paramsListaSinUbicar()">Ver en la lista</a>
           </div>

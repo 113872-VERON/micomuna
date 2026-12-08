@@ -1,5 +1,9 @@
 import { Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { distinctUntilChanged, filter, map } from 'rxjs';
+import { AvisosPanelService } from '../../../panel/avisos-panel.service';
+import { Campanita } from './campanita';
 import { AuthService } from '../../../auth/auth.service';
 import { ComunaDto } from '../../../auth/modelos';
 import { MenuUsuario } from '../../../compartido/menu-usuario/menu-usuario';
@@ -10,7 +14,7 @@ import { TemaComunaService } from '../../../tema/tema-comuna.service';
 // La barra es una grilla de tres columnas (1fr auto 1fr): la comuna a la izquierda, las opciones realmente al centro y el usuario a la derecha.
 @Component({
   selector: 'app-panel-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, MenuUsuario],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, MenuUsuario, Campanita],
   template: `
     <header class="top">
       <div class="marca">
@@ -26,7 +30,10 @@ import { TemaComunaService } from '../../../tema/tema-comuna.service';
           <a [routerLink]="['/', slug(), 'panel', 'usuarios']" routerLinkActive="on" ariaCurrentWhenActive="page">Usuarios</a>
         }
       </nav>
-      <app-menu-usuario class="yo" [zona]="['/', slug(), 'panel']" [alSalir]="urlLogin()" />
+      <div class="yo">
+        <app-campanita [slug]="slug()" />
+        <app-menu-usuario [zona]="['/', slug(), 'panel']" [alSalir]="urlLogin()" />
+      </div>
     </header>
     <main class="cont panel"><router-outlet /></main>
   `,
@@ -43,8 +50,13 @@ import { TemaComunaService } from '../../../tema/tema-comuna.service';
     nav a { min-height: 44px; box-sizing: border-box; display: inline-flex; align-items: center; padding: 0 18px; border-radius: 12px; font-weight: 700; color: #fff; text-decoration: none; touch-action: manipulation; }
     nav a.on { background: #fff; color: var(--p); }
     nav a:focus-visible { outline: 4px solid #fff; outline-offset: 2px; }
-    .yo { justify-self: end; }
+    .yo { justify-self: end; display: flex; align-items: center; gap: 14px; min-width: 0; }
     .cont { flex: 1; width: 100%; max-width: 1680px; box-sizing: border-box; margin: 0 auto; padding: 24px 28px 32px; display: flex; flex-direction: column; gap: 16px; }
+    // Compu con poco alto (notebooks): menos aire arriba y abajo para que entre la lista de reclamos.
+    @media (min-width: 1024px) and (max-height: 899px) {
+      .top { padding-top: 8px; padding-bottom: 8px; }
+      .cont { padding-top: 12px; padding-bottom: 12px; }
+    }
     // Angosto: la comuna y el usuario arriba, las opciones debajo y centradas.
     @media (max-width: 900px) {
       .top { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'marca yo' 'nav nav'; }
@@ -66,6 +78,8 @@ export class PanelLayout {
 
   protected readonly auth = inject(AuthService);
   private readonly tema = inject(TemaComunaService);
+  private readonly avisos = inject(AvisosPanelService);
+  private readonly router = inject(Router);
 
   protected readonly logoFallo = signal(false);
   protected readonly mostrarLogo = computed(() => this.comuna().tieneLogo && !this.logoFallo());
@@ -76,6 +90,19 @@ export class PanelLayout {
 
   constructor() {
     effect(() => this.tema.aplicar(this.comuna().color));
-    inject(DestroyRef).onDestroy(() => this.tema.restablecer());
+    inject(DestroyRef).onDestroy(() => {
+      this.tema.restablecer();
+      this.avisos.limpiar();
+    });
+    // Los avisos de la campanita se piden al entrar al panel y cada vez que se cambia de pantalla (no con cada filtro de la URL).
+    this.avisos.cargar();
+    this.router.events
+      .pipe(
+        filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+        map((e) => e.urlAfterRedirects.split('?')[0]),
+        distinctUntilChanged(),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.avisos.cargar());
   }
 }
