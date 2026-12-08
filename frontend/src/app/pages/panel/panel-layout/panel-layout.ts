@@ -47,8 +47,15 @@ import { TemaComunaService } from '../../../tema/tema-comuna.service';
     .nombre small { display: block; font-size: 15px; font-weight: 500; }
     .nombre b { display: block; font-size: 24px; line-height: 1.1; overflow-wrap: anywhere; }
     nav { display: flex; gap: 6px; justify-content: center; }
-    nav a { min-height: 44px; box-sizing: border-box; display: inline-flex; align-items: center; padding: 0 18px; border-radius: 12px; font-weight: 700; color: #fff; text-decoration: none; touch-action: manipulation; }
-    nav a.on { background: #fff; color: var(--p); }
+    /* Pestañas: al apretar se achican un poco (igual que la campana) y el cambio de pestaña activa es suave. Sin transition: all. */
+    nav a {
+      min-height: 44px; box-sizing: border-box; display: inline-flex; align-items: center; padding: 0 18px; border-radius: 12px; font-weight: 700; color: #fff; text-decoration: none; touch-action: manipulation;
+      background-color: transparent; transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1), background-color 170ms ease, color 170ms ease;
+    }
+    nav a:active { transform: scale(0.95); }
+    nav a.on { background-color: #fff; color: var(--p); }
+    @media (hover: hover) and (pointer: fine) { nav a:not(.on):hover { background-color: rgb(255 255 255 / 0.16); } }
+    @media (prefers-reduced-motion: reduce) { nav a:active { transform: none; } }
     nav a:focus-visible { outline: 4px solid #fff; outline-offset: 2px; }
     .yo { justify-self: end; display: flex; align-items: center; gap: 14px; min-width: 0; }
     .cont { flex: 1; width: 100%; max-width: 1680px; box-sizing: border-box; margin: 0 auto; padding: 24px 28px 32px; display: flex; flex-direction: column; gap: 16px; }

@@ -49,11 +49,18 @@
 @media (min-width: 1024px) { .mapa { --alto-mapa: max(480px, calc(100dvh - 112px)); } }
 @media (max-width: 1023px) { .mapa { position: static; } }
 
-.cantidad { color: var(--sub); font-size: 16px; }
+// La cantidad de reclamos va bajo la casilla "Ubicación a confirmar" (alineada con su texto: casilla 24px + hueco 10px).
+.cantidad { margin: 0 0 0 34px; color: var(--sub); font-size: 14px; line-height: 18px; }
 .lista-scroll { display: flex; flex-direction: column; gap: 12px; }
-.pagina-actual { font-weight: 600; }
+.pagina-actual { font-size: 16px; color: var(--sub); white-space: nowrap; b { color: var(--tinta); } }
 .por-pagina { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; }
 .por-pagina select { width: auto; height: 40px; min-height: 40px; padding: 0 10px; font-size: 16px; }
+
+// Cada página entra con un fade corto y un desplazamiento de 4px; las primeras 6 filas se escalonan 25 ms, el resto sin demora.
+// Es una animación de entrada: corre cuando las filas se crean (al cambiar de página o de filtros), no al elegir una.
+@keyframes entra { from { opacity: 0; transform: translateY(4px); } }
+.entra { animation: entra 160ms cubic-bezier(0.23, 1, 0.32, 1) backwards; animation-delay: calc(min(var(--i, 0), 5) * 25ms); }
+@media (prefers-reduced-motion: reduce) { @keyframes entra { from { opacity: 0; } } }
 .estado-vacio { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 20px; border: 2px dashed #cbd2d9; border-radius: 16px; background: #fff; }
 
 .tarjeta { background: #fff; border: 2px solid #cbd2d9; border-radius: 16px; overflow-x: auto; }
@@ -84,7 +91,14 @@ tr.activa td { box-shadow: inset 0 2px 0 var(--p), inset 0 -2px 0 var(--p); }
 .dir { overflow-wrap: anywhere; }
 .meta { font-size: 15px; color: var(--sub); overflow-wrap: anywhere; }
 
-.paginas { display: flex; align-items: center; justify-content: center; gap: 8px 16px; flex-wrap: wrap; padding: 4px 0; flex: none; }
+// "Mostrar" a la izquierda; Anterior, la página y Siguiente agrupados a la derecha. Botones y selector del mismo alto (40px).
+.paginas { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; padding: 4px 0; flex: none; }
+.grupo-paginas { display: inline-flex; align-items: center; gap: 12px; margin-left: auto; }
+.paginas .btn {
+  min-height: 40px; padding: 0 12px; gap: 2px; transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1), opacity 150ms ease;
+  &:disabled { opacity: 0.45; }
+  .material-symbols-outlined { font-size: 22px; }
+}
 
 .btn.texto { background: transparent; color: var(--p); text-decoration: underline; }
 
@@ -113,6 +127,8 @@ tr.activa td { box-shadow: inset 0 2px 0 var(--p), inset 0 -2px 0 var(--p); }
   // El mapa ocupa todo el alto de su columna y la columna no tiene barra: solo la lista scrollea.
   .mapa { position: relative; min-height: 0; overflow: hidden; }
   .tarjeta { overflow: visible; }
+  // La cantidad suma una línea bajo la casilla: se compacta la casilla para que la fila de filtros no crezca (antes 44px, ahora 28 + 18).
+  .f-ubicacion .casilla-filtro { min-height: 28px; }
   th { position: sticky; top: 0; z-index: 2; border-bottom: 0; box-shadow: inset 0 -2px 0 #cbd2d9; }
 }
 
@@ -127,6 +143,7 @@ tr.activa td { box-shadow: inset 0 2px 0 var(--p), inset 0 -2px 0 var(--p); }
   .filtros select, .f-buscar input { height: 40px; min-height: 40px; font-size: 16px; }
   .f-ubicacion { grid-column: auto; align-self: end; }
   .casilla-filtro { min-height: 40px; font-size: 16px; white-space: nowrap; }
+  .cantidad { white-space: nowrap; }
   .reserva-barra { min-height: 0; }
   .barra-acciones { position: static; box-shadow: none; }
   .lista, .mapa { gap: 8px; }

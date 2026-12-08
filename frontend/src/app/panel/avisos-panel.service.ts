@@ -12,9 +12,29 @@ export function textoDelAviso(resumen: ResumenPanelDto, ahora = new Date()): str
   if (!resumen.sinAsignarMasAntiguo) {
     return principal;
   }
-  const dias = diasDesde(resumen.sinAsignarMasAntiguo, ahora);
-  const cuando = dias === 0 ? 'de hoy' : dias === 1 ? 'de hace 1 día' : `de hace ${dias} días`;
-  return `${principal} El más antiguo es ${cuando}.`;
+  return `${principal} El más antiguo es ${cuandoEsElMasAntiguo(resumen.sinAsignarMasAntiguo, ahora)}.`;
+}
+
+function cuandoEsElMasAntiguo(masAntiguo: string, ahora: Date): string {
+  const dias = diasDesde(masAntiguo, ahora);
+  return dias === 0 ? 'de hoy' : dias === 1 ? 'de hace 1 día' : `de hace ${dias} días`;
+}
+
+// Título y detalle de cada aviso de la campanita: "27 reclamos sin asignar" y "El más antiguo es de hace 19 días".
+export function tituloSinAsignar(n: number): string {
+  return n === 1 ? '1 reclamo sin asignar' : `${n} reclamos sin asignar`;
+}
+
+export function detalleSinAsignar(resumen: ResumenPanelDto, ahora = new Date()): string {
+  return resumen.sinAsignarMasAntiguo ? `El más antiguo es ${cuandoEsElMasAntiguo(resumen.sinAsignarMasAntiguo, ahora)}` : 'Esperan que los asignes';
+}
+
+export function tituloSinUbicar(n: number): string {
+  return n === 1 ? '1 reclamo sin ubicar' : `${n} reclamos sin ubicar`;
+}
+
+export function detalleSinUbicar(n: number): string {
+  return n === 1 ? 'No aparece en el mapa' : 'No aparecen en el mapa';
 }
 
 export function textoSinUbicar(n: number): string {
@@ -26,6 +46,8 @@ export type ClaveAviso = 'sinAsignar' | 'sinUbicar';
 export interface AvisoPanel {
   clave: ClaveAviso;
   texto: string;
+  titulo: string;
+  detalle: string;
   cantidad: number;
   // Los query params de la lista a la que lleva el aviso.
   params: Params;
@@ -47,10 +69,10 @@ export class AvisosPanelService {
     const lista: AvisoPanel[] = [];
     const r = this.resumen();
     if (r && r.sinAsignar > 0) {
-      lista.push({ clave: 'sinAsignar', texto: textoDelAviso(r), cantidad: r.sinAsignar, params: { estado: 'RECIBIDO', vista: 'lista' } });
+      lista.push({ clave: 'sinAsignar', texto: textoDelAviso(r), titulo: tituloSinAsignar(r.sinAsignar), detalle: detalleSinAsignar(r), cantidad: r.sinAsignar, params: { estado: 'RECIBIDO', vista: 'lista' } });
     }
     if (this.sinUbicar() > 0) {
-      lista.push({ clave: 'sinUbicar', texto: textoSinUbicar(this.sinUbicar()), cantidad: this.sinUbicar(), params: { ubicacionAConfirmar: 'true', vista: 'lista' } });
+      lista.push({ clave: 'sinUbicar', texto: textoSinUbicar(this.sinUbicar()), titulo: tituloSinUbicar(this.sinUbicar()), detalle: detalleSinUbicar(this.sinUbicar()), cantidad: this.sinUbicar(), params: { ubicacionAConfirmar: 'true', vista: 'lista' } });
     }
     return lista;
   });
@@ -65,6 +87,16 @@ export class AvisosPanelService {
 
   marcarVisto(aviso: AvisoPanel): void {
     this.vistos.update((v) => ({ ...v, [aviso.clave]: aviso.cantidad }));
+  }
+
+  marcarTodosVistos(): void {
+    this.vistos.update((v) => {
+      const siguiente = { ...v };
+      for (const a of this.pendientes()) {
+        siguiente[a.clave] = a.cantidad;
+      }
+      return siguiente;
+    });
   }
 
   limpiar(): void {

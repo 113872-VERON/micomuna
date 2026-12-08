@@ -53,6 +53,19 @@ describe('AvisosPanelService', () => {
     expect(servicio.pendientes()).toEqual([]);
   });
 
+  it('cadaAvisoTieneTituloYDetalle', () => {
+    cargar(2, 1);
+    const [a, u] = servicio.pendientes();
+    expect([a.titulo, a.detalle]).toEqual(['2 reclamos sin asignar', 'Esperan que los asignes']);
+    expect([u.titulo, u.detalle]).toEqual(['1 reclamo sin ubicar', 'No aparece en el mapa']);
+  });
+
+  it('marcarTodosVistosVaciaLosPendientes', () => {
+    cargar(2, 3);
+    servicio.marcarTodosVistos();
+    expect(servicio.pendientes()).toEqual([]);
+  });
+
   it('textoSinUbicarEnSingularYPlural', () => {
     expect(textoSinUbicar(1)).toBe('1 reclamo sin ubicar no aparece en el mapa');
     expect(textoSinUbicar(5)).toBe('5 reclamos sin ubicar no aparecen en el mapa');

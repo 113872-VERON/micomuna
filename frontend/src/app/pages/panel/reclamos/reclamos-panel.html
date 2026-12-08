@@ -65,6 +65,9 @@
       <input id="filtro-ubicacion" type="checkbox" [checked]="filtros().ubicacionAConfirmar" (change)="cambiarUbicacion($event)" />
       Ubicación a confirmar
     </label>
+    @if (datos(); as d) {
+      <p class="cantidad">{{ d.total === 1 ? '1 reclamo' : d.total + ' reclamos' }}</p>
+    }
   </div>
 </div>
 
@@ -129,7 +132,7 @@
             </thead>
             <tbody>
               @for (r of reclamos(); track r.numero) {
-                <tr [id]="'fila-' + r.numero" [class.activa]="filaActiva() === r.numero" [class.elegida]="estaElegido(r.numero)">
+                <tr class="entra" [style.--i]="$index" [id]="'fila-' + r.numero" [class.activa]="filaActiva() === r.numero" [class.elegida]="estaElegido(r.numero)">
                   <td class="c-check">
                     <input type="checkbox" [checked]="estaElegido(r.numero)" [attr.aria-label]="'Elegir el reclamo n.º ' + r.numero" (change)="alternar(r.numero)" />
                   </td>
@@ -171,7 +174,7 @@
       } @else {
         <ul class="filas">
           @for (r of reclamos(); track r.numero) {
-            <li [id]="'fila-' + r.numero" [class.activa]="filaActiva() === r.numero" [attr.aria-current]="filaActiva() === r.numero ? 'true' : null">
+            <li class="entra" [style.--i]="$index" [id]="'fila-' + r.numero" [class.activa]="filaActiva() === r.numero" [attr.aria-current]="filaActiva() === r.numero ? 'true' : null">
               <div class="fila-datos">
                 <div class="fila-arriba">
                   <b class="num">N.º {{ r.numero }}</b>
@@ -199,10 +202,6 @@
       </div>
 
       <nav class="paginas" aria-label="Páginas de reclamos">
-        <span class="cantidad">{{ datos()?.total === 1 ? '1 reclamo' : datos()?.total + ' reclamos' }}</span>
-        @if (totalPaginas() > 1) {
-          <button type="button" class="btn sec chico" [disabled]="pagina() === 0" (click)="irAPagina(pagina() - 1)">Anterior</button>
-        }
         <span class="por-pagina">
           <label for="tamanio-pagina">Mostrar</label>
           <select id="tamanio-pagina" (change)="cambiarTamanio($event)">
@@ -211,10 +210,16 @@
             }
           </select>
         </span>
-        <span class="pagina-actual" aria-live="polite">Página {{ pagina() + 1 }} de {{ totalPaginas() }}</span>
-        @if (totalPaginas() > 1) {
-          <button type="button" class="btn sec chico" [disabled]="pagina() + 1 >= totalPaginas()" (click)="irAPagina(pagina() + 1)">Siguiente</button>
-        }
+        <!-- Los botones siempre están: sin otra página quedan atenuados, así el bloque no salta. -->
+        <div class="grupo-paginas">
+          <button type="button" class="btn sec chico" [disabled]="pagina() === 0" (click)="irAPagina(pagina() - 1)">
+            <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>Anterior
+          </button>
+          <span class="pagina-actual" aria-live="polite">Página <b>{{ pagina() + 1 }}</b> de {{ totalPaginas() }}</span>
+          <button type="button" class="btn sec chico" [disabled]="pagina() + 1 >= totalPaginas()" (click)="irAPagina(pagina() + 1)">
+            Siguiente<span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+          </button>
+        </div>
       </nav>
     }
   </section>

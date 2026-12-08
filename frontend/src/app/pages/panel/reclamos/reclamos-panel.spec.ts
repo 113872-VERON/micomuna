@@ -138,7 +138,7 @@ describe('Panel de reclamos', () => {
   }
 
   const boton = (nombre: string) =>
-    Array.from(el().querySelectorAll('button')).find((b) => b.textContent?.replace(/\s+/g, ' ').trim().startsWith(nombre)) as HTMLButtonElement;
+    Array.from(el().querySelectorAll('button')).find((b) => b.textContent?.replace(/chevron_(left|right)/g, '').replace(/\s+/g, ' ').trim().startsWith(nombre)) as HTMLButtonElement;
   const mapaFalso = () => harness.fixture.debugElement.query(By.directive(MapaFalso))?.componentInstance as MapaFalso | undefined;
 
   describe('alto del mapa en escritorio', () => {
@@ -583,9 +583,30 @@ describe('Panel de reclamos', () => {
 
       const nav = el().querySelector('nav.paginas') as HTMLElement;
       expect(nav.textContent).toContain('Página 1 de 1');
-      expect(nav.textContent).toContain('16 reclamos');
-      expect(nav.querySelector('button')).toBeNull();
+      expect(nav.textContent).not.toContain('16 reclamos');
+      // Los botones no se ocultan: quedan atenuados para que el bloque no salte.
+      expect((boton('Anterior')).disabled).toBe(true);
+      expect((boton('Siguiente')).disabled).toBe(true);
       expect(nav.querySelector('.pagina-actual')?.getAttribute('aria-live')).toBe('polite');
+    });
+
+    it('laPaginacionVaConMostrarALaIzquierdaYDespuesAnteriorPaginaYSiguiente', async () => {
+      await abrir('', { reclamos: [fila(1)], total: 60 });
+
+      const nav = el().querySelector('nav.paginas') as HTMLElement;
+      const orden = Array.from(nav.querySelectorAll('label, button, .pagina-actual')).map((n) => n.textContent?.replace(/\s+/g, ' ').replace(/chevron_(left|right)/, '').trim());
+      expect(orden).toEqual(['Mostrar', 'Anterior', 'Página 1 de 3', 'Siguiente']);
+    });
+
+    it('laCantidadDeReclamosVaDebajoDeLaCasillaUbicacionAConfirmarYNoEnLaPaginacion', async () => {
+      await abrir('', { reclamos: [fila(1)], total: 67 });
+
+      const zona = el().querySelector('.f-ubicacion') as HTMLElement;
+      const casilla = zona.querySelector('.casilla-filtro') as HTMLElement;
+      const cantidad = zona.querySelector('.cantidad') as HTMLElement;
+      expect(cantidad.textContent?.trim()).toBe('67 reclamos');
+      expect(casilla.compareDocumentPosition(cantidad) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(el().querySelector('nav.paginas .cantidad')).toBeNull();
     });
 
     it('laListaTieneSuPropioDesplazamientoEnfocableYLaPaginacionQuedaAfuera', async () => {
