@@ -81,6 +81,11 @@
       "description": "Se completa sola con los tests (no tocar)"
     },
     {
+      "key": "numeroSinPunto",
+      "value": "",
+      "description": "Se completa sola con los tests (no tocar)"
+    },
+    {
       "key": "idFotoA",
       "value": "",
       "description": "Se completa sola con los tests (no tocar)"
@@ -915,7 +920,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nombre\": \"Vecino Nuevo de Prueba\",\n  \"correo\": \"{{correoRegistro}}\",\n  \"clave\": \"clave-de-prueba-123\"\n}",
+              "raw": "{\n  \"nombre\": \"Vecino Nuevo de Prueba\",\n  \"correo\": \"{{correoRegistro}}\",\n  \"clave\": \"clave-de-prueba-123\",\n  \"aceptaTerminos\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -951,7 +956,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"nombre\": \"Vecino Nuevo de Prueba\",\n  \"correo\": \"{{correoRegistro}}\",\n  \"clave\": \"clave-de-prueba-123\"\n}",
+                  "raw": "{\n  \"nombre\": \"Vecino Nuevo de Prueba\",\n  \"correo\": \"{{correoRegistro}}\",\n  \"clave\": \"clave-de-prueba-123\",\n  \"aceptaTerminos\": true\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -998,7 +1003,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"nombre\": \"Vecino Nuevo de Prueba\",\n  \"correo\": \"{{correoRegistro}}\",\n  \"clave\": \"clave-de-prueba-123\"\n}",
+                  "raw": "{\n  \"nombre\": \"Vecino Nuevo de Prueba\",\n  \"correo\": \"{{correoRegistro}}\",\n  \"clave\": \"clave-de-prueba-123\",\n  \"aceptaTerminos\": true\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1045,7 +1050,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"nombre\": \"Vecino Nuevo de Prueba\",\n  \"correo\": \"{{correoRegistro}}\",\n  \"clave\": \"clave-de-prueba-123\"\n}",
+                  "raw": "{\n  \"nombre\": \"Vecino Nuevo de Prueba\",\n  \"correo\": \"{{correoRegistro}}\",\n  \"clave\": \"clave-de-prueba-123\",\n  \"aceptaTerminos\": true\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2962,6 +2967,132 @@
                   "const r = pm.response.json();",
                   "pm.test('Queda RECIBIDO con número', () => { pm.expect(r.estado).to.eql('RECIBIDO'); pm.expect(r.numero).to.be.a('number'); });",
                   "pm.collectionVariables.set('numeroReclamoD', r.numero);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reportar un problema E (sin punto, con referencia)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reclamos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reclamos"
+              ]
+            },
+            "description": "Reporta un problema sin marcar el punto en el mapa (solo el vecino): se manda la referencia y se omiten latitud y longitud. El reclamo nace RECIBIDO con \"Ubicación a confirmar\" (sin punto): el personal tiene que ubicarlo en el mapa antes de poder asignarlo a un agente. Si se manda una dirección sin punto, el servidor la ignora (la dirección aproximada sale del punto, no de un texto libre). El test guarda el número en la variable numeroSinPunto. Si la IA está activa en el backend, este endpoint también la llama (y cuesta plata). Cada vecino puede crear hasta 10 reclamos por hora.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenVecino}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "tipo",
+                  "value": "BACHE",
+                  "type": "text",
+                  "description": "Código del tipo (ver Tipos de reclamo)"
+                },
+                {
+                  "key": "descripcion",
+                  "value": "Hay un pozo en la calle de tierra. (Colección de pruebas, reclamo E, sin punto)",
+                  "type": "text"
+                },
+                {
+                  "key": "referencia",
+                  "value": "Calle de tierra, a dos cuadras de la plaza",
+                  "type": "text",
+                  "description": "Sin latitud ni longitud, la referencia es obligatoria"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "201 - Reclamo creado sin punto",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/reclamos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "reclamos"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenVecino}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "tipo",
+                      "value": "BACHE",
+                      "type": "text",
+                      "description": "Código del tipo (ver Tipos de reclamo)"
+                    },
+                    {
+                      "key": "descripcion",
+                      "value": "Hay un pozo en la calle de tierra. (Colección de pruebas, reclamo E, sin punto)",
+                      "type": "text"
+                    },
+                    {
+                      "key": "referencia",
+                      "value": "Calle de tierra, a dos cuadras de la plaza",
+                      "type": "text",
+                      "description": "Sin latitud ni longitud, la referencia es obligatoria"
+                    }
+                  ]
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": 189,\n  \"numero\": 13,\n  \"tipo\": \"BACHE\",\n  \"estado\": \"RECIBIDO\",\n  \"cantidadFotos\": 0,\n  \"creadoEn\": \"2026-12-01T14:06:00Z\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201', () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.test('Queda RECIBIDO con número', () => { pm.expect(r.estado).to.eql('RECIBIDO'); pm.expect(r.numero).to.be.a('number'); });",
+                  "pm.collectionVariables.set('numeroSinPunto', r.numero);"
                 ]
               }
             }
@@ -9716,7 +9847,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nombre\": \"Vecino Repetido\",\n  \"correo\": \"{{vecinoCorreo}}\",\n  \"clave\": \"clave-de-prueba-123\"\n}",
+              "raw": "{\n  \"nombre\": \"Vecino Repetido\",\n  \"correo\": \"{{vecinoCorreo}}\",\n  \"clave\": \"clave-de-prueba-123\",\n  \"aceptaTerminos\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -9752,7 +9883,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"nombre\": \"Vecino Repetido\",\n  \"correo\": \"{{vecinoCorreo}}\",\n  \"clave\": \"clave-de-prueba-123\"\n}",
+                  "raw": "{\n  \"nombre\": \"Vecino Repetido\",\n  \"correo\": \"{{vecinoCorreo}}\",\n  \"clave\": \"clave-de-prueba-123\",\n  \"aceptaTerminos\": true\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -10111,6 +10242,512 @@
                 "exec": [
                   "pm.test('Responde 400', () => pm.response.to.have.status(400));",
                   "pm.test('ORIGINAL_REQUERIDO', () => pm.expect(pm.response.json().codigo).to.eql('ORIGINAL_REQUERIDO'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "400 - Reclamo sin punto ni referencia",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reclamos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reclamos"
+              ]
+            },
+            "description": "El vecino no manda ni el punto ni la referencia: 400 UBICACION_REQUERIDA y el reclamo no se crea ni gasta número.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenVecino}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "tipo",
+                  "value": "BACHE",
+                  "type": "text"
+                },
+                {
+                  "key": "descripcion",
+                  "value": "Sin punto ni referencia",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "400 - Ubicación requerida",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/reclamos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "reclamos"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenVecino}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "tipo",
+                      "value": "BACHE",
+                      "type": "text"
+                    },
+                    {
+                      "key": "descripcion",
+                      "value": "Sin punto ni referencia",
+                      "type": "text"
+                    }
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Petición inválida\",\n  \"status\": 400,\n  \"detail\": \"Marcá en el mapa dónde está el problema, tocá «Usar mi ubicación» o escribí la dirección o una referencia.\",\n  \"instance\": \"/api/reclamos\",\n  \"codigo\": \"UBICACION_REQUERIDA\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                  "pm.test('UBICACION_REQUERIDA', () => pm.expect(pm.response.json().codigo).to.eql('UBICACION_REQUERIDA'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "409 - Asignar un reclamo sin punto en el mapa",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/panel/reclamos/{{numeroSinPunto}}/agente",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "panel",
+                "reclamos",
+                "{{numeroSinPunto}}",
+                "agente"
+              ]
+            },
+            "description": "El reclamo E llegó sin punto en el mapa y todavía no se ubicó: asignarlo a un agente responde 409 UBICACION_A_CONFIRMAR. Tiene que correr antes de \"Ubicar en el mapa un reclamo sin punto\".",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdministrativo}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idAgente\": \"{{idAgente}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "409 - Ubicación a confirmar",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/panel/reclamos/{{numeroSinPunto}}/agente",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "panel",
+                    "reclamos",
+                    "{{numeroSinPunto}}",
+                    "agente"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenAdministrativo}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"idAgente\": \"{{idAgente}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Conflicto\",\n  \"status\": 409,\n  \"detail\": \"Este reclamo no tiene ubicación en el mapa: ubicalo antes de asignarlo a un agente.\",\n  \"instance\": \"/api/panel/reclamos/13/agente\",\n  \"codigo\": \"UBICACION_A_CONFIRMAR\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 409', () => pm.response.to.have.status(409));",
+                  "pm.test('UBICACION_A_CONFIRMAR', () => pm.expect(pm.response.json().codigo).to.eql('UBICACION_A_CONFIRMAR'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ubicar en el mapa un reclamo sin punto (E)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/panel/reclamos/{{numeroSinPunto}}/ubicacion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "panel",
+                "reclamos",
+                "{{numeroSinPunto}}",
+                "ubicacion"
+              ]
+            },
+            "description": "Fija el punto de un reclamo que llegó sin ubicación (reclamo E; personal administrativo o administrador de la comuna). Si la comuna tiene un límite cargado, el punto tiene que estar adentro (si no, 400 FUERA_DE_COMUNA). Busca la dirección aproximada del punto, pero si el servicio de direcciones no responde el reclamo queda ubicado igual. Agrega una fila al historial con el mismo estado y no cambia el estado ni manda correo. Usa las variables latitud y longitud de la colección. Responde 204 sin cuerpo.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdministrativo}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"latitud\": \"{{latitud}}\",\n  \"longitud\": \"{{longitud}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "204 - Reclamo ubicado",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/panel/reclamos/{{numeroSinPunto}}/ubicacion",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "panel",
+                    "reclamos",
+                    "{{numeroSinPunto}}",
+                    "ubicacion"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenAdministrativo}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"latitud\": \"{{latitud}}\",\n  \"longitud\": \"{{longitud}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": ""
+            },
+            {
+              "name": "400 - Fuera de la comuna",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/panel/reclamos/{{numeroSinPunto}}/ubicacion",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "panel",
+                    "reclamos",
+                    "{{numeroSinPunto}}",
+                    "ubicacion"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenAdministrativo}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"latitud\": \"{{latitud}}\",\n  \"longitud\": \"{{longitud}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Petición inválida\",\n  \"status\": 400,\n  \"detail\": \"Ese lugar está fuera de Villa de Ejemplo. Marcá un punto dentro de la comuna.\",\n  \"instance\": \"/api/panel/reclamos/13/ubicacion\",\n  \"codigo\": \"FUERA_DE_COMUNA\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "409 - Ubicar un reclamo que ya tiene punto",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/panel/reclamos/{{numeroSinPunto}}/ubicacion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "panel",
+                "reclamos",
+                "{{numeroSinPunto}}",
+                "ubicacion"
+              ]
+            },
+            "description": "El reclamo E ya se ubicó en la request anterior: ubicarlo de nuevo responde 409 YA_UBICADO (no sirve para corregir un punto ya cargado).",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdministrativo}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"latitud\": \"{{latitud}}\",\n  \"longitud\": \"{{longitud}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "409 - Ya ubicado",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/panel/reclamos/{{numeroSinPunto}}/ubicacion",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "panel",
+                    "reclamos",
+                    "{{numeroSinPunto}}",
+                    "ubicacion"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{tokenAdministrativo}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"latitud\": \"{{latitud}}\",\n  \"longitud\": \"{{longitud}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Conflicto\",\n  \"status\": 409,\n  \"detail\": \"Este reclamo ya tiene ubicación en el mapa.\",\n  \"instance\": \"/api/panel/reclamos/13/ubicacion\",\n  \"codigo\": \"YA_UBICADO\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 409', () => pm.response.to.have.status(409));",
+                  "pm.test('YA_UBICADO', () => pm.expect(pm.response.json().codigo).to.eql('YA_UBICADO'));"
                 ]
               }
             }
