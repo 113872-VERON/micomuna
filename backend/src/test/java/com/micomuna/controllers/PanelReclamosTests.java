@@ -659,6 +659,38 @@ class PanelReclamosTests {
 		get(RUTA + "/mapa?buscar=1").andExpect(jsonPath("$.sinUbicar").value(0));
 	}
 
+	@Test
+	void elMapaNoCuentaComoSinUbicarLosResueltosNiLosDescartados() throws Exception {
+		sinPunto(comunaA, 1, "BACHE");
+		sinPuntoCerrado(2, CambioDeEstado.descartar(MotivoDescarte.OTRO, "No corresponde", null), false);
+		sinPuntoCerrado(3, CambioDeEstado.resolver("Listo"), true);
+
+		get(RUTA + "/mapa").andExpect(jsonPath("$.sinUbicar").value(1));
+		get(RUTA + "/mapa?estado=RECIBIDO").andExpect(jsonPath("$.sinUbicar").value(1));
+		get(RUTA + "/mapa?estado=DESCARTADO").andExpect(jsonPath("$.sinUbicar").value(0));
+		get(RUTA + "/mapa?estado=RESUELTO").andExpect(jsonPath("$.sinUbicar").value(0));
+		// La lista y el resumen siguen mostrando todos los sin punto.
+		get(RUTA + "?ubicacionAConfirmar=true").andExpect(jsonPath("$.total").value(3));
+	}
+
+	// Un reclamo cerrado (descartado o resuelto) que no tiene punto: se cierra y después se le quita la ubicación.
+	private void sinPuntoCerrado(int numero, CambioDeEstado cierre, boolean pasarPorAsignado) {
+		// Sin punto la base exige una referencia escrita (CK_RECLAMO_UBICACION).
+		Reclamo r = reclamo(comunaA, vecinoA, numero, "BACHE", null, "Frente a la escuela",
+				Instant.now().minus(30, ChronoUnit.DAYS).plus(numero, ChronoUnit.HOURS));
+		if (pasarPorAsignado) {
+			asignar(r);
+			cambiar(r, CambioDeEstado.a(EstadoReclamo.EN_REPARACION));
+		}
+		cambiar(r, cierre);
+		em.flush();
+		em.clear();
+		Reclamo actual = reclamos.findById(r.getId()).orElseThrow();
+		actual.setLatitud(null);
+		actual.setLongitud(null);
+		reclamos.saveAndFlush(actual);
+	}
+
 	// Inserta reclamos directo por SQL (con 6 decimales de ubicación) para no crear mil entidades.
 	private void insertarMuchos(int cantidad, Instant base) {
 		em.flush();

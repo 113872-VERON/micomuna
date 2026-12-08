@@ -157,11 +157,16 @@ public class PanelReclamosRepository {
 		return puntos;
 	}
 
-	// Cuántos reclamos cumplen los filtros pero no tienen punto (no aparecen en el mapa). Siempre de la comuna del token.
+	// Cuántos reclamos ABIERTOS (recibido, asignado o en reparación) cumplen los filtros pero no tienen punto (no aparecen
+	// en el mapa). Los cerrados no cuentan: ya no hay nada que ubicar. Si el filtro de estado pide uno cerrado, da 0.
+	// Siempre de la comuna del token.
 	public long contarSinPunto(Long comunaId, FiltrosDelPanel filtros) {
 		Donde donde = donde(comunaId, filtros, true);
-		Query consulta = em.createQuery("select count(r) from Reclamo r" + donde.jpql() + " and r.latitud is null");
+		Query consulta = em.createQuery(
+				"select count(r) from Reclamo r" + donde.jpql() + " and r.latitud is null and r.estado in :abiertos");
 		enlazar(consulta, donde);
+		consulta.setParameter("abiertos",
+				List.of(EstadoReclamo.RECIBIDO, EstadoReclamo.ASIGNADO, EstadoReclamo.EN_REPARACION));
 		return ((Number) consulta.getSingleResult()).longValue();
 	}
 

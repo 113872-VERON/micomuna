@@ -1024,7 +1024,8 @@ paths:
         \ por reclamo de la comuna del token que cumpla los filtros (los mismos de\
         \ la lista), sin paginar, hasta 1000 (los más nuevos). Solo los datos para\
         \ dibujar el pin. Los reclamos sin punto (MC-75) no aparecen: sinUbicar dice\
-        \ cuántos son entre los que cumplen los mismos filtros (estado, tipo, agente\
+        \ cuántos son, contando solo los abiertos (recibido, asignado o en reparación)\
+        \ entre los que cumplen los mismos filtros (estado, tipo, agente\
         \ y búsqueda), para avisarlo y enlazar a la lista con ubicacionAConfirmar=true."
       operationId: mapaDeReclamosDelPanel
       parameters:
@@ -2538,7 +2539,7 @@ components:
           type: integer
           format: int32
           minimum: 0
-          description: "Cuántos reclamos cumplen los mismos filtros (estado, tipo, agente y búsqueda) pero no tienen punto, así que no aparecen en el mapa (MC-101)"
+          description: "Cuántos reclamos abiertos (recibido, asignado o en reparación) cumplen los mismos filtros (estado, tipo, agente y búsqueda) pero no tienen punto, así que no aparecen en el mapa (MC-101). Los resueltos y descartados no cuentan; si el filtro de estado pide uno cerrado, es 0"
     PuntoReclamoDto:
       type: object
       properties:

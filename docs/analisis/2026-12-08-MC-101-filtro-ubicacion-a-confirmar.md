@@ -30,6 +30,11 @@ poder asignarlos". Ticket: https://113872-micomuna.atlassian.net/browse/MC-101 (
   sin ubicar no aparece en el mapa") con el enlace "Ver en la lista", que abre la lista con los mismos filtros más
   `ubicacionAConfirmar`. Si es 0, no se muestra nada.
 
+## Ajustes de la revisión (aprobados por el alumno el 08/12/2026)
+
+- `sinUbicar` cuenta solo los reclamos **abiertos** (recibido, asignado o en reparación) sin punto que cumplan los filtros: los resueltos o descartados ya no se pueden ubicar. El filtro de la lista sigue mostrando todos los reclamos sin punto.
+- No existe una vista de solo mapa (las vistas son "Solo lista" y "Lista y mapa"). En "Lista y mapa", con la casilla "Ubicación a confirmar" tildada, el mapa no muestra pines y en su lugar dice "Estos reclamos todavía no tienen ubicación: abrí uno de la lista para ubicarlo en el mapa."
+
 ## Fuera de esta historia
 
 - Avisos o correos al personal cuando entra un reclamo sin ubicar.
