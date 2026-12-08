@@ -4,7 +4,7 @@ Colección para probar la API a mano o desde la línea de comandos. La fuente de
 
 | Archivo | Para qué sirve |
 |---|---|
-| `MiComuna.postman_collection.json` | La colección (formato Postman v2.1): 84 requests en 7 carpetas |
+| `MiComuna.postman_collection.json` | La colección (formato Postman v2.1): 92 requests en 7 carpetas |
 | `MiComuna.local.postman_environment.json` | El entorno "MiComuna local", con los datos a completar (sin claves) |
 | `foto-de-prueba.png` | Imagen PNG chica y real que usan las requests con foto (alta de reclamo, resolver, logo) |
 
@@ -14,13 +14,15 @@ Una carpeta por rol, en este orden. Cada una empieza con el **inicio de sesión*
 
 | Carpeta | Requests | Qué cubre |
 |---|---|---|
-| 0. Público | 6 | Salud, comuna por enlace, logo, recuperar y restablecer contraseña, aceptar invitación (sin sesión) |
+| 0. Público | 8 | Salud, comuna por enlace, logo, recuperar y restablecer contraseña, aceptar invitación, lista de comunas activas y formulario de contacto (sin sesión) |
 | 1. Vecino | 16 | Login, registro, mis datos, cambiar nombre y contraseña, tipos de reclamo, límite de la comuna, dirección de un punto, alta de reclamos (con foto), mis reclamos, detalle y foto |
 | 2. Agente | 9 | Login, mis reclamos, detalle, foto, empezar y resolver (con nota y foto) |
-| 3. Personal administrativo | 18 | Lista con filtros y `orden=prioridad`, resumen, mapa, agentes, detalle, asignar, cambiar estado, prioridad, no-es-duplicado, cambiar tipo, descartar (también como duplicado), métricas |
+| 3. Personal administrativo | 19 | Lista con filtros y `orden=prioridad`, resumen, mapa, agentes, detalle, asignar, cambiar estado, prioridad, no-es-duplicado, cambiar tipo, descartar (también como duplicado), métricas |
 | 4. Administrador de la comuna | 9 | Usuarios del personal (listar, alta, reenviar invitación, cambiar rol, desactivar) y el panel de reclamos |
 | 5. Superadmin | 9 | Login por `/api/admin/login`, comunas (listar, crear, cambiar, logo, límite GeoJSON, reenviar invitación) |
-| 6. Errores esperados | 17 | 401 sin token, 403 por rol, 404 (inexistente o de otra comuna), 409 (misma prioridad, reclamo cerrado, transición inválida) y 400 de validación |
+| 6. Errores esperados | 22 | 401 sin token, 403 por rol, 404 (inexistente o de otra comuna), 409 (misma prioridad, reclamo cerrado, transición inválida, reclamo sin punto) y 400 de validación (incluido el registro sin aceptar los términos) |
+
+Las requests públicas no llevan token. `POST /api/contacto` manda un correo: en desarrollo llega a Mailpit (http://localhost:8025) y la API limita a **3 mensajes por hora por IP**; si corrés la colección más de 3 veces en una hora responde 429 `DEMASIADOS_MENSAJES` y el test lo tolera.
 
 Cada request tiene una descripción corta (qué hace y quién puede), tests simples (código HTTP y alguna propiedad clave) y ejemplos de respuesta guardados (pestaña "Examples"). Todos los datos de los ejemplos son inventados.
 
