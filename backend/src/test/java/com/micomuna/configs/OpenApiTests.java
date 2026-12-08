@@ -104,6 +104,22 @@ class OpenApiTests {
 				.andExpect(jsonPath("$.components.schemas.ReclamoPanelDetalleDto.properties.ubicacionAConfirmar.type").value("boolean"));
 	}
 
+	// MC-101: el filtro "ubicación a confirmar" en la lista y el resumen, y sinUbicar (obligatorio) en el mapa.
+	@Test
+	void filtroDeUbicacionAConfirmarYSinUbicarCoincidenConElContrato() throws Exception {
+		for (String ruta : new String[] { "/api/panel/reclamos", "/api/panel/reclamos/resumen" }) {
+			mockMvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
+					.andExpect(jsonPath("$.paths['" + ruta + "'].get.parameters[?(@.name=='ubicacionAConfirmar')].schema.type")
+							.value(org.hamcrest.Matchers.contains("boolean")));
+		}
+		mockMvc.perform(get("/v3/api-docs"))
+				.andExpect(jsonPath("$.paths['/api/panel/reclamos/mapa'].get.parameters[?(@.name=='ubicacionAConfirmar')]")
+						.isEmpty())
+				.andExpect(jsonPath("$.components.schemas.MapaReclamosDto.properties.sinUbicar.type").value("integer"))
+				.andExpect(jsonPath("$.components.schemas.MapaReclamosDto.required")
+						.value(org.hamcrest.Matchers.hasItem("sinUbicar")));
+	}
+
 	// MC-25: lo nuevo coincide con docs/api/openapi.yaml: cambiar el tipo (aceptar o corregir la sugerencia de la IA) y la
 	// sugerencia dentro del detalle del panel.
 	@Test

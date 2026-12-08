@@ -71,7 +71,7 @@ public class PanelReclamosService {
 	// (VALIDACION). Un agente de otra comuna no da error: simplemente no encuentra nada.
 	// "buscar": solo dígitos = ese número de reclamo; si no, texto en dirección y referencia.
 	@Transactional(readOnly = true)
-	public FiltrosDelPanel filtros(EstadoReclamo estado, String tipo, Long agente, String buscar) {
+	public FiltrosDelPanel filtros(EstadoReclamo estado, String tipo, Long agente, String buscar, boolean sinPunto) {
 		String codigoDeTipo = null;
 		if (tipo != null && !tipo.isBlank()) {
 			codigoDeTipo = tipos.findByCodigo(tipo.strip())
@@ -96,7 +96,7 @@ public class PanelReclamosService {
 				texto = FiltrosDelPanel.normalizar(buscado);
 			}
 		}
-		return new FiltrosDelPanel(estado, codigoDeTipo, agente, numero, texto, numeroImposible);
+		return new FiltrosDelPanel(estado, codigoDeTipo, agente, numero, texto, numeroImposible, sinPunto);
 	}
 
 	@Transactional(readOnly = true)
@@ -112,10 +112,14 @@ public class PanelReclamosService {
 
 	@Transactional(readOnly = true)
 	public MapaReclamosDto mapa(FiltrosDelPanel filtros) {
-		List<PuntoReclamoDto> puntos = panel.puntos(comunaActual.id(), filtros);
+		Long comuna = comunaActual.id();
+		// El mapa nunca filtra por "sin punto": mostraría nada. sinUbicar cuenta, con los demás filtros, los que no tienen punto.
+		FiltrosDelPanel delMapa = filtros.sinPunto() ? filtros.sinSoloSinPunto() : filtros;
+		List<PuntoReclamoDto> puntos = panel.puntos(comuna, delMapa);
 		boolean recortado = puntos.size() > PanelReclamosRepository.MAXIMO_PUNTOS_DEL_MAPA;
 		return new MapaReclamosDto(
-				recortado ? puntos.subList(0, PanelReclamosRepository.MAXIMO_PUNTOS_DEL_MAPA) : puntos, recortado);
+				recortado ? puntos.subList(0, PanelReclamosRepository.MAXIMO_PUNTOS_DEL_MAPA) : puntos, recortado,
+				(int) panel.contarSinPunto(comuna, delMapa));
 	}
 
 	// Por estado con los filtros salvo el de estado; "sin asignar" son los RECIBIDOS de la comuna, sin ningún filtro.

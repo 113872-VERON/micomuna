@@ -60,6 +60,10 @@ public class PanelReclamosRepository {
 			jpql.append(" and r.agente.id = :agente");
 			parametros.put("agente", f.agente());
 		}
+		if (f.sinPunto()) {
+			// MC-101: ubicación a confirmar = sin punto (fragmento fijo, sin valores del usuario).
+			jpql.append(" and r.latitud is null");
+		}
 		if (f.numeroImposible()) {
 			// Un número que no entra en un entero: no puede existir.
 			jpql.append(" and 1 = 0");
@@ -151,6 +155,14 @@ public class PanelReclamosRepository {
 					((BigDecimal) c[3]).doubleValue(), ((BigDecimal) c[4]).doubleValue()));
 		}
 		return puntos;
+	}
+
+	// Cuántos reclamos cumplen los filtros pero no tienen punto (no aparecen en el mapa). Siempre de la comuna del token.
+	public long contarSinPunto(Long comunaId, FiltrosDelPanel filtros) {
+		Donde donde = donde(comunaId, filtros, true);
+		Query consulta = em.createQuery("select count(r) from Reclamo r" + donde.jpql() + " and r.latitud is null");
+		enlazar(consulta, donde);
+		return ((Number) consulta.getSingleResult()).longValue();
 	}
 
 	// ---- Resumen

@@ -973,6 +973,7 @@ paths:
       - $ref: "#/components/parameters/FiltroTipo"
       - $ref: "#/components/parameters/FiltroAgente"
       - $ref: "#/components/parameters/FiltroBuscar"
+      - $ref: "#/components/parameters/FiltroUbicacionAConfirmar"
       - name: pagina
         in: query
         required: false
@@ -1022,7 +1023,9 @@ paths:
       description: "Personal administrativo y administrador de la comuna. Un punto\
         \ por reclamo de la comuna del token que cumpla los filtros (los mismos de\
         \ la lista), sin paginar, hasta 1000 (los más nuevos). Solo los datos para\
-        \ dibujar el pin."
+        \ dibujar el pin. Los reclamos sin punto (MC-75) no aparecen: sinUbicar dice\
+        \ cuántos son entre los que cumplen los mismos filtros (estado, tipo, agente\
+        \ y búsqueda), para avisarlo y enlazar a la lista con ubicacionAConfirmar=true."
       operationId: mapaDeReclamosDelPanel
       parameters:
       - $ref: "#/components/parameters/FiltroEstado"
@@ -1060,13 +1063,15 @@ paths:
       description: "Personal administrativo y administrador de la comuna. Cuenta los\
         \ reclamos de la comuna del token por estado, aplicando los filtros de tipo,\
         \ agente y búsqueda (no el de estado, para que el desplegable muestre cuántos\
-        \ hay en cada uno). Los reclamos sin asignar son los que están en RECIBIDO,\
-        \ sin filtros."
+        \ hay en cada uno) y el de ubicación a confirmar (MC-101), para que las cantidades\
+        \ coincidan con la lista filtrada. Los reclamos sin asignar son los que están\
+        \ en RECIBIDO, sin filtros."
       operationId: resumenDelPanel
       parameters:
       - $ref: "#/components/parameters/FiltroTipo"
       - $ref: "#/components/parameters/FiltroAgente"
       - $ref: "#/components/parameters/FiltroBuscar"
+      - $ref: "#/components/parameters/FiltroUbicacionAConfirmar"
       responses:
         "200":
           description: OK
@@ -2517,6 +2522,10 @@ components:
           description: "true si el reclamo no tiene punto en el mapa (MC-75): hay que ubicarlo con PUT /api/panel/reclamos/{numero}/ubicacion antes de asignarlo"
     MapaReclamosDto:
       type: object
+      required:
+      - puntos
+      - recortado
+      - sinUbicar
       properties:
         puntos:
           type: array
@@ -2525,6 +2534,11 @@ components:
         recortado:
           type: boolean
           description: "true si había más de 1000 y se devolvieron solo los 1000 más nuevos"
+        sinUbicar:
+          type: integer
+          format: int32
+          minimum: 0
+          description: "Cuántos reclamos cumplen los mismos filtros (estado, tipo, agente y búsqueda) pero no tienen punto, así que no aparecen en el mapa (MC-101)"
     PuntoReclamoDto:
       type: object
       properties:
@@ -3684,6 +3698,14 @@ components:
       schema:
         type: string
         maxLength: 100
+    FiltroUbicacionAConfirmar:
+      name: ubicacionAConfirmar
+      in: query
+      required: false
+      description: "Con true, solo los reclamos sin punto en el mapa (ubicación a confirmar, MC-75). Con false o ausente no filtra (MC-101). Un valor que no es booleano es un 400"
+      schema:
+        type: boolean
+        default: false
     NumeroReclamo:
       name: numero
       in: path
