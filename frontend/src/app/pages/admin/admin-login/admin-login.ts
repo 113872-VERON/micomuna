@@ -3,7 +3,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { Router } from '@angular/router';
 import { AccesoService } from '../../../auth/acceso.service';
 import { AuthService } from '../../../auth/auth.service';
-import { mensajeDeError } from '../../../auth/errores';
+import { mensajeDeErrorDeIngreso } from '../../../auth/errores';
 import { limpiarCorreo, mensajeCorreo } from '../../../auth/mensajes-de-formulario';
 import { CampoClave } from '../../../compartido/campo-clave/campo-clave';
 import { LogoMicomuna } from '../../../compartido/logo-micomuna/logo-micomuna';
@@ -60,7 +60,7 @@ export class AdminLogin {
       },
       error: (e: unknown) => {
         this.enviando.set(false);
-        this.error.set(mensajeDeError(e));
+        this.error.set(mensajeDeErrorDeIngreso(e));
       },
     });
   }

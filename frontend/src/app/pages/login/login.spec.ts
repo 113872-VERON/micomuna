@@ -144,6 +144,24 @@ describe('Login', () => {
     expect(router.navigateByUrl).not.toHaveBeenCalled();
   });
 
+  it('conDemasiadosIntentosMuestraSuPropioMensaje', () => {
+    const f = crear();
+    escribir(f, 'correo', 'rosa@correo.com');
+    escribir(f, 'clave', 'mala-clave');
+    enviar(f);
+
+    http.expectOne(URL_LOGIN).flush(
+      { detail: 'Demasiados intentos', codigo: 'DEMASIADOS_INTENTOS' },
+      { status: 429, statusText: 'Too Many Requests' },
+    );
+    f.detectChanges();
+
+    const texto = el(f).textContent;
+    expect(texto).toContain('Hiciste demasiados intentos. Esperá unos minutos y probá de nuevo.');
+    expect(texto).not.toContain('incorrectas');
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
+  });
+
   it('siNoHayConexionLoExplica', () => {
     const f = crear();
     escribir(f, 'correo', 'rosa@correo.com');

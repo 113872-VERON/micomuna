@@ -215,4 +215,83 @@ class AuthControllerLoginTests {
 		mockMvc.perform(post("/api/comunas/t6-malos/login").contentType(MediaType.APPLICATION_JSON).content("{}"))
 				.andExpect(status().isBadRequest());
 	}
+
+	private ResultActions loginDesde(String ip, String slug, String correo, String clave) throws Exception {
+		return mockMvc.perform(post("/api/comunas/" + slug + "/login")
+				.with(request -> {
+					request.setRemoteAddr(ip);
+					return request;
+				})
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"correo\":\"" + correo + "\",\"clave\":\"" + clave + "\"}"));
+	}
+
+	@Test
+	void despuesDeCincoFallosElSextoDa429AunqueLaClaveSeaCorrecta() throws Exception {
+		Comuna c = comuna("t6-limite", true);
+		usuario(c, "ana@mail.com", Rol.VECINO, true);
+
+		for (int i = 0; i < 5; i++) {
+			loginDesde("10.0.0.1", "t6-limite", "ana@mail.com", "otra-clave-99").andExpect(status().isUnauthorized());
+		}
+
+		loginDesde("10.0.0.1", "t6-limite", "ana@mail.com", CLAVE)
+				.andExpect(status().isTooManyRequests())
+				.andExpect(jsonPath("$.codigo").value("DEMASIADOS_INTENTOS"))
+				.andExpect(jsonPath("$.detail").value("Hiciste demasiados intentos. Esperá unos minutos y probá de nuevo."));
+	}
+
+	@Test
+	void unCorreoInexistenteRecibeElMismoLimiteYLaMismaRespuesta() throws Exception {
+		Comuna c = comuna("t6-limite-inex", true);
+		usuario(c, "ana@mail.com", Rol.VECINO, true);
+
+		for (int i = 0; i < 5; i++) {
+			loginDesde("10.0.0.2", "t6-limite-inex", "ana@mail.com", "otra-clave-99");
+			loginDesde("10.0.0.3", "t6-limite-inex", "nadie@mail.com", "otra-clave-99");
+		}
+
+		String existente = loginDesde("10.0.0.4", "t6-limite-inex", "ana@mail.com", CLAVE)
+				.andExpect(status().isTooManyRequests()).andReturn().getResponse().getContentAsString();
+		String inexistente = loginDesde("10.0.0.5", "t6-limite-inex", "nadie@mail.com", CLAVE)
+				.andExpect(status().isTooManyRequests()).andReturn().getResponse().getContentAsString();
+		assertThat(inexistente).isEqualTo(existente);
+	}
+
+	@Test
+	void unLoginExitosoLimpiaElContadorYOtraCuentaNoSeAfecta() throws Exception {
+		Comuna c = comuna("t6-limite-exito", true);
+		usuario(c, "ana@mail.com", Rol.VECINO, true);
+		usuario(c, "beto@mail.com", Rol.VECINO, true);
+
+		for (int i = 0; i < 4; i++) {
+			loginDesde("10.0.1.1", "t6-limite-exito", "ana@mail.com", "otra-clave-99");
+		}
+		loginDesde("10.0.1.1", "t6-limite-exito", "ana@mail.com", CLAVE).andExpect(status().isOk());
+		for (int i = 0; i < 4; i++) {
+			loginDesde("10.0.1.1", "t6-limite-exito", "ana@mail.com", "otra-clave-99")
+					.andExpect(status().isUnauthorized());
+		}
+		loginDesde("10.0.1.1", "t6-limite-exito", "ana@mail.com", CLAVE).andExpect(status().isOk());
+
+		for (int i = 0; i < 5; i++) {
+			loginDesde("10.0.1.2", "t6-limite-exito", "ana@mail.com", "otra-clave-99");
+		}
+		loginDesde("10.0.1.3", "t6-limite-exito", "beto@mail.com", CLAVE).andExpect(status().isOk());
+	}
+
+	@Test
+	void topePorDireccionIpConVeinteFallosEnCuentasDistintas() throws Exception {
+		comuna("t6-limite-ip", true);
+
+		for (int i = 0; i < 20; i++) {
+			loginDesde("10.0.2.1", "t6-limite-ip", "u" + i + "@mail.com", "otra-clave-99")
+					.andExpect(status().isUnauthorized());
+		}
+
+		loginDesde("10.0.2.1", "t6-limite-ip", "otro@mail.com", CLAVE)
+				.andExpect(status().isTooManyRequests())
+				.andExpect(jsonPath("$.codigo").value("DEMASIADOS_INTENTOS"));
+		loginDesde("10.0.2.9", "t6-limite-ip", "otro@mail.com", CLAVE).andExpect(status().isUnauthorized());
+	}
 }
