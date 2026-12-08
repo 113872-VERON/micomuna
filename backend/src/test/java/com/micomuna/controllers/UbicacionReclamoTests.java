@@ -184,6 +184,21 @@ class UbicacionReclamoTests {
 	}
 
 	@Test
+	void sinPuntoConReferenciaSeAceptaAunqueLaComunaTengaLimiteYConPuntoAfueraSigueDando400() throws Exception {
+		cargarLimite(CUADRADO);
+		Map<String, String> sinPunto = en(null, null);
+		sinPunto.put("referencia", "Frente a la plaza");
+		reportarBien(sinPunto);
+		assertThat(reclamos()).hasSize(1);
+		assertThat(reclamos().get(0).getLatitud()).isNull();
+
+		Map<String, String> afuera = en("-31.50", "-64.19");
+		afuera.put("referencia", "Frente a la plaza");
+		reportar(afuera).andExpect(status().isBadRequest()).andExpect(jsonPath("$.codigo").value("FUERA_DE_COMUNA"));
+		assertThat(reclamos()).hasSize(1);
+	}
+
+	@Test
 	void latitudYLongitudSeLeenEnElOrdenCorrecto() throws Exception {
 		cargarLimite(CUADRADO);
 		// Los mismos números con los dos campos cambiados quedan lejos de la comuna.
@@ -300,15 +315,16 @@ class UbicacionReclamoTests {
 		reportar(en(null, null))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.codigo").value("UBICACION_REQUERIDA"))
-				.andExpect(jsonPath("$.detail").value("Marcá en el mapa dónde está el problema o tocá «Usar mi ubicación»."));
+				.andExpect(jsonPath("$.detail").value("Marcá en el mapa dónde está el problema, tocá «Usar mi ubicación» o escribí la dirección o una referencia."));
 		assertThat(reclamos()).isEmpty();
 	}
 
 	@Test
-	void unaReferenciaSolaNoReemplazaLasCoordenadas() throws Exception {
+	void unaReferenciaSolaSeAceptaSinCoordenadasDesdeMC75() throws Exception {
 		Map<String, String> campos = en(null, null);
 		campos.put("referencia", "Frente a la panadería");
-		reportar(campos).andExpect(status().isBadRequest()).andExpect(jsonPath("$.codigo").value("UBICACION_REQUERIDA"));
+		reportar(campos).andExpect(status().isCreated());
+		assertThat(reclamos()).hasSize(1);
 	}
 
 	@Test
@@ -322,6 +338,17 @@ class UbicacionReclamoTests {
 		Reclamo guardado = reclamo(reportarBien(en("-31.42", "-64.19")));
 		assertThat(guardado.getReferencia()).isNull();
 		assertThat(guardado.getDireccion()).isNull();
+	}
+
+	@Test
+	void sinPuntoLaDireccionDelClienteSeIgnoraYElTextoQuedaEnLaReferencia() throws Exception {
+		Map<String, String> campos = en(null, null);
+		campos.put("referencia", "Frente a la panadería");
+		campos.put("direccion", "Una calle inventada 123");
+		Reclamo guardado = reclamo(reportarBien(campos));
+		assertThat(guardado.getDireccion()).isNull();
+		assertThat(guardado.getReferencia()).isEqualTo("Frente a la panadería");
+		assertThat(guardado.getLatitud()).isNull();
 	}
 
 	@Test

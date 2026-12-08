@@ -3,6 +3,7 @@ package com.micomuna.controllers;
 import java.util.List;
 
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.micomuna.dtos.AgenteConCargaDto;
@@ -28,6 +30,7 @@ import com.micomuna.dtos.PaginaReclamosPanelDto;
 import com.micomuna.dtos.ReclamoPanelDetalleDto;
 import com.micomuna.dtos.ResultadoEnLoteDto;
 import com.micomuna.dtos.ResumenPanelDto;
+import com.micomuna.dtos.UbicarReclamoRequest;
 import com.micomuna.enums.EstadoReclamo;
 import com.micomuna.security.UsuarioAutenticado;
 import com.micomuna.enums.PrioridadIa;
@@ -39,6 +42,7 @@ import com.micomuna.services.MisReclamosService;
 import com.micomuna.services.MetricasService;
 import com.micomuna.services.PanelReclamosService;
 import com.micomuna.services.PosiblesDuplicadosService;
+import com.micomuna.services.UbicarReclamoService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -69,6 +73,7 @@ public class PanelReclamosController {
 	private final CambiosEnLoteService lotes;
 	private final CambioDeEstadoService cambios;
 	private final CambioDeTipoService tipoDelReclamo;
+	private final UbicarReclamoService ubicacionDelReclamo;
 	private final CambioDePrioridadService prioridadDelReclamo;
 	private final PosiblesDuplicadosService duplicados;
 	private final MetricasService metricasService;
@@ -142,6 +147,15 @@ public class PanelReclamosController {
 		// Quien asigna sale del token. La asignación se confirma en su propia transacción y el detalle se lee después.
 		cambios.asignarAgente(numero, pedido.idAgente(), usuario.id());
 		return panel.detalle(numero);
+	}
+
+	@Operation(operationId = "ubicarReclamo", summary = "Ubicar en el mapa un reclamo que llegó sin punto")
+	@PutMapping("/reclamos/{numero}/ubicacion")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void ubicar(@PathVariable Integer numero, @Valid @RequestBody UbicarReclamoRequest pedido,
+			@Parameter(hidden = true) @AuthenticationPrincipal UsuarioAutenticado usuario) {
+		// Quien lo hace sale del token. Se confirma en su propia transacción.
+		ubicacionDelReclamo.ubicar(numero, pedido.latitud(), pedido.longitud(), usuario.id());
 	}
 
 	@Operation(operationId = "cambiarTipo", summary = "Cambiar el tipo de un reclamo (aceptar o corregir la sugerencia de la IA)")

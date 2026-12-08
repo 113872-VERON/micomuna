@@ -16,6 +16,16 @@ describe('ReclamosPanelService', () => {
 
   afterEach(() => http.verify());
 
+  it('ubicarMandaLaLatitudYLaLongitudPorPutYNoDevuelveCuerpo', () => {
+    let listo = false;
+    servicio.ubicar(42, { latitud: -31.12, longitud: -64.3 }).subscribe(() => (listo = true));
+    const p = http.expectOne('/api/panel/reclamos/42/ubicacion');
+    expect(p.request.method).toBe('PUT');
+    expect(p.request.body).toEqual({ latitud: -31.12, longitud: -64.3 });
+    p.flush(null, { status: 204, statusText: 'No Content' });
+    expect(listo).toBe(true);
+  });
+
   it('listaConLosFiltrosLaPaginaYElTamanio', () => {
     servicio.listar({ estado: 'ASIGNADO', tipo: 'BACHE', agente: 4, buscar: 'san' }, 2, 25).subscribe();
     const p = http.expectOne((r) => r.url === '/api/panel/reclamos');

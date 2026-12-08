@@ -7,6 +7,9 @@
   <header class="titulo">
     <h1>Reclamo n.º {{ r.numero }}</h1>
     <app-chip-estado [estado]="r.estado" />
+    @if (aConfirmar()) {
+      <app-etiqueta-ubicacion />
+    }
     <div class="acciones">
       <button type="button" class="btn pri chico" (click)="dialogo.set('estado')">Cambiar estado</button>
       <button type="button" class="btn sec chico peligro" [disabled]="sinDescarte() !== null" [attr.title]="sinDescarte()" (click)="abrirDescarte()">Descartar</button>
@@ -112,10 +115,12 @@
         </section>
       }
 
-      @if (hayAvisoDuplicados()) {
+      @if (hayAvisoDuplicados() || sePuedeUbicar()) {
         <section class="bloque ia dup" aria-labelledby="t-dup">
           <h2 id="t-dup">Posibles duplicados</h2>
-          @if (candidatos().length > 0) {
+          @if (sePuedeUbicar()) {
+            <p class="ia-linea">Ubicalo en el mapa para buscar reclamos cercanos.</p>
+          } @else if (candidatos().length > 0) {
             <p class="ia-linea" role="status">{{ textoCandidatos() }}</p>
             <p class="ia-sub">A 100 metros o menos, del mismo tipo y todavía abiertos. Si es el mismo problema, vinculalo: este reclamo se descarta como duplicado y el vecino sigue el avance del otro.</p>
             <ul class="dup-lista">
@@ -161,8 +166,48 @@
         </section>
       }
 
+      @if (aConfirmar()) {
+        <section class="bloque ubicar" aria-labelledby="t-ubicar">
+          <h2 id="t-ubicar">Ubicación a confirmar</h2>
+          <p class="dato"><span class="rotulo">Lo que escribió el vecino</span>&ngsp;{{ r.referencia || 'No escribió una referencia.' }}</p>
+          @if (estaCerrado()) {
+            <p class="ayuda-c">El reclamo está cerrado: ya no se puede ubicar.</p>
+          } @else {
+            <p class="ayuda-c" id="ayuda-ubicar">Mové el mapa hasta que el pin quede en el lugar y tocá «Guardar ubicación».</p>
+            @if (sinMapaUbicar()) {
+              <div class="caja-error" role="alert">
+                <p>No pudimos mostrar el mapa. Revisá tu conexión e intentá de nuevo.</p>
+                <button type="button" class="btn sec chico" (click)="reintentarMapaUbicar()">Reintentar</button>
+              </div>
+            } @else if (!limiteListo()) {
+              <p class="ayuda-c" role="status">Cargando el mapa…</p>
+            } @else {
+              <div class="mapa">
+                <app-mapa-ubicacion
+                  #mapaUbicar
+                  [vista]="vistaUbicar()"
+                  [limite]="limite()"
+                  altura="min(52dvh, 380px)"
+                  etiqueta="Mapa para ubicar el reclamo. Se mueve con el dedo o con las flechas del teclado, y el pin queda fijo al centro."
+                  (falla)="sinMapaUbicar.set(true)"
+                />
+              </div>
+              <button type="button" class="btn pri" [disabled]="guardandoUbicacion()" [attr.aria-busy]="guardandoUbicacion()" aria-describedby="ayuda-ubicar" (click)="guardarUbicacion()">
+                {{ guardandoUbicacion() ? 'Guardando…' : 'Guardar ubicación' }}
+              </button>
+            }
+            @if (errorUbicar(); as m) {
+              <div class="caja-error" role="alert">{{ m }}</div>
+            }
+          }
+        </section>
+      }
+
       <section class="bloque" aria-labelledby="t-fotos">
         <h2 id="t-fotos">Fotos y lugar</h2>
+        @if (ubicado()) {
+          <p class="ok" role="status">Guardamos la ubicación del reclamo.</p>
+        }
         @if (fotosDelVecino().length > 0) {
           <ul class="fotos">
             @for (f of fotosDelVecino(); track f.id; let primera = $first) {
@@ -197,13 +242,16 @@
       @if (sePuedeAsignar()) {
         <section class="bloque" aria-labelledby="t-asignar">
           <h2 id="t-asignar">Asignar a un agente</h2>
+          @if (aConfirmar()) {
+            <p class="aviso-reasignar" id="aviso-ubicar" role="status">Ubicá el reclamo en el mapa para poder asignarlo.</p>
+          }
           @if (agentes().length === 0) {
             <app-sin-agentes [fallo]="errorAgentes()" [slug]="slug()" (reintentar)="recargarAgentes()" />
           } @else {
             <div>
               <label for="agente-asignar">Agente</label>
-              <select id="agente-asignar" [attr.aria-invalid]="errorAgenteElegido() ? 'true' : null"
-                [attr.aria-describedby]="errorAgenteElegido() ? 'error-agente-asignar' : null" (change)="elegirAgente($event)">
+              <select id="agente-asignar" [disabled]="aConfirmar()" [attr.aria-invalid]="errorAgenteElegido() ? 'true' : null"
+                [attr.aria-describedby]="errorAgenteElegido() ? 'error-agente-asignar' : aConfirmar() ? 'aviso-ubicar' : null" (change)="elegirAgente($event)">
                 <option value="" [selected]="agenteElegido() === null">Elegí un agente</option>
                 @for (a of agentes(); track a.id) {
                   <option [value]="a.id" [selected]="agenteElegido() === a.id" [disabled]="a.id === r.agente?.id">{{ textoAgente(a, r.agente?.id) }}</option>
@@ -222,7 +270,7 @@
                 </div>
               </div>
             } @else {
-              <button type="button" class="btn pri" [disabled]="asignando()" (click)="asignar()">
+              <button type="button" class="btn pri" [disabled]="asignando() || aConfirmar()" (click)="asignar()">
                 {{ asignando() ? 'Guardando…' : textoBotonAsignar() }}
               </button>
             }
@@ -275,8 +323,8 @@
             @if (esCambioDeTipo(c)) {
               <li class="h-tipo">
                 <div class="h-arriba">
-                  <strong>{{ esCambioDePrioridad(c) ? 'Cambio de prioridad' : 'Cambio de tipo' }}</strong>&ngsp;<span class="h-fecha">{{ c.fecha | date: 'd/M/yyyy H:mm' }}</span>
-                </div>&ngsp;<span class="h-quien">Lo cambió {{ c.usuarioNombre || 'el sistema' }}</span>
+                  <strong>{{ tituloDeCambio(c) }}</strong>&ngsp;<span class="h-fecha">{{ c.fecha | date: 'd/M/yyyy H:mm' }}</span>
+                </div>&ngsp;<span class="h-quien">{{ esUbicacion(c) ? 'Lo ubicó' : 'Lo cambió' }} {{ c.usuarioNombre || 'el sistema' }}</span>
                 @if (c.observacion) {
                   &ngsp;<span class="h-obs">{{ c.observacion }}</span>
                 }

@@ -1,7 +1,9 @@
 <form class="formulario" [formGroup]="b.form" (ngSubmit)="siguiente()" novalidate>
   <h1 tabindex="-1">¿Dónde está?</h1>
   <p class="sub">
-    @if (b.estadoMapa() === 'sin-mapa') {
+    @if (b.sinMapaNiUbicacion()) {
+      Escribí dónde está el problema: la comuna lo va a ubicar en el mapa.
+    } @else if (b.estadoMapa() === 'sin-mapa') {
       Si estás en el lugar, usá tu ubicación.
     } @else {
       Mové el mapa hasta que el pin quede en el lugar.
@@ -55,7 +57,11 @@
   } @else {
     <p class="aviso-sin-mapa" role="status">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 7.5v.5" /></svg>
-      No pudimos mostrar el mapa. Tocá «Usar mi ubicación» para marcar el lugar. Si no funciona, probá de nuevo en un rato o desde otro celular.
+      @if (b.sinMapaNiUbicacion()) {
+        No pudimos mostrar el mapa ni usar tu ubicación. Escribí abajo la dirección o una referencia.
+      } @else {
+        No pudimos mostrar el mapa. Tocá «Usar mi ubicación» para marcar el lugar. Si no funciona, probá de nuevo en un rato o desde otro celular.
+      }
     </p>
     <button
       type="button"
@@ -101,20 +107,30 @@
   }
 
   <div>
-    <label for="referencia">Referencia (opcional)</label>
-    <p class="ayuda-campo" id="ayuda-referencia">Algo que ayude a encontrarlo, por ejemplo frente a la panadería.</p>
-    <div class="campo">
+    @if (b.sinMapaNiUbicacion()) {
+      <label for="referencia">Escribí la dirección o una referencia</label>
+      <p class="ayuda-campo" id="ayuda-referencia">Por ejemplo: Frente a la plaza, al lado de la panadería. La comuna lo va a ubicar en el mapa.</p>
+    } @else {
+      <label for="referencia">Referencia (opcional)</label>
+      <p class="ayuda-campo" id="ayuda-referencia">Algo que ayude a encontrarlo, por ejemplo frente a la panadería.</p>
+    }
+    <div class="campo" [class.error]="faltaReferencia()">
       <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z" /><circle cx="12" cy="10" r="2.5" /></svg>
       <input
         id="referencia"
         type="text"
         formControlName="referencia"
         [attr.maxlength]="maximo"
+        [attr.aria-required]="b.sinMapaNiUbicacion() ? 'true' : null"
+        [attr.aria-invalid]="faltaReferencia() ? 'true' : null"
+        [attr.aria-describedby]="faltaReferencia() ? 'ayuda-referencia error-referencia' : 'ayuda-referencia'"
         autocomplete="off"
         enterkeyhint="next"
-        aria-describedby="ayuda-referencia"
       />
     </div>
+    @if (faltaReferencia()) {
+      <p class="msg-error" id="error-referencia" role="alert">Escribí la dirección o una referencia para que la comuna encuentre el lugar.</p>
+    }
     @if (b.largoReferencia() > maximo - 40) {
       <p class="cuenta">{{ b.largoReferencia() }} de {{ maximo }}</p>
     }

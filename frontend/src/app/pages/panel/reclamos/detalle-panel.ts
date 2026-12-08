@@ -1,16 +1,18 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { DatePipe } from '@angular/common';
-import { afterNextRender, Component, computed, effect, ElementRef, inject, Injector, input, signal, untracked } from '@angular/core';
+import { afterNextRender, Component, computed, effect, ElementRef, inject, Injector, input, signal, untracked, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { mensajeDeError } from '../../../auth/errores';
 import { ComunaDto } from '../../../auth/modelos';
 import { ChipEstado } from '../../../compartido/estado-reclamo/chip-estado';
 import { FotoReclamo } from '../../../compartido/foto-reclamo/foto-reclamo';
 import { IconoTipo } from '../../../compartido/icono-tipo/icono-tipo';
+import { EtiquetaUbicacion } from '../../../compartido/ubicacion-a-confirmar/etiqueta-ubicacion';
+import { centroDelLimite } from '../../../mapas/geo';
 import { MapaUbicacion, VistaMapa } from '../../../mapas/mapa-ubicacion/mapa-ubicacion';
 import { ReclamosPanelService } from '../../../panel/reclamos-panel.service';
 import { FotosDeReclamos } from '../../../reclamos/fotos-de-reclamos';
-import { TipoReclamoDto } from '../../../reclamos/modelos';
+import { Coordenadas, TipoReclamoDto } from '../../../reclamos/modelos';
 import { ReclamosService } from '../../../reclamos/reclamos.service';
 import { AgenteConCargaDto, CambioDeEstadoPanelDto, ReclamoElegido, ReclamoPanelDetalleDto, sePuedeDescartar, textoDeAgenteConCarga } from '../../../reclamos/modelos-panel';
 import { nombreDePrioridad } from '../../../reclamos/prioridad';
@@ -30,10 +32,32 @@ function mensajeDeAsignar(e: unknown, codigo: string | undefined): string {
       return 'Otra persona está cambiando este reclamo en este momento. Esperá un instante y probá de nuevo.';
     case 'AGENTE_INVALIDO':
       return 'Ese agente ya no está disponible. Elegí otro de la lista.';
+    case 'UBICACION_A_CONFIRMAR':
+      return 'Este reclamo todavía no tiene ubicación en el mapa. Ubicalo y después asignalo.';
     default:
       return mensajeDeError(e);
   }
 }
+
+function mensajeDeUbicar(e: unknown, codigo: string | undefined): string {
+  switch (codigo) {
+    case 'FUERA_DE_COMUNA':
+      return 'Ese punto está fuera de la comuna. Mové el mapa hasta adentro de la línea punteada.';
+    case 'YA_UBICADO':
+      return 'Otra persona ya ubicó este reclamo. Mostramos el punto que quedó guardado.';
+    case 'RECLAMO_CERRADO':
+      return 'El reclamo ya está cerrado: no se puede ubicar.';
+    case 'CONFLICTO':
+      return 'Otra persona está cambiando este reclamo en este momento. Esperá un instante y probá de nuevo.';
+    case 'NO_ENCONTRADO':
+      return 'No encontramos el reclamo. Puede que ya no exista en esta comuna.';
+    default:
+      return mensajeDeError(e);
+  }
+}
+
+// Sin punto y sin límite conocido: una vista de la provincia (Córdoba), como en el paso del vecino.
+const VISTA_PROVINCIA: VistaMapa = { centro: { latitud: -31.4, longitud: -64.2 }, zoom: 7 };
 
 function mensajeDeTipo(e: unknown, codigo: string | undefined): string {
   switch (codigo) {
@@ -70,7 +94,7 @@ function mensajeDeNoEsDuplicado(e: unknown, codigo: string | undefined): string 
 // usuarios se muestra como texto plano. Desde acá también se asigna o reasigna el agente (MC-19), con la carga de cada uno.
 @Component({
   selector: 'app-detalle-panel',
-  imports: [DatePipe, RouterLink, ChipEstado, FotoReclamo, IconoTipo, MapaUbicacion, DialogoCambiarEstado, DialogoDescartar, SinAgentes, ControlPrioridad],
+  imports: [DatePipe, RouterLink, ChipEstado, FotoReclamo, IconoTipo, MapaUbicacion, EtiquetaUbicacion, DialogoCambiarEstado, DialogoDescartar, SinAgentes, ControlPrioridad],
   providers: [FotosDeReclamos],
   templateUrl: './detalle-panel.html',
   styleUrl: './detalle-panel.scss',
@@ -92,6 +116,74 @@ export class DetallePanel {
   protected readonly sinMapa = signal(false);
   protected readonly dialogo = signal<'estado' | 'descarte' | null>(null);
   private readonly intento = signal(0);
+
+  // ---- Ubicación a confirmar (MC-75): el vecino no pudo marcar el punto; el personal lo ubica antes de asignar ----
+  protected readonly aConfirmar = computed(() => {
+    const r = this.reclamo();
+    return !!r && (r.ubicacionAConfirmar === true || r.latitud === null || r.longitud === null);
+  });
+  // Se puede ubicar mientras el reclamo está abierto.
+  protected readonly sePuedeUbicar = computed(() => this.aConfirmar() && !this.estaCerrado());
+  protected readonly limite = signal<unknown>(null);
+  // El mapa se muestra cuando el límite ya llegó (o falló): así no salta de lugar al cargarlo.
+  protected readonly limiteListo = signal(false);
+  private pidiendoLimite = false;
+  protected readonly sinMapaUbicar = signal(false);
+  protected readonly guardandoUbicacion = signal(false);
+  protected readonly errorUbicar = signal<string | null>(null);
+  protected readonly ubicado = signal(false);
+  private readonly mapaUbicar = viewChild<{ centroActual(): Coordenadas | null }>('mapaUbicar');
+  // El mapa abre en el centro de la comuna (o la provincia si no hay límite); mover el mapa no lo recentra.
+  protected readonly vistaUbicar = computed<VistaMapa>(() => {
+    const centro = centroDelLimite(this.limite());
+    return centro ? { centro, zoom: 14 } : VISTA_PROVINCIA;
+  });
+
+  private pedirLimite(): void {
+    if (this.pidiendoLimite) {
+      return;
+    }
+    this.pidiendoLimite = true;
+    // Sin límite legible el mapa igual sirve; el servidor controla el punto.
+    this.reclamosApi.limiteDeMiComuna().subscribe({
+      next: (f) => {
+        this.limite.set(f ?? null);
+        this.limiteListo.set(true);
+      },
+      error: () => this.limiteListo.set(true),
+    });
+  }
+
+  protected reintentarMapaUbicar(): void {
+    this.sinMapaUbicar.set(false);
+  }
+
+  protected guardarUbicacion(): void {
+    const r = this.reclamo();
+    const punto = this.mapaUbicar()?.centroActual();
+    if (!r || !punto || this.guardandoUbicacion()) {
+      return;
+    }
+    this.guardandoUbicacion.set(true);
+    this.errorUbicar.set(null);
+    this.ubicado.set(false);
+    this.api.ubicar(r.numero, punto).subscribe({
+      next: () => {
+        this.guardandoUbicacion.set(false);
+        this.ubicado.set(true);
+        this.alAplicar();
+      },
+      error: (e: unknown) => {
+        this.guardandoUbicacion.set(false);
+        const codigo = e instanceof HttpErrorResponse ? (e.error?.codigo as string | undefined) : undefined;
+        this.errorUbicar.set(mensajeDeUbicar(e, codigo));
+        // Si el reclamo cambió del lado del servidor, se vuelve a mirar para no mostrar datos viejos.
+        if (codigo === 'YA_UBICADO' || codigo === 'RECLAMO_CERRADO' || codigo === 'CONFLICTO' || codigo === 'NO_ENCONTRADO') {
+          this.intento.update((n) => n + 1);
+        }
+      },
+    });
+  }
 
   // ---- Sugerencia de la IA (MC-25): la IA solo sugiere, el tipo lo decide el personal ----
   protected readonly eligiendoTipo = signal(false);
@@ -325,6 +417,11 @@ export class DetallePanel {
 
   constructor() {
     this.recargarAgentes();
+    effect(() => {
+      if (this.sePuedeUbicar()) {
+        untracked(() => this.pedirLimite());
+      }
+    });
     effect((alLimpiar) => {
       const texto = this.numero();
       this.intento();
@@ -335,6 +432,9 @@ export class DetallePanel {
           this.carga.set('cargando');
           this.reclamo.set(null);
           this.sinMapa.set(false);
+          this.sinMapaUbicar.set(false);
+          this.errorUbicar.set(null);
+          this.ubicado.set(false);
         }
       });
       if (numero < 1) {
@@ -439,6 +539,17 @@ export class DetallePanel {
   // Mismo estado y sin agente, y la observación habla de la prioridad (MC-27): es un cambio de prioridad, no de tipo.
   protected esCambioDePrioridad(c: CambioDeEstadoPanelDto): boolean {
     return !!c.observacion?.startsWith('Cambió la prioridad');
+  }
+
+  // MC-75: la fila que deja el personal al ubicar en el mapa un reclamo sin punto.
+  protected esUbicacion(c: CambioDeEstadoPanelDto): boolean {
+    return !!c.observacion?.startsWith('Ubicó el reclamo');
+  }
+
+  protected tituloDeCambio(c: CambioDeEstadoPanelDto): string {
+    if (this.esCambioDePrioridad(c)) return 'Cambio de prioridad';
+    if (this.esUbicacion(c)) return 'Ubicación en el mapa';
+    return 'Cambio de tipo';
   }
 
   protected reintentar(): void {

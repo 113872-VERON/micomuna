@@ -416,6 +416,15 @@ describe('Panel de reclamos', () => {
       expect(el().querySelector('#fila-44')?.textContent).toContain('3 duplicados vinculados');
     });
 
+    it('losReclamosSinPuntoLlevanLaEtiquetaUbicacionAConfirmar', async () => {
+      await abrir('', { reclamos: [fila(50, { ubicacionAConfirmar: true, direccion: null }), fila(51, { ubicacionAConfirmar: false }), fila(52)] });
+
+      const etiqueta = (n: number) => el().querySelector(`#fila-${n} app-etiqueta-ubicacion`);
+      expect(etiqueta(50)?.textContent).toContain('Ubicación a confirmar');
+      expect(etiqueta(51)).toBeNull();
+      expect(etiqueta(52)).toBeNull();
+    });
+
     it('elEstadoLlevaIconoYPalabra', async () => {
       await abrir('', { reclamos: FILAS });
 

@@ -83,6 +83,9 @@ export class BorradorReclamo {
   readonly origenUbicacion = signal<'gps' | 'mapa'>('gps');
   readonly buscandoUbicacion = signal(false);
   readonly errorUbicacion = signal<string | null>(null);
+  // El celular no puede dar la ubicación: sin soporte del navegador, permiso denegado o un error al pedirla.
+  // Se sabe de entrada (sin soporte) o después de que el vecino toca "Usar mi ubicación" y falla.
+  readonly ubicacionNoDisponible = signal<boolean>(typeof navigator !== 'undefined' && !navigator.geolocation);
 
   // El nombre de la comuna, para el mensaje de "fuera de la comuna" (lo escribe la pantalla).
   readonly comunaNombre = signal('');
@@ -100,7 +103,14 @@ export class BorradorReclamo {
     const punto = this.ubicacion();
     return punto !== null && this.limite() !== null && !puntoDentroDelLimite(punto, this.limite());
   });
-  readonly tieneLugar = computed(() => this.ubicacion() !== null && !this.fueraDeComuna());
+  // Ni mapa ni ubicación del celular: solo entonces se pide escribir la dirección o una referencia (MC-75).
+  // El reclamo viaja sin punto y la comuna lo ubica después ("Ubicación a confirmar").
+  readonly sinMapaNiUbicacion = computed(
+    () => this.estadoMapa() === 'sin-mapa' && this.ubicacionNoDisponible() && this.ubicacion() === null,
+  );
+  readonly tieneLugar = computed(
+    () => (this.ubicacion() !== null && !this.fueraDeComuna()) || (this.sinMapaNiUbicacion() && this.referencia() !== ''),
+  );
 
   readonly enviando = signal(false);
   readonly errorEnvio = signal<string | null>(null);
@@ -259,8 +269,10 @@ export class BorradorReclamo {
     this.errorUbicacion.set(null);
     try {
       const coordenadas = await this.gps.obtener();
+      this.ubicacionNoDisponible.set(false);
       this.fijarUbicacion(coordenadas, 'gps');
     } catch (e) {
+      this.ubicacionNoDisponible.set(true);
       const conMapa = this.mapas.estado() === 'listo';
       this.errorUbicacion.set(
         e instanceof SinUbicacion && e.motivo === 'permiso'
@@ -280,7 +292,7 @@ export class BorradorReclamo {
 
   enviar(): void {
     const { tipo, descripcion, referencia } = this.form.getRawValue();
-    if (this.enviando() || !tipo || !this.ubicacion()) {
+    if (this.enviando() || !tipo || !this.tieneLugar()) {
       return;
     }
     this.enviando.set(true);

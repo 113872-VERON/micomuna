@@ -102,6 +102,8 @@ describe('Reportar un problema', () => {
     respuestaDireccion = '204';
     pedidosDireccion = [];
     limiteComuna = null;
+    // El navegador de las pruebas no trae geolocalización: se simula que el celular la tiene (cada prueba la quita si hace falta).
+    Object.defineProperty(navigator, 'geolocation', { value: {}, configurable: true });
     TestBed.overrideComponent(PasoDonde, { remove: { imports: [MapaUbicacion] }, add: { imports: [MapaFalso] } });
     TestBed.overrideComponent(PasoRevisar, { remove: { imports: [MapaUbicacion] }, add: { imports: [MapaFalso] } });
 
@@ -131,6 +133,7 @@ describe('Reportar un problema', () => {
   });
 
   afterEach(() => {
+    Reflect.deleteProperty(navigator, 'geolocation');
     respuestaDireccion = '204';
     responderMapa();
     http.verify();
@@ -1092,6 +1095,153 @@ describe('Reportar un problema', () => {
       gps.obtener.mockResolvedValue({ ...punto, precision: 5 });
       await tocar('Usar mi ubicación');
     }
+
+    describe('sin mapa ni ubicación del celular (MC-75)', () => {
+      const alertasDeLugar = () => Array.from(el().querySelectorAll('[role="alert"]')).map((a) => a.textContent?.replace(/\s+/g, ' ').trim());
+      const campo = () => el().querySelector<HTMLInputElement>('#referencia')!;
+      const AVISO = 'No pudimos mostrar el mapa ni usar tu ubicación';
+
+      async function sinMapaYSinGps(motivo: 'permiso' | 'otro' | 'no-disponible' = 'permiso') {
+        await irAlMapa();
+        mapa().falla.emit();
+        await esperar();
+        gps.obtener.mockRejectedValue(new SinUbicacion(motivo));
+        await tocar('Usar mi ubicación');
+      }
+
+      it('soloElMapaCaidoNoPideLaReferenciaObligatoria', async () => {
+        await irAlMapa();
+        mapa().falla.emit();
+        await esperar();
+
+        expect(texto()).not.toContain(AVISO);
+        expect(el().querySelector('label[for="referencia"]')?.textContent).toContain('Referencia (opcional)');
+      });
+
+      it('soloElGpsCaidoConMapaNoPideLaReferenciaObligatoria', async () => {
+        await irAlMapa();
+        gps.obtener.mockRejectedValue(new SinUbicacion('permiso'));
+        await tocar('Usar mi ubicación');
+
+        expect(texto()).not.toContain(AVISO);
+        expect(mapas().length).toBe(1);
+        expect(el().querySelector('label[for="referencia"]')?.textContent).toContain('Referencia (opcional)');
+      });
+
+      it.each(['permiso', 'otro', 'no-disponible'] as const)('sinMapaYConElGpsFallando_%s_avisaYPideLaReferencia', async (motivo) => {
+        await sinMapaYSinGps(motivo);
+
+        expect(texto()).toContain(AVISO);
+        const etiqueta = el().querySelector('label[for="referencia"]')!;
+        expect(etiqueta.textContent).toContain('Escribí la dirección o una referencia');
+        expect(etiqueta.textContent).not.toContain('opcional');
+        expect(el().querySelector('#ayuda-referencia')?.textContent).toContain('Frente a la plaza, al lado de la panadería');
+        expect(campo().getAttribute('aria-required')).toBe('true');
+        expect(campo().maxLength).toBe(200);
+      });
+
+      it('sinSoporteDeUbicacionDelNavegadorYSinMapaLoPideSinTocarNada', async () => {
+        Reflect.deleteProperty(navigator, 'geolocation');
+        await irAlMapa();
+        mapa().falla.emit();
+        await esperar();
+
+        expect(texto()).toContain(AVISO);
+        expect(el().querySelector('label[for="referencia"]')?.textContent).toContain('Escribí la dirección o una referencia');
+      });
+
+      it('sinReferenciaNoAvanzaLoDiceConUnMensajeAccesibleYLlevaElFocoAlCampo', async () => {
+        await sinMapaYSinGps();
+
+        await siguiente();
+
+        expect(url()).toBe(`${BASE}/donde`);
+        expect(alertasDeLugar()).toContain('Escribí la dirección o una referencia para que la comuna encuentre el lugar.');
+        expect(campo().getAttribute('aria-invalid')).toBe('true');
+        expect(campo().getAttribute('aria-describedby')).toBe('ayuda-referencia error-referencia');
+        expect(document.activeElement?.id).toBe('referencia');
+      });
+
+      it('unosEspaciosNoCuentanComoReferencia', async () => {
+        await sinMapaYSinGps();
+        escribir('#referencia', '    ');
+
+        await siguiente();
+
+        expect(url()).toBe(`${BASE}/donde`);
+      });
+
+      it('conReferenciaAvanzaSinPuntoYLaRevisionDiceUbicacionAConfirmar', async () => {
+        await sinMapaYSinGps();
+        escribir('#referencia', '  Frente a la plaza  ');
+        await siguiente();
+
+        expect(texto()).toContain('Paso 4 de 4');
+        const lugar = fila('lugar');
+        expect(lugar.querySelector('[data-ubicacion-a-confirmar]')?.textContent).toContain('Ubicación a confirmar');
+        expect(lugar.querySelector('[data-referencia]')?.textContent).toBe('Frente a la plaza');
+        expect(lugar.textContent).not.toContain('Marcado en el mapa');
+        expect(mapas().length).toBe(0);
+      });
+
+      it('elEnvioMandaLaReferenciaSinLatitudNiLongitud', async () => {
+        await sinMapaYSinGps();
+        escribir('#referencia', 'Frente a la plaza, al lado de la panadería');
+        await siguiente();
+
+        await tocar('Enviar reclamo');
+
+        const datos = http.expectOne(URL_RECLAMOS).request.body as FormData;
+        expect(datos.get('referencia')).toBe('Frente a la plaza, al lado de la panadería');
+        expect(datos.has('latitud')).toBe(false);
+        expect(datos.has('longitud')).toBe(false);
+        expect(datos.has('direccion')).toBe(false);
+      });
+
+      it('laReferenciaSeCortaALos200YElContadorAparece', async () => {
+        await sinMapaYSinGps();
+        escribir('#referencia', 'a'.repeat(190));
+
+        expect(el().querySelector('.cuenta')?.textContent).toContain('190 de 200');
+        expect(campo().maxLength).toBe(200);
+      });
+
+      it('siElGpsVuelveAFuncionarSeUsaElPuntoYYaNoSePideLaReferencia', async () => {
+        await sinMapaYSinGps();
+        await completarGps(ADENTRO);
+
+        expect(texto()).not.toContain(AVISO);
+        await siguiente();
+        expect(texto()).toContain('Paso 4 de 4');
+        expect(fila('lugar').textContent).toContain('Con tu ubicación del teléfono');
+        expect(fila('lugar').querySelector('[data-ubicacion-a-confirmar]')).toBeNull();
+      });
+
+      it('siElServidorRechazaPorFaltaDeUbicacionExplicaLasTresSalidas', async () => {
+        await sinMapaYSinGps();
+        escribir('#referencia', 'Frente a la plaza');
+        await siguiente();
+        await tocar('Enviar reclamo');
+
+        http.expectOne(URL_RECLAMOS).flush({ status: 400, codigo: 'UBICACION_REQUERIDA' }, { status: 400, statusText: 'Bad Request' });
+        await esperar();
+
+        expect(alertas()[0]).toContain('escribí la dirección');
+      });
+
+      it('conElMapaVolviendoYaNoSeAceptaElReclamoSinPunto', async () => {
+        await sinMapaYSinGps();
+        escribir('#referencia', 'Frente a la plaza');
+        await siguiente();
+        expect(texto()).toContain('Paso 4 de 4');
+
+        // Vuelve al paso: se reintenta el mapa y, si anda, hay que marcar el punto.
+        await tocar('Cambiar dónde está');
+        expect(mapas().length).toBe(1);
+        await siguiente();
+        expect(url()).toBe(`${BASE}/donde`);
+      });
+    });
 
     describe('centro inicial', () => {
       it('conLimiteArrancaEnElCentroDelLimiteYLoDibuja', async () => {

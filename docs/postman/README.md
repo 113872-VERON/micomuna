@@ -52,24 +52,26 @@ Abrí el entorno y reemplazá cada `completar`. **No subas al repositorio el ent
 
 Las variables `latitud` y `longitud` (de la colección) son el punto donde se reportan los reclamos de prueba. Si tu comuna de prueba tiene un **límite geográfico** cargado, el punto tiene que caer adentro; si no, el alta responde 400 `FUERA_DE_COMUNA`: cambialas en la pestaña Variables de la colección.
 
+Latitud y longitud son **opcionales si se manda una referencia**: sin punto el reclamo queda con "Ubicación a confirmar" y el personal lo ubica después en el mapa. Hacen falta las dos juntas (una sola es 400 `VALIDACION`) y, sin ninguna, la referencia es obligatoria (400 `UBICACION_REQUERIDA`). Sin punto, el servidor ignora la `direccion` que mande el cliente.
+
 ## Orden sugerido
 
 Corré las carpetas **en orden, de la 0 a la 6**. No son independientes: se pasan datos por variables.
 
-1. **Vecino** reporta cuatro reclamos (A, B, C y D). Sus números quedan en `numeroReclamoA` a `numeroReclamoD`. C repite a B (mismo tipo y punto) para probar el aviso de duplicados.
+1. **Vecino** reporta cuatro reclamos (A, B, C y D). Sus números quedan en `numeroReclamoA` a `numeroReclamoD`. C repite a B (mismo tipo y punto) para probar el aviso de duplicados. Después reporta E **sin punto**, solo con una referencia (su número queda en `numeroSinPunto`).
 2. **Agente**: el reclamo A se le asigna (la request "Preparación" la hace el personal administrativo, con su token), lo empieza y lo resuelve.
 3. **Personal administrativo**: trabaja con B (asignar, estado, prioridad, no-es-duplicado, tipo), descarta C como duplicado de B y D con un motivo.
 4. **Administrador de la comuna**: da de alta a una persona del personal de prueba, le reenvía la invitación, le cambia el rol y la desactiva.
 5. **Superadmin**: crea una comuna de prueba (con la hora en el enlace), le cambia datos, logo y límite, y al final la **desactiva** (las comunas no se borran).
-6. **Errores esperados**: usa los tokens y reclamos de las anteriores.
+6. **Errores esperados**: usa los tokens y reclamos de las anteriores. Incluye el recorrido del reclamo E sin punto, en este orden: alta sin punto ni referencia (400 `UBICACION_REQUERIDA`), asignar E sin punto (409 `UBICACION_A_CONFIRMAR`), **ubicarlo** con el personal administrativo (204) y ubicarlo otra vez (409 `YA_UBICADO`). No cambies ese orden: si E ya está ubicado, la asignación deja de dar 409.
 
-Cada vez que se corre la colección completa se crean 4 reclamos del vecino, 1 usuario del personal y 1 comuna (desactivada al final). El vecino puede crear hasta **10 reclamos por hora**: a la tercera corrida seguida el alta responde 429 `DEMASIADOS_RECLAMOS`.
+Cada vez que se corre la colección completa se crean 5 reclamos del vecino, 1 usuario del personal y 1 comuna (desactivada al final). El vecino puede crear hasta **10 reclamos por hora**: a la tercera corrida seguida el alta responde 429 `DEMASIADOS_RECLAMOS`.
 
 La request "Cambiar mi contraseña" usa el vecino que se registra en el paso anterior (con un correo nuevo en cada corrida), así nunca cambia la contraseña de los usuarios de la demo.
 
 ## Ojo con la IA: cuesta plata
 
-Si el backend tiene la IA activa (`MICOMUNA_IA_PROVEEDOR=claude`), cada **alta de reclamo** (`POST /api/reclamos`) la llama para sugerir tipo y prioridad, y cada análisis **cuesta plata** (la colección crea 4 por corrida). Para probar sin gastar, levantá el backend con la IA apagada:
+Si el backend tiene la IA activa (`MICOMUNA_IA_PROVEEDOR=claude`), cada **alta de reclamo** (`POST /api/reclamos`) la llama para sugerir tipo y prioridad, y cada análisis **cuesta plata** (la colección crea 5 por corrida, incluido el de sin punto). Para probar sin gastar, levantá el backend con la IA apagada:
 
 ```
 MICOMUNA_IA_PROVEEDOR=ninguno

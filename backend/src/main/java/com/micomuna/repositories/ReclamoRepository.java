@@ -160,6 +160,13 @@ public interface ReclamoRepository extends JpaRepository<Reclamo, Long> {
 	int fijarPrioridad(@Param("id") Long id, @Param("prioridad") com.micomuna.enums.PrioridadIa prioridad,
 			@Param("idUsuario") Long idUsuario, @Param("cuando") Instant cuando);
 
+	// Fija el punto de un reclamo que llegó sin ubicación (MC-75) sin pasar por @PreUpdate: así no se mueve actualizado_en
+	// (la decisión queda en el historial). Latitud y longitud van juntas (ck_reclamo_lat_lng_juntas).
+	@org.springframework.data.jpa.repository.Modifying(flushAutomatically = true, clearAutomatically = true)
+	@Query("update Reclamo r set r.latitud = :latitud, r.longitud = :longitud, r.direccion = :direccion where r.id = :id and r.latitud is null and r.longitud is null")
+	int fijarUbicacion(@Param("id") Long id, @Param("latitud") java.math.BigDecimal latitud,
+			@Param("longitud") java.math.BigDecimal longitud, @Param("direccion") String direccion);
+
 	// El agente asignado a un reclamo de la comuna (vacío si no tiene o el reclamo no existe).
 	@Query("select a from Reclamo r join r.agente a where r.comuna.id = :idComuna and r.numero = :numero")
 	Optional<com.micomuna.entities.Usuario> agenteDe(@Param("idComuna") Long idComuna, @Param("numero") Integer numero);

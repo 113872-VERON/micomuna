@@ -13,8 +13,9 @@ const ZOOM_COMUNA = 14;
 const ZOOM_PUNTO = 17;
 
 // Paso 3: dónde está el problema. El vecino mueve el mapa hasta que el pin fijo queda en el lugar,
-// o usa la ubicación del celular. El servidor exige el punto (latitud y longitud); la referencia
-// escrita es opcional. Si el mapa no carga, queda el GPS (y la referencia).
+// o usa la ubicación del celular; la referencia escrita es opcional. Si el mapa no carga, queda el GPS.
+// Solo cuando no hay ni mapa ni ubicación del celular (MC-75) se pide escribir la dirección o una referencia:
+// el reclamo viaja sin punto y la comuna lo ubica después.
 @Component({
   selector: 'app-paso-donde',
   imports: [ReactiveFormsModule, MapaUbicacion, NgTemplateOutlet],
@@ -88,7 +89,12 @@ export class PasoDonde {
   }
 
   protected faltaPunto(): boolean {
-    return this.intento() && this.b.ubicacion() === null;
+    return this.intento() && this.b.ubicacion() === null && !this.b.sinMapaNiUbicacion();
+  }
+
+  // Sin mapa ni ubicación, la referencia es obligatoria (unos espacios no cuentan).
+  protected faltaReferencia(): boolean {
+    return this.intento() && this.b.sinMapaNiUbicacion() && this.b.referencia() === '';
   }
 
   protected sinMapa(): void {
@@ -98,6 +104,14 @@ export class PasoDonde {
   protected siguiente(): void {
     this.intento.set(true);
     this.referencia.markAsTouched();
+    if (this.b.sinMapaNiUbicacion()) {
+      if (this.b.referencia() === '' || this.referencia.invalid) {
+        this.host.nativeElement.querySelector<HTMLElement>('#referencia')?.focus();
+        return;
+      }
+      this.b.ir(4);
+      return;
+    }
     if (this.b.ubicacion() === null) {
       this.host.nativeElement.querySelector<HTMLElement>('#usar-ubicacion')?.focus();
       return;

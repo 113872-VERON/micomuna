@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AyudaFlotante } from '../../../compartido/ayuda-flotante/ayuda-flotante';
 import { ChipEstado } from '../../../compartido/estado-reclamo/chip-estado';
 import { IconoTipo } from '../../../compartido/icono-tipo/icono-tipo';
+import { EtiquetaUbicacion } from '../../../compartido/ubicacion-a-confirmar/etiqueta-ubicacion';
 import { ChipPrioridad } from '../../../compartido/prioridad/chip-prioridad';
 import { ComunaDto } from '../../../auth/modelos';
 import { ReclamosPanelService } from '../../../panel/reclamos-panel.service';
@@ -75,7 +76,7 @@ export function textoDelAviso(resumen: ResumenPanelDto, ahora = new Date()): str
 // Panel de reclamos del personal (MC-18): dos vistas, "Lista y mapa" y "Solo lista", con los filtros en la URL.
 @Component({
   selector: 'app-reclamos-panel',
-  imports: [DatePipe, RouterLink, ChipEstado, ChipPrioridad, IconoTipo, AyudaFlotante, MapaReclamos, DialogoCambiarEstado, DialogoDescartar],
+  imports: [DatePipe, RouterLink, ChipEstado, ChipPrioridad, EtiquetaUbicacion, IconoTipo, AyudaFlotante, MapaReclamos, DialogoCambiarEstado, DialogoDescartar],
   templateUrl: './reclamos-panel.html',
   styleUrl: './reclamos-panel.scss',
   host: { '(window:resize)': 'medirMapa()' },

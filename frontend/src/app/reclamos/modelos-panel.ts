@@ -33,6 +33,9 @@ export interface ReclamoPanelDto {
   agente: AgenteDto | null;
   numeroOriginal: number | null;
   cantidadDuplicados: number;
+  // MC-75: el vecino no pudo marcar el punto; hasta que el personal lo ubique en el mapa no se puede asignar.
+  // Si falta (un servidor viejo) se toma como ubicado.
+  ubicacionAConfirmar?: boolean;
   // MC-27: la prioridad efectiva. Si falta (un servidor viejo) se muestra como "Sin prioridad".
   prioridad?: PrioridadReclamoDto;
 }
@@ -91,6 +94,8 @@ export interface ReclamoPanelDetalleDto {
   direccion: string | null;
   latitud: number | null;
   longitud: number | null;
+  // MC-75: sin punto (latitud nula).
+  ubicacionAConfirmar?: boolean;
   creadoEn: string;
   vecinoNombre: string;
   agente: AgenteDto | null;

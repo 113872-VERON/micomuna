@@ -27,5 +27,6 @@ public record ReclamoPanelDetalleDto(
 		@Schema(description = "Números de los reclamos descartados como duplicados de este") List<Integer> duplicados,
 		@Schema(description = "La sugerencia de tipo de la IA vigente. Siempre presente") SugerenciaIaDto sugerenciaIa,
 		@Schema(description = "Aviso de posibles duplicados cercanos (MC-26). Siempre presente") PosiblesDuplicadosDto posiblesDuplicados,
-		@Schema(description = "Prioridad efectiva (MC-27), con quién y cuándo si la fijó el personal. Siempre presente") PrioridadPanelDto prioridad) {
+		@Schema(description = "Prioridad efectiva (MC-27), con quién y cuándo si la fijó el personal. Siempre presente") PrioridadPanelDto prioridad,
+		@Schema(description = "true si el reclamo no tiene punto en el mapa (latitud y longitud vacías, MC-75): el vecino dejó solo una referencia") boolean ubicacionAConfirmar) {
 }

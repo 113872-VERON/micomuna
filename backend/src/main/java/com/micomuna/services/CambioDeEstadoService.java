@@ -21,6 +21,7 @@ import com.micomuna.exceptions.ReclamoCerradoException;
 import com.micomuna.exceptions.RecursoNoEncontradoException;
 import com.micomuna.exceptions.YaAsignadoException;
 import com.micomuna.exceptions.TransicionInvalidaException;
+import com.micomuna.exceptions.UbicacionAConfirmarException;
 import com.micomuna.models.CambioDeEstado;
 import com.micomuna.models.CambioDeEstadoRegistrado;
 import com.micomuna.models.CambioDeEstadoRegistrado.VecinoDeDuplicados;
@@ -104,6 +105,9 @@ public class CambioDeEstadoService {
 
 		// Antes de tocar nada: el agente (si corresponde) tiene que ser válido.
 		Usuario agenteNuevo = validarAgente(nuevo, cambio.idAgente(), true);
+		if (nuevo == EstadoReclamo.ASIGNADO) {
+			exigirUbicacion(reclamo);
+		}
 
 		switch (nuevo) {
 			case DESCARTADO -> {
@@ -145,6 +149,7 @@ public class CambioDeEstadoService {
 	// Igual que cambiar(): NO controla roles; el endpoint exige el rol y pasa idUsuario del token.
 	// Errores: otra comuna o inexistente -> 404; RESUELTO o DESCARTADO -> ReclamoCerradoException (409 RECLAMO_CERRADO);
 	// agente inválido (no existe, otra comuna, no es AGENTE, inactivo o sin contraseña) -> 400 AGENTE_INVALIDO; mismo
+	// sin punto en el mapa -> UbicacionAConfirmarException (409 UBICACION_A_CONFIRMAR); mismo
 	// agente -> YaAsignadoException (409 YA_ASIGNADO); bloqueo vencido -> 409 CONFLICTO.
 	@Transactional(timeout = SEGUNDOS_MAXIMOS)
 	public Reclamo asignarAgente(Integer numero, Long idAgente, Long idUsuario) {
@@ -156,6 +161,7 @@ public class CambioDeEstadoService {
 		if (anterior == EstadoReclamo.RESUELTO || anterior == EstadoReclamo.DESCARTADO) {
 			throw new ReclamoCerradoException("Este reclamo ya está cerrado: no se puede asignar a un agente.");
 		}
+		exigirUbicacion(reclamo);
 		Usuario agenteNuevo = validarAgente(EstadoReclamo.ASIGNADO, idAgente, true);
 		Usuario actual = reclamo.getAgente();
 		if (actual != null && actual.getId().equals(agenteNuevo.getId())) {
@@ -170,6 +176,13 @@ public class CambioDeEstadoService {
 			avisarElCambio(reclamo, fila);
 		}
 		return reclamo;
+	}
+
+	// MC-75: un reclamo que llegó sin punto en el mapa ("Ubicación a confirmar") no se asigna hasta que el personal lo ubique.
+	private static void exigirUbicacion(Reclamo reclamo) {
+		if (reclamo.getLatitud() == null || reclamo.getLongitud() == null) {
+			throw new UbicacionAConfirmarException("Este reclamo no tiene ubicación en el mapa: ubicalo antes de asignarlo a un agente.");
+		}
 	}
 
 	// "Duplicado del n.º N" (más ": <observación>" si la hay) o "<Motivo legible>: <observación>". Ya validado por

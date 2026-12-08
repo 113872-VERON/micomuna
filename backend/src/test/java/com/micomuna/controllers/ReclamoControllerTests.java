@@ -280,10 +280,32 @@ class ReclamoControllerTests {
 	}
 
 	@Test
-	void unaReferenciaSolaNoAlcanzaSinCoordenadas() throws Exception {
-		// Desde MC-16 la ubicación es el punto del mapa; la referencia escrita es opcional y no la reemplaza.
-		esperarRechazo(con(validos(), "latitud", null, "longitud", null, "referencia", "Frente a la panadería"),
-				"UBICACION_REQUERIDA");
+	void sinPuntoPeroConReferenciaSeGuardaSinCoordenadas() throws Exception {
+		// MC-75: si el vecino no puede marcar el punto, la referencia escrita alcanza y el reclamo queda "a confirmar".
+		JsonNode creado = reportarBien(con(validos(), "latitud", null, "longitud", null, "referencia", "Frente a la panadería"));
+
+		assertThat(creado.get("estado").asText()).isEqualTo("RECIBIDO");
+		Reclamo guardado = reclamo(creado);
+		assertThat(guardado.getLatitud()).isNull();
+		assertThat(guardado.getLongitud()).isNull();
+		assertThat(guardado.getReferencia()).isEqualTo("Frente a la panadería");
+		assertThat(guardado.getComuna().getId()).isEqualTo(comunaA.getId());
+	}
+
+	@Test
+	void unaSolaCoordenadaDa400Validacion() throws Exception {
+		esperarCampoInvalido(con(validos(), "longitud", null, "referencia", "Frente a la panadería"), "longitud");
+		esperarCampoInvalido(con(validos(), "latitud", null, "referencia", "Frente a la panadería"), "latitud");
+	}
+
+	@Test
+	void sinPuntoElReclamoSigueContandoParaElTopeDeDiezPorHora() throws Exception {
+		for (int i = 0; i < 10; i++) {
+			reclamoGuardadoHace(Duration.ofMinutes(5 + i), 1000 + i);
+		}
+		reportar(tokenVecinoA, con(validos(), "latitud", null, "longitud", null, "referencia", "Frente a la plaza"))
+				.andExpect(status().isTooManyRequests())
+				.andExpect(jsonPath("$.codigo").value("DEMASIADOS_RECLAMOS"));
 	}
 
 	@Test
@@ -524,8 +546,8 @@ class ReclamoControllerTests {
 	@Test
 	void sinLatitudNiLongitudDa400UbicacionRequerida() throws Exception {
 		esperarRechazo(con(validos(), "latitud", null, "longitud", null), "UBICACION_REQUERIDA");
+		// Una referencia en blanco es como no mandarla.
 		esperarRechazo(con(validos(), "latitud", null, "longitud", null, "referencia", "    "), "UBICACION_REQUERIDA");
-		esperarRechazo(con(validos(), "latitud", null, "longitud", null, "referencia", "Frente a la plaza"), "UBICACION_REQUERIDA");
 	}
 
 	@Test
@@ -686,7 +708,7 @@ class ReclamoControllerTests {
 	@Test
 	void losMensajesDeUbicacionYDeFotosDicenQueHacerSinPalabrasTecnicas() throws Exception {
 		reportar(tokenVecinoA, con(validos(), "latitud", null, "longitud", null))
-				.andExpect(jsonPath("$.detail").value("Marcá en el mapa dónde está el problema o tocá «Usar mi ubicación»."));
+				.andExpect(jsonPath("$.detail").value("Marcá en el mapa dónde está el problema, tocá «Usar mi ubicación» o escribí la dirección o una referencia."));
 		String detalle = json.readTree(reportar(tokenVecinoA, validos(), foto(ImagenesDePrueba.gif(8, 8)))
 				.andExpect(status().isBadRequest())
 				.andReturn().getResponse().getContentAsString()).get("detail").asText();

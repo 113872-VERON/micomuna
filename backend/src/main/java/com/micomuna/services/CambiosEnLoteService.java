@@ -26,6 +26,7 @@ import com.micomuna.enums.MotivoDescarte;
 import com.micomuna.exceptions.PeticionInvalidaException;
 import com.micomuna.exceptions.RecursoNoEncontradoException;
 import com.micomuna.exceptions.TransicionInvalidaException;
+import com.micomuna.exceptions.UbicacionAConfirmarException;
 import com.micomuna.models.CambioDeEstado;
 import com.micomuna.entities.Usuario;
 import com.micomuna.repositories.ReclamoRepository;
@@ -124,6 +125,9 @@ public class CambiosEnLoteService {
 				omitidos.add(omitido(numero, CodigoOmitido.NO_ENCONTRADO, "No encontramos el n.º " + numero + "."));
 			} catch (TransicionInvalidaException e) {
 				omitidos.add(porTransicion(numero, e, esDescarte, cambio));
+			} catch (UbicacionAConfirmarException e) {
+				omitidos.add(omitido(numero, CodigoOmitido.UBICACION_A_CONFIRMAR,
+						"Ubicá el reclamo en el mapa para poder asignarlo (n.º " + numero + ")."));
 			} catch (PessimisticLockingFailureException | LockTimeoutException | PessimisticLockException
 					| TransactionTimedOutException | QueryTimeoutException e) {
 				omitidos.add(omitido(numero, CodigoOmitido.CONFLICTO,

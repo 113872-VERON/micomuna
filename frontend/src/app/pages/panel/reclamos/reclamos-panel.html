@@ -129,6 +129,9 @@
                   <td class="c-tipo"><span class="tipo"><app-icono-tipo [codigo]="r.tipo" [tamano]="22" />{{ r.tipoNombre }}</span></td>
                   <td class="c-dir">
                     {{ r.direccion || 'Sin dirección' }}
+                    @if (r.ubicacionAConfirmar) {
+                      <app-etiqueta-ubicacion />
+                    }
                     @if (textoDuplicado(r); as d) {
                       <small>{{ d }}</small>
                     }
@@ -169,6 +172,9 @@
                 </div>
                 <span class="tipo"><app-icono-tipo [codigo]="r.tipo" [tamano]="20" />{{ r.tipoNombre }}</span>
                 <span class="dir">{{ r.direccion || 'Sin dirección' }}</span>
+                @if (r.ubicacionAConfirmar) {
+                  <app-etiqueta-ubicacion />
+                }
                 <span class="meta">{{ r.agente?.nombre || 'Sin asignar' }} · {{ r.creadoEn | date: 'd/M/yyyy' }}</span>
                 @if (textoDuplicado(r); as d) {
                   <span class="meta">{{ d }}</span>

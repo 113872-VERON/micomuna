@@ -104,6 +104,24 @@ describe('DetalleReclamo', () => {
     expect(mapa.vista()).toEqual({ centro: { latitud: -31.123456, longitud: -64.299123 }, zoom: 16 });
   });
 
+  it('sinPuntoMuestraLaReferenciaYUbicacionAConfirmarEnLugarDelMapa', () => {
+    const f = crear();
+    http.expectOne('/api/reclamos/mios/12').flush(reclamo({ latitud: null, longitud: null, direccion: null }));
+    f.detectChanges();
+
+    expect(f.debugElement.query(By.directive(MapaFalso))).toBeNull();
+    expect(texto(f)).toContain('Frente a la panadería');
+    expect(el(f).querySelector('[data-ubicacion-a-confirmar]')?.textContent).toContain('Ubicación a confirmar por la comuna');
+  });
+
+  it('conPuntoNoDiceUbicacionAConfirmar', () => {
+    const f = crear();
+    http.expectOne('/api/reclamos/mios/12').flush(reclamo());
+    f.detectChanges();
+
+    expect(el(f).querySelector('[data-ubicacion-a-confirmar]')).toBeNull();
+  });
+
   it('siElMapaFallaSeOcultaYElRestoSigue', () => {
     const f = crear();
     http.expectOne('/api/reclamos/mios/12').flush(reclamo());

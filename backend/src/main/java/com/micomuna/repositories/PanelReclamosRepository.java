@@ -107,7 +107,7 @@ public class PanelReclamosRepository {
 					(select count(d) from Reclamo d where d.reclamoOriginal.id = r.id
 						and d.estado = com.micomuna.enums.EstadoReclamo.DESCARTADO
 						and d.motivoDescarte = com.micomuna.enums.MotivoDescarte.DUPLICADO),
-					r.prioridad, """ + Prioridades.SUGERIDA + " " + """
+					r.prioridad, """ + Prioridades.SUGERIDA + ", r.latitud " + """
 				from Reclamo r join r.tipo t left join r.agente a left join r.reclamoOriginal o
 				""" + donde.jpql() + (orden == OrdenPanel.PRIORIDAD
 						? " order by " + Prioridades.ORDEN_POR_PRIORIDAD + ", r.creadoEn, r.id"
@@ -121,7 +121,7 @@ public class PanelReclamosRepository {
 			AgenteDto agente = c[8] == null ? null : new AgenteDto((Long) c[8], (String) c[9]);
 			filas.add(new ReclamoPanelDto((Integer) c[0], (String) c[1], (String) c[2], (EstadoReclamo) c[3],
 					(String) c[4], (String) c[5], (String) c[6], (Instant) c[7], agente, (Integer) c[10],
-					((Number) c[11]).intValue(), PrioridadReclamoDto.de((PrioridadIa) c[12], (PrioridadIa) c[13])));
+					((Number) c[11]).intValue(), PrioridadReclamoDto.de((PrioridadIa) c[12], (PrioridadIa) c[13]), c[14] == null));
 		}
 		return filas;
 	}
