@@ -133,10 +133,17 @@ describe('ReclamosPanelService, prioridad (MC-27)', () => {
     p.flush({ reclamos: [], pagina: 0, tamanio: 25, total: 0 });
   });
 
-  it('elOrdenPorFechaNoMandaNada', () => {
-    servicio.listar(SIN_FILTROS, 0, 25, 'fecha').subscribe();
+  it('elOrdenPorNumeroNoMandaNada', () => {
+    servicio.listar(SIN_FILTROS, 0, 25, 'numero').subscribe();
     const p = http.expectOne((r) => r.url === '/api/panel/reclamos');
     expect(p.request.params.has('orden')).toBe(false);
+    p.flush({ reclamos: [], pagina: 0, tamanio: 25, total: 0 });
+  });
+
+  it('elOrdenPorFechaViajaComoParametro', () => {
+    servicio.listar(SIN_FILTROS, 0, 25, 'fecha').subscribe();
+    const p = http.expectOne((r) => r.url === '/api/panel/reclamos');
+    expect(p.request.params.get('orden')).toBe('fecha');
     p.flush({ reclamos: [], pagina: 0, tamanio: 25, total: 0 });
   });
 

@@ -758,12 +758,12 @@ describe('Panel de reclamos', () => {
   });
 
   describe('orden y prioridad (MC-27)', () => {
-    it('porDefectoOrdenaPorFechaYNoMandaElParametro', async () => {
+    it('porDefectoOrdenaPorNumeroYNoMandaElParametro', async () => {
       await abrir();
 
       const select = el().querySelector('#filtro-orden') as HTMLSelectElement;
-      expect(select.value).toBe('fecha');
-      expect(Array.from(select.options).map((o) => o.textContent?.trim())).toEqual(['Fecha (más nuevos primero)', 'Prioridad (alta primero)']);
+      expect(select.value).toBe('numero');
+      expect(Array.from(select.options).map((o) => o.textContent?.trim())).toEqual(['N° (más nuevos primero)', 'Fecha (más nuevos primero)', 'Prioridad (alta primero)']);
       expect(el().querySelector('label[for="filtro-orden"]')?.textContent).toBe('Ordenar por');
     });
 
@@ -797,10 +797,10 @@ describe('Panel de reclamos', () => {
       expect((el().querySelector('#filtro-orden') as HTMLSelectElement).value).toBe('prioridad');
     });
 
-    it('volverAFechaSacaElParametroDeLaUrl', async () => {
+    it('volverAlNumeroSacaElParametroDeLaUrl', async () => {
       await abrir('?orden=prioridad');
 
-      await cambiarSelect('filtro-orden', 'fecha');
+      await cambiarSelect('filtro-orden', 'numero');
 
       expect(url()).toBe(BASE);
       const l = lista();

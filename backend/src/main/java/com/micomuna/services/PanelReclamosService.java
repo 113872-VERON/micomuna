@@ -103,7 +103,7 @@ public class PanelReclamosService {
 	public PaginaReclamosPanelDto listar(FiltrosDelPanel filtros, String orden, int pagina, int tamanio) {
 		OrdenPanel ordenInterpretado = OrdenPanel.interpretar(orden);
 		if (ordenInterpretado == null) {
-			throw new PeticionInvalidaException("VALIDACION", "El orden tiene que ser fecha o prioridad.");
+			throw new PeticionInvalidaException("VALIDACION", "El orden tiene que ser numero, fecha o prioridad.");
 		}
 		Long comuna = comunaActual.id();
 		List<ReclamoPanelDto> filas = panel.listar(comuna, filtros, ordenInterpretado, pagina, tamanio);

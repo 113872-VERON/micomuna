@@ -47,6 +47,7 @@
   <div class="f-orden">
     <label for="filtro-orden">Ordenar por</label>
     <select id="filtro-orden" (change)="cambiarOrden($event)">
+      <option value="numero" [selected]="orden() === 'numero'">N° (más nuevos primero)</option>
       <option value="fecha" [selected]="orden() === 'fecha'">Fecha (más nuevos primero)</option>
       <option value="prioridad" [selected]="orden() === 'prioridad'">Prioridad (alta primero)</option>
     </select>

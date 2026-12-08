@@ -182,8 +182,8 @@ class OpenApiTests {
 		String lista = "$.paths['/api/panel/reclamos'].get.parameters[?(@.name=='orden')]";
 		mockMvc.perform(get("/v3/api-docs"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath(lista + ".schema.enum").value(org.hamcrest.Matchers.contains(org.hamcrest.Matchers.contains("fecha", "prioridad"))))
-				.andExpect(jsonPath(lista + ".schema.default").value(org.hamcrest.Matchers.contains("fecha")))
+				.andExpect(jsonPath(lista + ".schema.enum").value(org.hamcrest.Matchers.contains(org.hamcrest.Matchers.contains("numero", "fecha", "prioridad"))))
+				.andExpect(jsonPath(lista + ".schema.default").value(org.hamcrest.Matchers.contains("numero")))
 				.andExpect(jsonPath(fijar + ".operationId").value("cambiarPrioridad"))
 				.andExpect(jsonPath(fijar + ".tags[0]").value("Panel de reclamos"))
 				.andExpect(jsonPath(fijar + ".requestBody.content['application/json'].schema['$ref']")

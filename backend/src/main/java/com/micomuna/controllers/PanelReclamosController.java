@@ -89,7 +89,7 @@ public class PanelReclamosController {
 	@Operation(operationId = "listarReclamosDelPanel", summary = "Reclamos de la comuna, con filtros")
 	@GetMapping("/reclamos")
 	public PaginaReclamosPanelDto listar(
-			@Parameter(description = "fecha (predeterminado) o prioridad", schema = @Schema(allowableValues = { "fecha", "prioridad" }, defaultValue = "fecha")) @RequestParam(defaultValue = "fecha") String orden,
+			@Parameter(description = "numero (predeterminado), fecha o prioridad", schema = @Schema(allowableValues = { "numero", "fecha", "prioridad" }, defaultValue = "numero")) @RequestParam(defaultValue = "numero") String orden,
 			@RequestParam(required = false) EstadoReclamo estado,
 			@RequestParam(required = false) String tipo,
 			@RequestParam(required = false) Long agente,

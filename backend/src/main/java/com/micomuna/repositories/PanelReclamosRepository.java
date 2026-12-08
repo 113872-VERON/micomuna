@@ -115,7 +115,9 @@ public class PanelReclamosRepository {
 				from Reclamo r join r.tipo t left join r.agente a left join r.reclamoOriginal o
 				""" + donde.jpql() + (orden == OrdenPanel.PRIORIDAD
 						? " order by " + Prioridades.ORDEN_POR_PRIORIDAD + ", r.creadoEn, r.id"
-						: " order by r.creadoEn desc, r.id desc"), Object[].class);
+						: orden == OrdenPanel.FECHA
+								? " order by r.creadoEn desc, r.id desc"
+								: " order by r.numero desc, r.id desc"), Object[].class);
 		enlazar(consulta, donde);
 		consulta.setFirstResult(pagina * tamanio);
 		consulta.setMaxResults(tamanio);

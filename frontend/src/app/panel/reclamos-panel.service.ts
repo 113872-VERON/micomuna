@@ -22,9 +22,9 @@ const BASE = '/api/panel';
 export class ReclamosPanelService {
   private readonly http = inject(HttpClient);
 
-  // Sin "orden" el servidor usa la fecha: solo viaja el orden por prioridad.
-  listar(filtros: FiltrosPanel, pagina: number, tamanio: number, orden: OrdenPanel = 'fecha'): Observable<PaginaReclamosPanelDto> {
-    return this.http.get<PaginaReclamosPanelDto>(`${BASE}/reclamos`, { params: { ...aParamsDeApi(filtros), ...(orden === 'prioridad' ? { orden } : {}), pagina, tamanio } });
+  // Sin "orden" el servidor ordena por N°: solo viaja el orden por fecha o por prioridad.
+  listar(filtros: FiltrosPanel, pagina: number, tamanio: number, orden: OrdenPanel = 'numero'): Observable<PaginaReclamosPanelDto> {
+    return this.http.get<PaginaReclamosPanelDto>(`${BASE}/reclamos`, { params: { ...aParamsDeApi(filtros), ...(orden !== 'numero' ? { orden } : {}), pagina, tamanio } });
   }
 
   mapa(filtros: FiltrosPanel): Observable<MapaReclamosDto> {

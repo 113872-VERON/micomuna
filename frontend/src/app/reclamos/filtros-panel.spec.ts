@@ -6,7 +6,7 @@ const leer = (params: Record<string, string>) => leerEstado(convertToParamMap(pa
 
 describe('filtros del panel en la URL', () => {
   it('sinParametrosNoHayFiltrosYSeVeLaVistaConMapa', () => {
-    expect(leer({})).toEqual({ filtros: SIN_FILTROS, vista: 'mapa', orden: 'fecha', pagina: 0, tamanio: 25 });
+    expect(leer({})).toEqual({ filtros: SIN_FILTROS, vista: 'mapa', orden: 'numero', pagina: 0, tamanio: 25 });
   });
 
   it('leeTodosLosFiltrosDeLaUrl', () => {
@@ -19,7 +19,7 @@ describe('filtros del panel en la URL', () => {
 
   it('loInvalidoSeIgnoraEnLugarDeRomper', () => {
     const e = leer({ estado: 'INVENTADO', tipo: 'xx', agente: 'abc', vista: 'otra', pagina: '-4' });
-    expect(e).toEqual({ filtros: SIN_FILTROS, vista: 'mapa', orden: 'fecha', pagina: 0, tamanio: 25 });
+    expect(e).toEqual({ filtros: SIN_FILTROS, vista: 'mapa', orden: 'numero', pagina: 0, tamanio: 25 });
     expect(leer({ pagina: '0' }).pagina).toBe(0);
     expect(leer({ pagina: 'x' }).pagina).toBe(0);
   });
@@ -31,7 +31,7 @@ describe('filtros del panel en la URL', () => {
   it('losParametrosDeLaUrlSoloLlevanLoQueSeUsa', () => {
     const q = aQueryParams({ filtros: { estado: 'RECIBIDO', tipo: null, agente: 5, buscar: '  luz  ', ubicacionAConfirmar: true }, vista: 'lista', orden: 'prioridad', pagina: 1, tamanio: 25 });
     expect(q).toEqual({ estado: 'RECIBIDO', tipo: null, agente: 5, buscar: 'luz', ubicacionAConfirmar: 'true', vista: 'lista', orden: 'prioridad', pagina: 2, tamanio: null });
-    const limpio = aQueryParams({ filtros: SIN_FILTROS, vista: 'mapa', orden: 'fecha', pagina: 0, tamanio: 25 });
+    const limpio = aQueryParams({ filtros: SIN_FILTROS, vista: 'mapa', orden: 'numero', pagina: 0, tamanio: 25 });
     expect(Object.values(limpio).every((v) => v === null)).toBe(true);
   });
 
@@ -84,15 +84,17 @@ describe('diasDesde', () => {
 });
 
 describe('orden de la lista del panel en la URL (MC-27)', () => {
-  it('sinParametroEsPorFechaYSoloPrioridadSeReconoce', () => {
-    expect(leer({}).orden).toBe('fecha');
+  it('sinParametroEsPorNumeroYSeReconocenFechaYPrioridad', () => {
+    expect(leer({}).orden).toBe('numero');
     expect(leer({ orden: 'prioridad' }).orden).toBe('prioridad');
-    expect(leer({ orden: 'inventado' }).orden).toBe('fecha');
+    expect(leer({ orden: 'fecha' }).orden).toBe('fecha');
+    expect(leer({ orden: 'inventado' }).orden).toBe('numero');
   });
 
-  it('enLaUrlSoloVaPrioridad', () => {
+  it('enLaUrlNoVaElNumeroPeroSiFechaYPrioridad', () => {
     expect(aQueryParams({ filtros: SIN_FILTROS, vista: 'mapa', orden: 'prioridad', pagina: 0, tamanio: 25 })['orden']).toBe('prioridad');
-    expect(aQueryParams({ filtros: SIN_FILTROS, vista: 'mapa', orden: 'fecha', pagina: 0, tamanio: 25 })['orden']).toBeNull();
+    expect(aQueryParams({ filtros: SIN_FILTROS, vista: 'mapa', orden: 'numero', pagina: 0, tamanio: 25 })['orden']).toBeNull();
+    expect(aQueryParams({ filtros: SIN_FILTROS, vista: 'mapa', orden: 'fecha', pagina: 0, tamanio: 25 })['orden']).toBe('fecha');
   });
 });
 

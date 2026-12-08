@@ -357,7 +357,8 @@ export class ReclamosPanel {
 
   // El orden se guarda en la URL; al cambiarlo se vuelve a la primera página.
   protected cambiarOrden(evento: Event): void {
-    const orden: OrdenPanel = (evento.target as HTMLSelectElement).value === 'prioridad' ? 'prioridad' : 'fecha';
+    const valor = (evento.target as HTMLSelectElement).value;
+    const orden: OrdenPanel = valor === 'prioridad' || valor === 'fecha' ? valor : 'numero';
     if (orden !== this.orden()) {
       this.navegar({ orden, pagina: 0 });
     }

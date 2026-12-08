@@ -354,7 +354,7 @@ class PanelReclamosTests {
 		asignar(r2);
 		cambiar(r3, CambioDeEstado.asignar(otroAgenteA.getId()));
 
-		get(RUTA + "?estado=ASIGNADO").andExpect(jsonPath("$.reclamos[*].numero", contains(2, 3, 1)));
+		get(RUTA + "?estado=ASIGNADO").andExpect(jsonPath("$.reclamos[*].numero", contains(3, 2, 1)));
 		get(RUTA + "?estado=RECIBIDO").andExpect(jsonPath("$.reclamos[*].numero", contains(4)));
 		get(RUTA + "?tipo=LUZ").andExpect(jsonPath("$.reclamos[*].numero", contains(2)));
 		get(RUTA + "?agente=" + agenteA.getId()).andExpect(jsonPath("$.reclamos[*].numero", contains(2, 1)));

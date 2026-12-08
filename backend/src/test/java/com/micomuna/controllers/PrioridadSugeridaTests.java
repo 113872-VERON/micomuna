@@ -523,15 +523,37 @@ class PrioridadSugeridaTests {
 	}
 
 	@Test
-	void sinOrdenOConOrdenFechaSigueSiendoDelMasNuevoAlMasViejoYMuestraLaPrioridad() throws Exception {
+	void sinOrdenOConOrdenNumeroVieneDelNumeroMasAltoAlMasBajoYMuestraLaPrioridad() throws Exception {
 		armarMezcla();
 
 		listar("").andExpect(status().isOk())
 				.andExpect(jsonPath("$.reclamos[*].numero", contains(8, 7, 6, 5, 4, 3, 2, 1)))
 				.andExpect(jsonPath("$.reclamos[2].prioridad.valor").value("BAJA"))
 				.andExpect(jsonPath("$.reclamos[2].prioridad.origen").value("PERSONAL"));
+		listar("?orden=numero").andExpect(status().isOk())
+				.andExpect(jsonPath("$.reclamos[*].numero", contains(8, 7, 6, 5, 4, 3, 2, 1)));
 		listar("?orden=fecha").andExpect(status().isOk())
 				.andExpect(jsonPath("$.reclamos[*].numero", contains(8, 7, 6, 5, 4, 3, 2, 1)));
+	}
+
+	// El N° y la fecha de creación no siempre coinciden (datos de demo): el 1 es el más nuevo y el 8 el más viejo.
+	@Test
+	void elOrdenPorNumeroIgnoraLaFechaYElOrdenPorFechaNo() throws Exception {
+		armarMezcla();
+		jdbc.update("update reclamo set creado_en = ? where id_comuna = ? and numero = 1",
+				java.sql.Timestamp.from(Instant.now()), comunaA.getId());
+		jdbc.update("update reclamo set creado_en = ? where id_comuna = ? and numero = 8",
+				java.sql.Timestamp.from(Instant.now().minus(30, ChronoUnit.DAYS)), comunaA.getId());
+
+		listar("").andExpect(status().isOk())
+				.andExpect(jsonPath("$.reclamos[*].numero", contains(8, 7, 6, 5, 4, 3, 2, 1)));
+		listar("?orden=numero").andExpect(status().isOk())
+				.andExpect(jsonPath("$.reclamos[*].numero", contains(8, 7, 6, 5, 4, 3, 2, 1)));
+		listar("?orden=fecha").andExpect(status().isOk())
+				.andExpect(jsonPath("$.reclamos[*].numero", contains(1, 7, 6, 5, 4, 3, 2, 8)));
+		// La prioridad conserva su desempate: a igual prioridad, el más viejo por fecha primero (ahora el 8 antes que el 1).
+		listar("?orden=prioridad").andExpect(status().isOk())
+				.andExpect(jsonPath("$.reclamos[*].numero", contains(3, 4, 7, 5, 2, 6, 8, 1)));
 	}
 
 	@Test
@@ -562,7 +584,7 @@ class PrioridadSugeridaTests {
 	}
 
 	@Test
-	void unOrdenQueNoEsFechaNiPrioridadDa400Validacion() throws Exception {
+	void unOrdenQueNoEsNumeroFechaNiPrioridadDa400Validacion() throws Exception {
 		reclamo(1);
 
 		listar("?orden=tipo").andExpect(status().isBadRequest()).andExpect(jsonPath("$.codigo").value("VALIDACION"));

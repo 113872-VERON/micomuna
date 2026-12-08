@@ -13,13 +13,13 @@ export interface FiltrosPanel {
 
 export type VistaPanel = 'mapa' | 'lista';
 
-// Cómo se ordena la lista (MC-27): por fecha (la más nueva primero) o por prioridad (Alta primero, sin prioridad al final).
-export type OrdenPanel = 'fecha' | 'prioridad';
+// Cómo se ordena la lista (MC-27): por N° (el más nuevo primero, lo predeterminado), por fecha de creación o por prioridad (Alta primero, sin prioridad al final).
+export type OrdenPanel = 'numero' | 'fecha' | 'prioridad';
 
 export interface EstadoDePantalla {
   filtros: FiltrosPanel;
   vista: VistaPanel;
-  // En la URL solo va "prioridad"; fecha es lo predeterminado.
+  // En la URL va "fecha" o "prioridad"; numero es lo predeterminado y se omite.
   orden: OrdenPanel;
   // Desde 0 (en la URL va desde 1 y se omite la primera).
   pagina: number;
@@ -61,7 +61,7 @@ export function leerEstado(params: ParamMap): EstadoDePantalla {
       ubicacionAConfirmar: params.get('ubicacionAConfirmar') === 'true',
     },
     vista: params.get('vista') === 'lista' ? 'lista' : 'mapa',
-    orden: params.get('orden') === 'prioridad' ? 'prioridad' : 'fecha',
+    orden: ordenDe(params.get('orden')),
     pagina: pagina && /^\d{1,4}$/.test(pagina) && Number(pagina) >= 1 ? Number(pagina) - 1 : 0,
     tamanio: TAMANIOS_PAGINA.includes(tamanio) ? tamanio : TAMANIO_PREDETERMINADO,
   };
@@ -76,7 +76,7 @@ export function aQueryParams(e: EstadoDePantalla): Params {
     buscar: e.filtros.buscar.trim() || null,
     ubicacionAConfirmar: e.filtros.ubicacionAConfirmar ? 'true' : null,
     vista: e.vista === 'lista' ? 'lista' : null,
-    orden: e.orden === 'prioridad' ? 'prioridad' : null,
+    orden: e.orden !== 'numero' ? e.orden : null,
     pagina: e.pagina > 0 ? e.pagina + 1 : null,
     tamanio: e.tamanio !== TAMANIO_PREDETERMINADO ? e.tamanio : null,
   };
@@ -107,4 +107,9 @@ export function aParamsDeApi(f: FiltrosPanel, incluirEstado = true, incluirUbica
 
 export function hayFiltros(f: FiltrosPanel): boolean {
   return !!(f.estado || f.tipo || f.agente !== null || f.buscar.trim() || f.ubicacionAConfirmar);
+}
+
+// Lo que no es "fecha" ni "prioridad" (ausente o inventado) es el orden predeterminado: por N°.
+function ordenDe(valor: string | null): OrdenPanel {
+  return valor === 'fecha' || valor === 'prioridad' ? valor : 'numero';
 }

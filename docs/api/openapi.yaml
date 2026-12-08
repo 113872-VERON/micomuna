@@ -964,7 +964,7 @@ paths:
       - Panel de reclamos
       summary: Reclamos de la comuna, con filtros
       description: "Personal administrativo y administrador de la comuna. Solo reclamos\
-        \ de la comuna del token. Por defecto del más nuevo al más viejo; con orden=prioridad,\
+        \ de la comuna del token. Por defecto por número, del más alto al más bajo; con orden=fecha, por fecha de creación (el más nuevo primero); con orden=prioridad,\
         \ por prioridad efectiva (ALTA, MEDIA, BAJA y al final sin prioridad) y a igual\
         \ prioridad el más viejo primero (MC-27). Los filtros se combinan entre sí. Paginado."
       operationId: listarReclamosDelPanel
@@ -972,15 +972,16 @@ paths:
       - name: orden
         in: query
         required: false
-        description: "fecha: del más nuevo al más viejo. prioridad: la prioridad efectiva\
+        description: "numero (predeterminado): el N° más alto primero. fecha: por fecha de creación, del más nuevo al más viejo. prioridad: la prioridad efectiva\
           \ (la que fijó el personal o, si no, la sugerida por la IA), de ALTA a BAJA, sin\
           \ prioridad al final; a igual prioridad, el más viejo primero"
         schema:
           type: string
           enum:
+          - numero
           - fecha
           - prioridad
-          default: fecha
+          default: numero
       - $ref: "#/components/parameters/FiltroEstado"
       - $ref: "#/components/parameters/FiltroTipo"
       - $ref: "#/components/parameters/FiltroAgente"
