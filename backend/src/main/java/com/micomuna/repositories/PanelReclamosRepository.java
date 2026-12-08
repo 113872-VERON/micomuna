@@ -60,6 +60,10 @@ public class PanelReclamosRepository {
 			jpql.append(" and r.agente.id = :agente");
 			parametros.put("agente", f.agente());
 		}
+		if (f.sinPunto()) {
+			// MC-101: ubicación a confirmar = sin punto (fragmento fijo, sin valores del usuario).
+			jpql.append(" and r.latitud is null");
+		}
 		if (f.numeroImposible()) {
 			// Un número que no entra en un entero: no puede existir.
 			jpql.append(" and 1 = 0");
@@ -151,6 +155,19 @@ public class PanelReclamosRepository {
 					((BigDecimal) c[3]).doubleValue(), ((BigDecimal) c[4]).doubleValue()));
 		}
 		return puntos;
+	}
+
+	// Cuántos reclamos ABIERTOS (recibido, asignado o en reparación) cumplen los filtros pero no tienen punto (no aparecen
+	// en el mapa). Los cerrados no cuentan: ya no hay nada que ubicar. Si el filtro de estado pide uno cerrado, da 0.
+	// Siempre de la comuna del token.
+	public long contarSinPunto(Long comunaId, FiltrosDelPanel filtros) {
+		Donde donde = donde(comunaId, filtros, true);
+		Query consulta = em.createQuery(
+				"select count(r) from Reclamo r" + donde.jpql() + " and r.latitud is null and r.estado in :abiertos");
+		enlazar(consulta, donde);
+		consulta.setParameter("abiertos",
+				List.of(EstadoReclamo.RECIBIDO, EstadoReclamo.ASIGNADO, EstadoReclamo.EN_REPARACION));
+		return ((Number) consulta.getSingleResult()).longValue();
 	}
 
 	// ---- Resumen

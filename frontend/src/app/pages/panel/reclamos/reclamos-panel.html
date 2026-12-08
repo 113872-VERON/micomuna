@@ -60,6 +60,12 @@
       }
     </select>
   </div>
+  <div class="f-ubicacion">
+    <label class="casilla-filtro" for="filtro-ubicacion">
+      <input id="filtro-ubicacion" type="checkbox" [checked]="filtros().ubicacionAConfirmar" (change)="cambiarUbicacion($event)" />
+      Ubicación a confirmar
+    </label>
+  </div>
 </div>
 
 @if (vista() === 'lista') {
@@ -89,7 +95,10 @@
       <p class="estado-vacio" role="status">Cargando los reclamos…</p>
     } @else if (reclamos().length === 0) {
       <div class="estado-vacio">
-        @if (conFiltros()) {
+        @if (filtros().ubicacionAConfirmar) {
+          <p><b>No hay reclamos con la ubicación a confirmar con estos filtros.</b></p>
+          <button type="button" class="btn sec chico" (click)="limpiarFiltros()">Quitar los filtros</button>
+        } @else if (conFiltros()) {
           <p><b>No hay reclamos con esos filtros</b></p>
           <p>Probá con otra búsqueda o sacá los filtros.</p>
           <button type="button" class="btn sec chico" (click)="limpiarFiltros()">Quitar los filtros</button>
@@ -200,18 +209,28 @@
 
   @if (mostrarMapa()) {
     <section class="mapa" aria-label="Mapa de reclamos" [style.--alto-mapa]="altoMapa()">
-      @if (recortado()) {
-        <div class="aviso alerta" role="status">Hay más de 1000 reclamos con estos filtros: el mapa muestra los 1000 más nuevos. Usá los filtros para ver el resto.</div>
-      }
-      @if (errorMapa()) {
-        <div class="caja-error" role="alert">
-          <p>No pudimos cargar los puntos del mapa.</p>
-          <button type="button" class="btn sec chico" (click)="reintentar()">Reintentar</button>
-        </div>
-      }
-      <app-mapa-reclamos [puntos]="puntos()" [limite]="limite()" [resaltado]="filaActiva()" altura="var(--alto-mapa)" (elegido)="alElegirPin($event)" (falla)="sinMapa.set(true)" />
-      @if (puntos().length === 0 && !errorMapa()) {
-        <p class="ayuda-c">No hay reclamos con ubicación para mostrar con estos filtros.</p>
+      @if (mapaSinUbicacion()) {
+        <p class="ayuda-c aviso-sin-ubicacion" role="status">{{ textoMapaSinUbicacion }}</p>
+      } @else {
+        @if (recortado()) {
+          <div class="aviso alerta" role="status">Hay más de 1000 reclamos con estos filtros: el mapa muestra los 1000 más nuevos. Usá los filtros para ver el resto.</div>
+        }
+        @if (errorMapa()) {
+          <div class="caja-error" role="alert">
+            <p>No pudimos cargar los puntos del mapa.</p>
+            <button type="button" class="btn sec chico" (click)="reintentar()">Reintentar</button>
+          </div>
+        }
+        @if (sinUbicar() > 0) {
+          <div class="aviso alerta" role="status">
+            <span class="texto-aviso">{{ textoSinUbicar() }}</span>
+            <a class="enlace-lista" [routerLink]="[]" [queryParams]="paramsListaSinUbicar()">Ver en la lista</a>
+          </div>
+        }
+        <app-mapa-reclamos [puntos]="puntos()" [limite]="limite()" [resaltado]="filaActiva()" altura="var(--alto-mapa)" (elegido)="alElegirPin($event)" (falla)="sinMapa.set(true)" />
+        @if (puntos().length === 0 && !errorMapa()) {
+          <p class="ayuda-c">No hay reclamos con ubicación para mostrar con estos filtros.</p>
+        }
       }
     </section>
   } @else if (vista() === 'mapa' && sinMapa()) {

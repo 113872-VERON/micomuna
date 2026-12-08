@@ -4832,6 +4832,44 @@
           ]
         },
         {
+          "name": "Lista de reclamos (ubicación a confirmar)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/panel/reclamos?ubicacionAConfirmar=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "panel",
+                "reclamos"
+              ],
+              "query": [
+                {
+                  "key": "ubicacionAConfirmar",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "Solo los reclamos que llegaron sin punto en el mapa (MC-101). Se combina con los otros filtros y la paginación; con false o sin el parámetro no filtra. También se acepta en el resumen. El mapa avisa cuántos hay con sinUbicar."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Todos con la ubicación a confirmar', () => pm.response.json().reclamos.forEach(r => pm.expect(r.ubicacionAConfirmar).to.eql(true)));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Resumen por estado",
           "request": {
             "method": "GET",

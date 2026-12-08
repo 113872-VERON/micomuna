@@ -94,9 +94,10 @@ public class PanelReclamosController {
 			@RequestParam(required = false) String tipo,
 			@RequestParam(required = false) Long agente,
 			@RequestParam(required = false) String buscar,
+			@Parameter(description = "true: solo los reclamos sin punto en el mapa. false o ausente: no filtra") @RequestParam(defaultValue = "false") boolean ubicacionAConfirmar,
 			@RequestParam(defaultValue = "0") @Min(0) @Max(1000) int pagina,
 			@RequestParam(defaultValue = "25") @Min(1) @Max(100) int tamanio) {
-		return panel.listar(panel.filtros(estado, tipo, agente, buscar), orden, pagina, tamanio);
+		return panel.listar(panel.filtros(estado, tipo, agente, buscar, ubicacionAConfirmar), orden, pagina, tamanio);
 	}
 
 	@Operation(operationId = "mapaDeReclamosDelPanel", summary = "Puntos del mapa")
@@ -106,7 +107,8 @@ public class PanelReclamosController {
 			@RequestParam(required = false) String tipo,
 			@RequestParam(required = false) Long agente,
 			@RequestParam(required = false) String buscar) {
-		return panel.mapa(panel.filtros(estado, tipo, agente, buscar));
+		// El mapa no se filtra por ubicación: sus puntos son los que tienen punto y sinUbicar cuenta los que no.
+		return panel.mapa(panel.filtros(estado, tipo, agente, buscar, false));
 	}
 
 	@Operation(operationId = "resumenDelPanel", summary = "Cantidades por estado y reclamos sin asignar")
@@ -114,8 +116,9 @@ public class PanelReclamosController {
 	public ResumenPanelDto resumen(
 			@RequestParam(required = false) String tipo,
 			@RequestParam(required = false) Long agente,
-			@RequestParam(required = false) String buscar) {
-		return panel.resumen(panel.filtros(null, tipo, agente, buscar));
+			@RequestParam(required = false) String buscar,
+			@Parameter(description = "true: solo los reclamos sin punto en el mapa. false o ausente: no filtra") @RequestParam(defaultValue = "false") boolean ubicacionAConfirmar) {
+		return panel.resumen(panel.filtros(null, tipo, agente, buscar, ubicacionAConfirmar));
 	}
 
 	@Operation(operationId = "detalleDeReclamoDelPanel", summary = "Detalle de un reclamo para el personal")

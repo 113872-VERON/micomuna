@@ -542,6 +542,155 @@ class PanelReclamosTests {
 		get(RUTA + "/mapa?agente=" + agenteA.getId()).andExpect(jsonPath("$.puntos[*].numero", contains(1)));
 	}
 
+	// ---- MC-101: ubicación a confirmar
+
+	// Un reclamo que llegó sin punto (MC-75): sin latitud ni longitud y con referencia escrita.
+	// Un reclamo con punto no se vuelve sin punto por la API: se le quita el punto directo, después de asignarlo si hace falta
+	// (asignar un reclamo sin punto está prohibido).
+	private Reclamo sinPuntoAsignado(int numero, String tipo, Usuario agente) {
+		Reclamo r = reclamo(comunaA, vecinoA, numero, tipo, null, "Frente a la escuela",
+				Instant.now().minus(30, ChronoUnit.DAYS).plus(numero, ChronoUnit.HOURS));
+		cambiar(r, CambioDeEstado.asignar(agente.getId()));
+		em.flush();
+		em.clear();
+		Reclamo actual = reclamos.findById(r.getId()).orElseThrow();
+		actual.setLatitud(null);
+		actual.setLongitud(null);
+		return reclamos.saveAndFlush(actual);
+	}
+
+	private Reclamo sinPunto(Comuna comuna, int numero, String tipo) {
+		Reclamo r = reclamo(comuna, comuna == comunaA ? vecinoA : vecinoB, numero, tipo, null, "Frente a la escuela",
+				Instant.now().minus(30, ChronoUnit.DAYS).plus(numero, ChronoUnit.HOURS));
+		r.setLatitud(null);
+		r.setLongitud(null);
+		reclamos.saveAndFlush(r);
+		return r;
+	}
+
+	@Test
+	void elFiltroDeUbicacionAConfirmarSoloDevuelveLosSinPunto() throws Exception {
+		reclamo(1);
+		sinPunto(comunaA, 2, "BACHE");
+		reclamo(3);
+		sinPunto(comunaA, 4, "BACHE");
+
+		get(RUTA + "?ubicacionAConfirmar=true").andExpect(jsonPath("$.reclamos[*].numero", contains(4, 2)))
+				.andExpect(jsonPath("$.total").value(2))
+				.andExpect(jsonPath("$.reclamos[*].ubicacionAConfirmar", contains(true, true)));
+	}
+
+	@Test
+	void ausenteOFalseNoFiltra() throws Exception {
+		reclamo(1);
+		sinPunto(comunaA, 2, "BACHE");
+
+		get(RUTA).andExpect(jsonPath("$.total").value(2));
+		get(RUTA + "?ubicacionAConfirmar=false").andExpect(jsonPath("$.reclamos[*].numero", contains(2, 1)))
+				.andExpect(jsonPath("$.total").value(2));
+	}
+
+	@Test
+	void elFiltroDeUbicacionSeCombinaConEstadoTipoAgenteBusquedaYPaginacion() throws Exception {
+		sinPuntoAsignado(1, "BACHE", agenteA);
+		sinPunto(comunaA, 2, "LUZ");
+		sinPuntoAsignado(3, "BACHE", otroAgenteA);
+		reclamo(4);
+
+		get(RUTA + "?ubicacionAConfirmar=true&estado=ASIGNADO").andExpect(jsonPath("$.reclamos[*].numero", contains(3, 1)));
+		get(RUTA + "?ubicacionAConfirmar=true&estado=RECIBIDO").andExpect(jsonPath("$.reclamos[*].numero", contains(2)));
+		get(RUTA + "?ubicacionAConfirmar=true&tipo=LUZ").andExpect(jsonPath("$.reclamos[*].numero", contains(2)));
+		get(RUTA + "?ubicacionAConfirmar=true&agente=" + agenteA.getId())
+				.andExpect(jsonPath("$.reclamos[*].numero", contains(1)));
+		get(RUTA + "?ubicacionAConfirmar=true&buscar=escuela").andExpect(jsonPath("$.total").value(3));
+		get(RUTA + "?ubicacionAConfirmar=true&buscar=3").andExpect(jsonPath("$.reclamos[*].numero", contains(3)));
+		// El 4 tiene punto: con ese número y el filtro no hay nada.
+		get(RUTA + "?ubicacionAConfirmar=true&buscar=4").andExpect(jsonPath("$.total").value(0));
+		// Paginación: el total es el de los filtrados, no el de la comuna.
+		get(RUTA + "?ubicacionAConfirmar=true&tamanio=2&pagina=0").andExpect(jsonPath("$.reclamos[*].numero", contains(3, 2)))
+				.andExpect(jsonPath("$.total").value(3));
+		get(RUTA + "?ubicacionAConfirmar=true&tamanio=2&pagina=1").andExpect(jsonPath("$.reclamos[*].numero", contains(1)))
+				.andExpect(jsonPath("$.total").value(3));
+	}
+
+	@Test
+	void unValorQueNoEsBooleanoDa400() throws Exception {
+		for (String ruta : List.of(RUTA, RUTA + "/resumen")) {
+			get(ruta + "?ubicacionAConfirmar=quizas").andExpect(status().isBadRequest());
+		}
+	}
+
+	@Test
+	void elFiltroDeUbicacionNoMuestraLosSinPuntoDeOtraComuna() throws Exception {
+		sinPunto(comunaA, 1, "BACHE");
+		sinPunto(comunaB, 1, "BACHE");
+		sinPunto(comunaB, 2, "BACHE");
+
+		get(RUTA + "?ubicacionAConfirmar=true").andExpect(jsonPath("$.total").value(1));
+		get(RUTA + "/mapa").andExpect(jsonPath("$.sinUbicar").value(1));
+	}
+
+	@Test
+	void elResumenAplicaElFiltroDeUbicacionYElSinAsignarSigueSinFiltros() throws Exception {
+		reclamo(1);
+		sinPuntoAsignado(2, "BACHE", agenteA);
+		sinPunto(comunaA, 3, "BACHE");
+
+		get(RUTA + "/resumen").andExpect(jsonPath("$.total").value(3));
+		get(RUTA + "/resumen?ubicacionAConfirmar=true").andExpect(jsonPath("$.total").value(2))
+				.andExpect(jsonPath("$.porEstado.RECIBIDO").value(1)).andExpect(jsonPath("$.porEstado.ASIGNADO").value(1))
+				.andExpect(jsonPath("$.sinAsignar").value(2));
+	}
+
+	@Test
+	void elMapaCuentaLosSinUbicarConLosMismosFiltrosYNoCambiaSusPuntos() throws Exception {
+		reclamo(1);
+		sinPunto(comunaA, 2, "BACHE");
+		sinPuntoAsignado(3, "LUZ", agenteA);
+
+		get(RUTA + "/mapa").andExpect(jsonPath("$.puntos[*].numero", contains(1))).andExpect(jsonPath("$.sinUbicar").value(2));
+		get(RUTA + "/mapa?estado=ASIGNADO").andExpect(jsonPath("$.puntos", hasSize(0))).andExpect(jsonPath("$.sinUbicar").value(1));
+		get(RUTA + "/mapa?tipo=BACHE").andExpect(jsonPath("$.puntos[*].numero", contains(1)))
+				.andExpect(jsonPath("$.sinUbicar").value(1));
+		get(RUTA + "/mapa?agente=" + agenteA.getId()).andExpect(jsonPath("$.sinUbicar").value(1));
+		get(RUTA + "/mapa?buscar=escuela").andExpect(jsonPath("$.sinUbicar").value(2));
+		get(RUTA + "/mapa?buscar=2").andExpect(jsonPath("$.sinUbicar").value(1));
+		// Sin reclamos sin punto: cero (el campo siempre viaja).
+		get(RUTA + "/mapa?buscar=1").andExpect(jsonPath("$.sinUbicar").value(0));
+	}
+
+	@Test
+	void elMapaNoCuentaComoSinUbicarLosResueltosNiLosDescartados() throws Exception {
+		sinPunto(comunaA, 1, "BACHE");
+		sinPuntoCerrado(2, CambioDeEstado.descartar(MotivoDescarte.OTRO, "No corresponde", null), false);
+		sinPuntoCerrado(3, CambioDeEstado.resolver("Listo"), true);
+
+		get(RUTA + "/mapa").andExpect(jsonPath("$.sinUbicar").value(1));
+		get(RUTA + "/mapa?estado=RECIBIDO").andExpect(jsonPath("$.sinUbicar").value(1));
+		get(RUTA + "/mapa?estado=DESCARTADO").andExpect(jsonPath("$.sinUbicar").value(0));
+		get(RUTA + "/mapa?estado=RESUELTO").andExpect(jsonPath("$.sinUbicar").value(0));
+		// La lista y el resumen siguen mostrando todos los sin punto.
+		get(RUTA + "?ubicacionAConfirmar=true").andExpect(jsonPath("$.total").value(3));
+	}
+
+	// Un reclamo cerrado (descartado o resuelto) que no tiene punto: se cierra y después se le quita la ubicación.
+	private void sinPuntoCerrado(int numero, CambioDeEstado cierre, boolean pasarPorAsignado) {
+		// Sin punto la base exige una referencia escrita (CK_RECLAMO_UBICACION).
+		Reclamo r = reclamo(comunaA, vecinoA, numero, "BACHE", null, "Frente a la escuela",
+				Instant.now().minus(30, ChronoUnit.DAYS).plus(numero, ChronoUnit.HOURS));
+		if (pasarPorAsignado) {
+			asignar(r);
+			cambiar(r, CambioDeEstado.a(EstadoReclamo.EN_REPARACION));
+		}
+		cambiar(r, cierre);
+		em.flush();
+		em.clear();
+		Reclamo actual = reclamos.findById(r.getId()).orElseThrow();
+		actual.setLatitud(null);
+		actual.setLongitud(null);
+		reclamos.saveAndFlush(actual);
+	}
+
 	// Inserta reclamos directo por SQL (con 6 decimales de ubicación) para no crear mil entidades.
 	private void insertarMuchos(int cantidad, Instant base) {
 		em.flush();

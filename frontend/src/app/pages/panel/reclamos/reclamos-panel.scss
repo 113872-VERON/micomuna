@@ -21,6 +21,10 @@
 .filtros { display: grid; grid-template-columns: minmax(170px, 1fr) minmax(220px, 2.4fr) minmax(170px, 1fr) minmax(170px, 1fr) minmax(190px, 1fr); gap: 12px; align-items: start; }
 .filtros > div { min-width: 0; }
 .f-buscar input { height: 56px; font-size: 19px; }
+.f-ubicacion { grid-column: 1 / -1; }
+.casilla-filtro { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: 17px; font-weight: 600; cursor: pointer; }
+.casilla-filtro input { width: 24px; height: 24px; flex: none; accent-color: var(--p); }
+.enlace-lista { flex: none; font-weight: 700; color: var(--p); text-decoration: underline; padding: 8px 4px; }
 .ayuda-c { margin-top: 6px; font-size: 15px; color: var(--sub); }
 @media (max-width: 900px) { .filtros { grid-template-columns: 1fr 1fr; } .f-buscar { grid-column: 1 / -1; order: -1; } }
 @media (max-width: 520px) { .filtros { grid-template-columns: 1fr; } }

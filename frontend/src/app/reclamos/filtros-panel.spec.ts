@@ -11,7 +11,7 @@ describe('filtros del panel en la URL', () => {
 
   it('leeTodosLosFiltrosDeLaUrl', () => {
     const e = leer({ estado: 'ASIGNADO', tipo: 'BACHE', agente: '7', buscar: 'San Martín', vista: 'lista', pagina: '3' });
-    expect(e.filtros).toEqual({ estado: 'ASIGNADO', tipo: 'BACHE', agente: 7, buscar: 'San Martín' });
+    expect(e.filtros).toEqual({ estado: 'ASIGNADO', tipo: 'BACHE', agente: 7, buscar: 'San Martín', ubicacionAConfirmar: false });
     expect(e.vista).toBe('lista');
     // En la URL la página va desde 1; adentro, desde 0.
     expect(e.pagina).toBe(2);
@@ -29,18 +29,18 @@ describe('filtros del panel en la URL', () => {
   });
 
   it('losParametrosDeLaUrlSoloLlevanLoQueSeUsa', () => {
-    const q = aQueryParams({ filtros: { estado: 'RECIBIDO', tipo: null, agente: 5, buscar: '  luz  ' }, vista: 'lista', orden: 'prioridad', pagina: 1 });
-    expect(q).toEqual({ estado: 'RECIBIDO', tipo: null, agente: 5, buscar: 'luz', vista: 'lista', orden: 'prioridad', pagina: 2 });
+    const q = aQueryParams({ filtros: { estado: 'RECIBIDO', tipo: null, agente: 5, buscar: '  luz  ', ubicacionAConfirmar: true }, vista: 'lista', orden: 'prioridad', pagina: 1 });
+    expect(q).toEqual({ estado: 'RECIBIDO', tipo: null, agente: 5, buscar: 'luz', ubicacionAConfirmar: 'true', vista: 'lista', orden: 'prioridad', pagina: 2 });
     const limpio = aQueryParams({ filtros: SIN_FILTROS, vista: 'mapa', orden: 'fecha', pagina: 0 });
     expect(Object.values(limpio).every((v) => v === null)).toBe(true);
   });
 
   it('aLaApiSoloViajaLoQueElServidorAcepta', () => {
-    expect(aParamsDeApi({ estado: 'ASIGNADO', tipo: 'LUZ', agente: 3, buscar: ' 42 ' })).toEqual({ estado: 'ASIGNADO', tipo: 'LUZ', agente: 3, buscar: '42' });
+    expect(aParamsDeApi({ estado: 'ASIGNADO', tipo: 'LUZ', agente: 3, buscar: ' 42 ', ubicacionAConfirmar: false })).toEqual({ estado: 'ASIGNADO', tipo: 'LUZ', agente: 3, buscar: '42' });
     // El resumen no lleva el estado.
-    expect(aParamsDeApi({ estado: 'ASIGNADO', tipo: null, agente: null, buscar: '' }, false)).toEqual({});
+    expect(aParamsDeApi({ estado: 'ASIGNADO', tipo: null, agente: null, buscar: '', ubicacionAConfirmar: false }, false)).toEqual({});
     // Una sola letra no es una búsqueda válida: no se manda.
-    expect(aParamsDeApi({ estado: null, tipo: null, agente: null, buscar: 'a' })).toEqual({});
+    expect(aParamsDeApi({ estado: null, tipo: null, agente: null, buscar: 'a', ubicacionAConfirmar: false })).toEqual({});
   });
 
   it('buscarValidoAceptaNumerosYTextosDeDosACienCaracteres', () => {
@@ -55,6 +55,7 @@ describe('filtros del panel en la URL', () => {
     expect(hayFiltros(SIN_FILTROS)).toBe(false);
     expect(hayFiltros({ ...SIN_FILTROS, agente: 0 })).toBe(true);
     expect(hayFiltros({ ...SIN_FILTROS, buscar: ' x ' })).toBe(true);
+    expect(hayFiltros({ ...SIN_FILTROS, ubicacionAConfirmar: true })).toBe(true);
   });
 });
 
@@ -83,5 +84,20 @@ describe('orden de la lista del panel en la URL (MC-27)', () => {
   it('enLaUrlSoloVaPrioridad', () => {
     expect(aQueryParams({ filtros: SIN_FILTROS, vista: 'mapa', orden: 'prioridad', pagina: 0 })['orden']).toBe('prioridad');
     expect(aQueryParams({ filtros: SIN_FILTROS, vista: 'mapa', orden: 'fecha', pagina: 0 })['orden']).toBeNull();
+  });
+});
+
+describe('ubicacionAConfirmar (MC-101)', () => {
+  it('seLeeDeLaUrlSoloConTrue', () => {
+    expect(leerEstado(convertToParamMap({ ubicacionAConfirmar: 'true' })).filtros.ubicacionAConfirmar).toBe(true);
+    expect(leerEstado(convertToParamMap({ ubicacionAConfirmar: 'si' })).filtros.ubicacionAConfirmar).toBe(false);
+    expect(leerEstado(convertToParamMap({})).filtros.ubicacionAConfirmar).toBe(false);
+  });
+
+  it('viajaALaApiSoloActivoYElMapaPuedeOmitirlo', () => {
+    const f = { ...SIN_FILTROS, ubicacionAConfirmar: true };
+    expect(aParamsDeApi(f)).toEqual({ ubicacionAConfirmar: 'true' });
+    expect(aParamsDeApi(f, true, false)).toEqual({});
+    expect(aParamsDeApi(SIN_FILTROS)).toEqual({});
   });
 });
