@@ -34,6 +34,16 @@ describe('aFormData', () => {
   });
 });
 
+describe('aFormData sin punto (MC-75)', () => {
+  it('mandaLaReferenciaSinLatitudNiLongitud', () => {
+    const datos = aFormData({ tipo: 'BACHE', descripcion: 'Un pozo', referencia: '  Frente a la plaza  ', ubicacion: null, fotos: [] });
+
+    expect(datos.get('referencia')).toBe('Frente a la plaza');
+    expect(datos.has('latitud')).toBe(false);
+    expect(datos.has('longitud')).toBe(false);
+  });
+});
+
 describe('aFormData con dirección', () => {
   const base = { tipo: 'LUZ', descripcion: 'Farol', referencia: '', ubicacion: { latitud: -31.1, longitud: -64.3 }, fotos: [] } as const;
 

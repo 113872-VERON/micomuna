@@ -58,6 +58,7 @@ td small { display: block; color: var(--sub); font-size: 15px; margin-top: 2px; 
 .c-num { white-space: nowrap; }
 .c-tipo { min-width: 150px; }
 .c-dir { min-width: 160px; overflow-wrap: anywhere; }
+.c-dir app-etiqueta-ubicacion { display: flex; margin-top: 4px; }
 .c-agente { min-width: 120px; overflow-wrap: anywhere; }
 .c-fecha { white-space: nowrap; }
 .tipo { display: inline-flex; align-items: center; gap: 8px; overflow-wrap: anywhere; app-icono-tipo { flex: none; color: var(--p); } }

@@ -47,6 +47,9 @@
       }
       @if (b.ubicacion()) {
         <span class="extra">{{ b.origenUbicacion() === 'gps' ? 'Con tu ubicación del teléfono' : 'Marcado en el mapa' }}</span>
+      } @else {
+        <app-etiqueta-ubicacion data-ubicacion-a-confirmar />
+        <span class="extra">La comuna la va a ubicar en el mapa a partir de lo que escribiste.</span>
       }
       @if (vistaMapa(); as vista) {
         <div class="mini">

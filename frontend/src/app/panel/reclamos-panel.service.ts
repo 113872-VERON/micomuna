@@ -59,6 +59,11 @@ export class ReclamosPanelService {
     return this.http.put<ReclamoPanelDetalleDto>(`${BASE}/reclamos/${numero}/agente`, { idAgente });
   }
 
+  // Ubica en el mapa un reclamo que llegó sin punto (MC-75). Responde 204: después se vuelve a pedir el detalle.
+  ubicar(numero: number, punto: { latitud: number; longitud: number }): Observable<void> {
+    return this.http.put<void>(`${BASE}/reclamos/${numero}/ubicacion`, { latitud: punto.latitud, longitud: punto.longitud });
+  }
+
   // Decide el tipo del reclamo (acepta o corrige la sugerencia de la IA): devuelve el detalle actualizado.
   cambiarTipo(numero: number, tipo: string): Observable<ReclamoPanelDetalleDto> {
     return this.http.put<ReclamoPanelDetalleDto>(`${BASE}/reclamos/${numero}/tipo`, { tipo });

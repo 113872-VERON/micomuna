@@ -7,6 +7,7 @@ import { ChipEstado } from '../../../compartido/estado-reclamo/chip-estado';
 import { EstadoReclamoVista } from '../../../compartido/estado-reclamo/estado-reclamo';
 import { FotoReclamo } from '../../../compartido/foto-reclamo/foto-reclamo';
 import { IconoTipo } from '../../../compartido/icono-tipo/icono-tipo';
+import { EtiquetaUbicacion } from '../../../compartido/ubicacion-a-confirmar/etiqueta-ubicacion';
 import { MapaUbicacion, VistaMapa } from '../../../mapas/mapa-ubicacion/mapa-ubicacion';
 import { MiReclamoDetalleDto } from '../../../reclamos/modelos';
 import { soloDigitos } from '../../../reclamos/contacto';
@@ -24,7 +25,7 @@ interface LineaDeHistorial {
 // estado, el motivo del descarte o lo que se hizo. Un reclamo ajeno o inexistente da el mismo 404.
 @Component({
   selector: 'app-detalle-reclamo',
-  imports: [DatePipe, RouterLink, ChipEstado, EstadoReclamoVista, FotoReclamo, IconoTipo, MapaUbicacion],
+  imports: [DatePipe, RouterLink, ChipEstado, EstadoReclamoVista, FotoReclamo, IconoTipo, MapaUbicacion, EtiquetaUbicacion],
   providers: [FotosDeReclamos],
   templateUrl: './detalle-reclamo.html',
   styleUrl: './detalle-reclamo.scss',
@@ -52,7 +53,12 @@ export class DetalleReclamo {
   });
   protected readonly vistaMapa = computed<VistaMapa | null>(() => {
     const r = this.reclamo();
-    return r && !this.sinMapa() ? { centro: { latitud: r.latitud, longitud: r.longitud }, zoom: 16 } : null;
+    return r && r.latitud !== null && r.longitud !== null && !this.sinMapa() ? { centro: { latitud: r.latitud, longitud: r.longitud }, zoom: 16 } : null;
+  });
+  // MC-75: el reclamo llegó sin punto y la comuna todavía no lo ubicó en el mapa.
+  protected readonly aConfirmar = computed(() => {
+    const r = this.reclamo();
+    return !!r && (r.latitud === null || r.longitud === null);
   });
   protected readonly historial = computed<LineaDeHistorial[]>(() => {
     const cambios = this.reclamo()?.historial ?? [];

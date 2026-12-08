@@ -7,6 +7,7 @@ import { provideRouter } from '@angular/router';
 import { AuthService } from '../../../auth/auth.service';
 import { ComunaDto } from '../../../auth/modelos';
 import { MapaUbicacion, VistaMapa } from '../../../mapas/mapa-ubicacion/mapa-ubicacion';
+import { Coordenadas } from '../../../reclamos/modelos';
 import { ReclamoPanelDetalleDto } from '../../../reclamos/modelos-panel';
 import { DetallePanel } from './detalle-panel';
 
@@ -19,6 +20,11 @@ class MapaFalso {
   readonly altura = input('300px');
   readonly etiqueta = input('Mapa');
   readonly falla = output<void>();
+  // Lo que el mapa "ve" en el centro (lo usa «Guardar ubicación»).
+  centro: Coordenadas | null = { latitud: -31.121, longitud: -64.301 };
+  centroActual() {
+    return this.centro;
+  }
 }
 
 const COMUNA: ComunaDto = { nombre: 'Salsipuedes', provincia: 'Córdoba', departamento: 'Colón', slug: 'salsipuedes-cordoba', tieneLogo: false, color: 'OCRE' };
@@ -73,6 +79,20 @@ describe('DetallePanel', () => {
   afterEach(() => http.verify());
 
   // Al abrir pide los agentes (para la ventana de cambiar estado) y el reclamo.
+  // Un reclamo sin punto pide el límite de la comuna para abrir el mapa donde corresponde.
+  let limiteComuna: object | null = null;
+  const URL_LIMITE = '/api/mi-comuna/limite';
+  function responderLimite(f: ComponentFixture<unknown>) {
+    for (const pedido of http.match(URL_LIMITE)) {
+      if (limiteComuna === null) {
+        pedido.flush(null, { status: 204, statusText: 'No Content' });
+      } else {
+        pedido.flush(limiteComuna);
+      }
+    }
+    f.detectChanges();
+  }
+
   function crear(numero = '42', datos: ReclamoPanelDetalleDto | 'no-existe' | 'falla' = reclamo(), agentes: unknown[] | 'falla' = AGENTES): ComponentFixture<DetallePanel> {
     const f = TestBed.createComponent(DetallePanel);
     f.componentRef.setInput('slug', 'salsipuedes-cordoba');
@@ -96,6 +116,7 @@ describe('DetallePanel', () => {
       }
     }
     f.detectChanges();
+    responderLimite(f);
     return f;
   }
   const el = (f: ComponentFixture<unknown>) => f.nativeElement as HTMLElement;
@@ -208,7 +229,8 @@ describe('DetallePanel', () => {
   it('sinCoordenadasNoHayMapaPeroSigueLaDireccion', () => {
     const f = crear('42', reclamo({ latitud: null, longitud: null }));
 
-    expect(f.debugElement.query(By.directive(MapaFalso))).toBeNull();
+    // No hay mapa de solo lectura: lo único que hay es el mapa para ubicarlo.
+    expect(f.debugElement.queryAll(By.directive(MapaFalso)).every((m) => m.componentInstance.interactivo())).toBe(true);
     expect(texto(f)).toContain('San Martín 450');
   });
 
@@ -946,6 +968,206 @@ describe('DetallePanel', () => {
       const fila = Array.from(seccion(f, 'Historial')?.querySelectorAll('li') ?? [])[1];
       expect(fila.textContent?.replace(/\s+/g, ' ').trim()).toBe('Cambio de prioridad 26/11/2026 10:30 Lo cambió Marta Gil Cambió la prioridad de Media a Alta');
       expect(fila.querySelector('app-chip-estado')).toBeNull();
+    });
+  });
+
+  describe('ubicación a confirmar (MC-75)', () => {
+    it('laUbicacionEnElMapaSeMuestraComoEventoPropioEnElHistorial', () => {
+      const f = crear('42', reclamo({
+        historial: [
+          { estadoAnterior: null, estado: 'RECIBIDO', fecha: '2026-11-03T09:12:00', usuarioNombre: 'Ana López', observacion: null },
+          { estadoAnterior: 'RECIBIDO', estado: 'RECIBIDO', fecha: '2026-12-06T03:40:00', usuarioNombre: 'Julián Ortega', observacion: 'Ubicó el reclamo en el mapa', agente: null, agenteAnterior: null },
+        ],
+      }));
+
+      const fila = Array.from(seccion(f, 'Historial')?.querySelectorAll('li') ?? [])[1];
+      expect(fila.textContent?.replace(/\s+/g, ' ').trim()).toBe('Ubicación en el mapa 6/12/2026 3:40 Lo ubicó Julián Ortega Ubicó el reclamo en el mapa');
+    });
+
+    const SIN_PUNTO = (extra: Partial<ReclamoPanelDetalleDto> = {}) =>
+      reclamo({ latitud: null, longitud: null, ubicacionAConfirmar: true, estado: 'RECIBIDO', agente: null, referencia: 'Frente a la plaza, al lado de la panadería', direccion: null, historial: [], ...extra });
+    const URL_UBICAR = '/api/panel/reclamos/42/ubicacion';
+    const mapas = (f: ComponentFixture<unknown>) => f.debugElement.queryAll(By.directive(MapaFalso)).map((d) => d.componentInstance as MapaFalso);
+    const guardar = (f: ComponentFixture<unknown>) => el(f).querySelector('button[aria-describedby="ayuda-ubicar"]') as HTMLButtonElement;
+    const alertas = (f: ComponentFixture<unknown>) => Array.from(el(f).querySelectorAll('[role="alert"]')).map((a) => a.textContent?.replace(/\s+/g, ' ').trim());
+
+    it('muestraLaEtiquetaYLaTarjetaConLaReferenciaDelVecino', () => {
+      const f = crear('42', SIN_PUNTO());
+
+      expect(el(f).querySelector('header app-etiqueta-ubicacion')?.textContent).toContain('Ubicación a confirmar');
+      const tarjeta = seccion(f, 'Ubicación a confirmar')!;
+      expect(tarjeta.textContent).toContain('Frente a la plaza, al lado de la panadería');
+      expect(mapas(f).length).toBe(1);
+      expect(mapas(f)[0].interactivo()).toBe(true);
+      expect(mapas(f)[0].etiqueta()).toContain('Mapa para ubicar el reclamo');
+    });
+
+    it('conPuntoNoHayEtiquetaNiTarjeta', () => {
+      const f = crear('42', reclamo({ ubicacionAConfirmar: false }));
+
+      expect(el(f).querySelector('app-etiqueta-ubicacion')).toBeNull();
+      expect(seccion(f, 'Ubicación a confirmar')).toBeUndefined();
+      expect(texto(f)).not.toContain('Ubicá el reclamo en el mapa');
+    });
+
+    it('sinReferenciaDiceQueElVecinoNoEscribioNada', () => {
+      const f = crear('42', SIN_PUNTO({ referencia: null }));
+
+      expect(seccion(f, 'Ubicación a confirmar')!.textContent).toContain('No escribió una referencia.');
+    });
+
+    it('elMapaAbreEnElCentroDelLimiteDeLaComuna', () => {
+      limiteComuna = { type: 'Polygon', coordinates: [[[-64.31, -31.13], [-64.29, -31.13], [-64.29, -31.11], [-64.31, -31.11], [-64.31, -31.13]]] };
+      const f = crear('42', SIN_PUNTO());
+
+      const mapa = mapas(f)[0];
+      expect(mapa.vista().zoom).toBe(14);
+      expect(mapa.vista().centro.latitud).toBeCloseTo(-31.12, 2);
+      expect(mapa.limite()).toEqual(limiteComuna);
+      limiteComuna = null;
+    });
+
+    it('guardarUbicacionMandaElCentroDelMapaYTrasElNoContentRecargaElDetalle', () => {
+      const f = crear('42', SIN_PUNTO());
+      mapas(f)[0].centro = { latitud: -31.125, longitud: -64.305 };
+
+      guardar(f).click();
+      f.detectChanges();
+      expect(guardar(f).disabled).toBe(true);
+      const pedido = http.expectOne(URL_UBICAR);
+      expect(pedido.request.method).toBe('PUT');
+      expect(pedido.request.body).toEqual({ latitud: -31.125, longitud: -64.305 });
+      pedido.flush(null, { status: 204, statusText: 'No Content' });
+      f.detectChanges();
+      // Se vuelve a pedir el detalle (y la carga de los agentes).
+      http.expectOne('/api/panel/agentes').flush(AGENTES);
+      http.expectOne('/api/panel/reclamos/42').flush(reclamo({ estado: 'RECIBIDO', agente: null, ubicacionAConfirmar: false }));
+      f.detectChanges();
+
+      expect(el(f).querySelector('app-etiqueta-ubicacion')).toBeNull();
+      expect(seccion(f, 'Ubicación a confirmar')).toBeUndefined();
+      expect(el(f).querySelector('[role="status"]')?.textContent).toContain('Guardamos la ubicación del reclamo.');
+      // Con punto, el selector de agente vuelve a funcionar.
+      expect((el(f).querySelector('#agente-asignar') as HTMLSelectElement).disabled).toBe(false);
+    });
+
+    it('fueraDeLaComunaExplicaYDejaVolverAIntentar', () => {
+      const f = crear('42', SIN_PUNTO());
+
+      guardar(f).click();
+      http.expectOne(URL_UBICAR).flush({ codigo: 'FUERA_DE_COMUNA', detail: 'x' }, { status: 400, statusText: 'Bad Request' });
+      f.detectChanges();
+
+      expect(alertas(f)).toEqual(['Ese punto está fuera de la comuna. Mové el mapa hasta adentro de la línea punteada.']);
+      expect(guardar(f).disabled).toBe(false);
+    });
+
+    it.each([
+      ['YA_UBICADO', 409, 'Otra persona ya ubicó este reclamo. Mostramos el punto que quedó guardado.'],
+      ['RECLAMO_CERRADO', 409, 'El reclamo ya está cerrado: no se puede ubicar.'],
+      ['CONFLICTO', 409, 'Otra persona está cambiando este reclamo en este momento. Esperá un instante y probá de nuevo.'],
+      ['NO_ENCONTRADO', 404, 'No encontramos el reclamo. Puede que ya no exista en esta comuna.'],
+    ])('el error %s se explica y se vuelve a mirar el reclamo', (codigo, status, mensaje) => {
+      const f = crear('42', SIN_PUNTO());
+
+      guardar(f).click();
+      http.expectOne(URL_UBICAR).flush({ codigo }, { status, statusText: 'Error' });
+      f.detectChanges();
+      expect(alertas(f)).toContain(mensaje);
+      http.expectOne('/api/panel/reclamos/42').flush(SIN_PUNTO());
+    });
+
+    it('unErrorDeRedSeMuestraSinDisfrazarse', () => {
+      const f = crear('42', SIN_PUNTO());
+
+      guardar(f).click();
+      http.expectOne(URL_UBICAR).error(new ProgressEvent('error'), { status: 0 });
+      f.detectChanges();
+
+      expect(alertas(f).length).toBe(1);
+      expect(alertas(f)[0]).toBeTruthy();
+      expect(guardar(f).disabled).toBe(false);
+    });
+
+    it('noMandaDosVecesSiSeTocaConElPedidoEnCurso', () => {
+      const f = crear('42', SIN_PUNTO());
+
+      guardar(f).click();
+      f.detectChanges();
+      (guardar(f) as HTMLButtonElement).click();
+
+      http.expectOne(URL_UBICAR).flush(null, { status: 204, statusText: 'No Content' });
+      f.detectChanges();
+      http.expectOne('/api/panel/agentes').flush(AGENTES);
+      http.expectOne('/api/panel/reclamos/42').flush(SIN_PUNTO());
+    });
+
+    it('sinPuntoElSelectorDeAgenteQuedaApagadoYDiceQueHacer', () => {
+      const f = crear('42', SIN_PUNTO());
+
+      const select = el(f).querySelector('#agente-asignar') as HTMLSelectElement;
+      expect(select.disabled).toBe(true);
+      expect(boton(f, 'Asignar').disabled).toBe(true);
+      expect(seccion(f, 'Asignar a un agente')!.textContent).toContain('Ubicá el reclamo en el mapa para poder asignarlo.');
+      expect(select.getAttribute('aria-describedby')).toBe('aviso-ubicar');
+      boton(f, 'Asignar').click();
+      http.expectNone('/api/panel/reclamos/42/agente');
+    });
+
+    it('elErrorUbicacionAConfirmarAlAsignarSeExplica', () => {
+      // Un servidor que todavía no manda el campo: se deduce de la falta de punto, y si igual llegara a asignar, se explica.
+      const f = crear('42', reclamo({ estado: 'RECIBIDO', agente: null, latitud: -31.1, longitud: -64.3 }));
+      const select = el(f).querySelector('#agente-asignar') as HTMLSelectElement;
+      select.value = '4';
+      select.dispatchEvent(new Event('change'));
+      boton(f, 'Asignar').click();
+
+      http.expectOne('/api/panel/reclamos/42/agente').flush({ codigo: 'UBICACION_A_CONFIRMAR' }, { status: 409, statusText: 'Conflict' });
+      f.detectChanges();
+
+      expect(alertas(f)).toContain('Este reclamo todavía no tiene ubicación en el mapa. Ubicalo y después asignalo.');
+    });
+
+    it('enPosiblesDuplicadosPideUbicarloPrimero', () => {
+      const f = crear('42', SIN_PUNTO());
+
+      const tarjeta = seccion(f, 'Posibles duplicados')!;
+      expect(tarjeta.textContent).toContain('Ubicalo en el mapa para buscar reclamos cercanos.');
+      expect(tarjeta.textContent).not.toContain('Es un reclamo nuevo');
+    });
+
+    it('conPuntoYSinCandidatosNoHayTarjetaDeDuplicados', () => {
+      const f = crear('42', reclamo());
+
+      expect(seccion(f, 'Posibles duplicados')).toBeUndefined();
+    });
+
+    it('conElReclamoCerradoNoSePuedeUbicar', () => {
+      const f = crear('42', SIN_PUNTO({ estado: 'DESCARTADO' }));
+
+      expect(seccion(f, 'Ubicación a confirmar')!.textContent).toContain('ya no se puede ubicar');
+      expect(mapas(f).length).toBe(0);
+      expect(seccion(f, 'Posibles duplicados')).toBeUndefined();
+    });
+
+    it('siElMapaNoCargaLoDiceYSePuedeReintentar', () => {
+      const f = crear('42', SIN_PUNTO());
+
+      f.debugElement.query(By.directive(MapaFalso)).componentInstance.falla.emit();
+      f.detectChanges();
+      expect(mapas(f).length).toBe(0);
+      expect(alertas(f)[0]).toContain('No pudimos mostrar el mapa');
+
+      boton(f, 'Reintentar').click();
+      f.detectChanges();
+      expect(mapas(f).length).toBe(1);
+    });
+
+    it('unTextoLargoDelVecinoNoRompeLaTarjeta', () => {
+      const largo = 'Frente a la casa de los Fernández-Echenique, ' + 'a media cuadra de la escuela rural '.repeat(5);
+      const f = crear('42', SIN_PUNTO({ referencia: largo.slice(0, 200) + '<b>x</b>' }));
+
+      expect(seccion(f, 'Ubicación a confirmar')!.querySelector('b')).toBeNull();
     });
   });
 });

@@ -31,7 +31,7 @@ export interface NuevoReclamo {
   referencia: string;
   // Dirección aproximada que calculó el backend a partir del punto (solo informativa).
   direccion?: string | null;
-  // Obligatoria para el servidor: el punto del mapa o del GPS.
+  // El punto del mapa o del GPS. Sin él (ni mapa ni ubicación del celular) va solo la referencia escrita (MC-75).
   ubicacion: Coordenadas | null;
   fotos: readonly Blob[];
 }
@@ -94,8 +94,9 @@ export interface MiReclamoDetalleDto {
   descripcion: string;
   referencia: string | null;
   direccion: string | null;
-  latitud: number;
-  longitud: number;
+  // Sin punto cuando el reclamo está "Ubicación a confirmar" (MC-75): la comuna todavía no lo ubicó en el mapa.
+  latitud: number | null;
+  longitud: number | null;
   creadoEn: string;
   fotos: FotoReclamoDto[];
   historial: CambioDeEstadoDto[];

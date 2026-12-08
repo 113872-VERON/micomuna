@@ -44,6 +44,9 @@
           <p class="dato"><span class="rotulo">Dirección</span>{{ r.direccion }}</p>
         }
         <p class="dato"><span class="rotulo">Enviado el</span>{{ r.creadoEn | date: 'dd/MM/yyyy HH:mm' }}</p>
+        @if (aConfirmar()) {
+          <p class="dato a-confirmar" data-ubicacion-a-confirmar><app-etiqueta-ubicacion />Ubicación a confirmar por la comuna. Cuando la ubique en el mapa, la vas a ver acá.</p>
+        }
         @if (vistaMapa(); as vista) {
           <div class="mapa">
             <app-mapa-ubicacion [vista]="vista" [interactivo]="false" altura="190px" etiqueta="Mapa con el lugar del reclamo" (falla)="sinMapa.set(true)" />
