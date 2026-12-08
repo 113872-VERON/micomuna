@@ -14,6 +14,8 @@ public enum CodigoOmitido {
 	AGENTE_INVALIDO,
 	// El reclamo original dejó de ser válido durante el lote (por ejemplo, lo descartaron).
 	ORIGINAL_INVALIDO,
+	// Se quiso asignar uno que todavía no tiene punto en el mapa (MC-75).
+	UBICACION_A_CONFIRMAR,
 	// Falló algo inesperado con ese reclamo; los demás del lote no se ven afectados.
 	ERROR
 }

@@ -59,7 +59,7 @@ public class ReclamoService {
 	// Tiempo máximo de la transacción del alta (incluye los hasta 3 segundos de espera del bloqueo de la comuna).
 	static final int SEGUNDOS_MAXIMOS_TRANSACCION = 10;
 
-	static final String UBICACION_REQUERIDA = "Marcá en el mapa dónde está el problema o tocá «Usar mi ubicación».";
+	static final String UBICACION_REQUERIDA = "Marcá en el mapa dónde está el problema, tocá «Usar mi ubicación» o escribí la dirección o una referencia.";
 	static final String TIPO_INVALIDO = "Elegí uno de los tipos de problema de la lista.";
 	static final String DEMASIADOS_RECLAMOS = "Ya mandaste muchos reclamos en la última hora. Probá de nuevo más tarde.";
 	static final String NUMERO_OCUPADO = "Hay muchos reclamos entrando en este momento. Probá de nuevo en unos segundos.";
@@ -112,14 +112,18 @@ public class ReclamoService {
 		Long comunaId = comunaActual.id();
 		// Antes de procesar las fotos: a quien ya llegó al límite no se le gasta memoria ni procesador.
 		verificarLimiteDelVecino(comunaId, vecino.id());
-		if (!form.tieneCoordenadas()) {
+		// Sin punto (MC-75) alcanza con una referencia escrita: el reclamo queda "Ubicación a confirmar" para el personal.
+		// Una sola coordenada ya la rechazó la validación del formulario (400 VALIDACION).
+		if (!form.tieneCoordenadas() && form.referencia() == null) {
 			throw new PeticionInvalidaException("UBICACION_REQUERIDA", UBICACION_REQUERIDA);
 		}
 		TipoReclamo tipo = tipos.findByCodigo(form.tipo())
 				.orElseThrow(() -> new PeticionInvalidaException("TIPO_INVALIDO", TIPO_INVALIDO));
 		// Antes de las fotos y fuera de la transacción que bloquea el contador de la comuna: es una cuenta en memoria,
 		// pero a quien está fuera de su comuna no hay que gastarle ni una foto ni el turno del número.
-		verificarDentroDeLaComuna(comunaId, form.latitud(), form.longitud());
+		if (form.tieneCoordenadas()) {
+			verificarDentroDeLaComuna(comunaId, form.latitud(), form.longitud());
+		}
 		List<ImagenUtil.Imagen> limpias = prepararFotos(form.fotos());
 
 		try {
@@ -172,9 +176,12 @@ public class ReclamoService {
 		reclamo.setDescripcion(form.descripcion());
 		reclamo.setEstado(EstadoReclamo.RECIBIDO);
 		reclamo.setReferencia(form.referencia());
-		reclamo.setDireccion(form.direccion());
-		reclamo.setLatitud(redondear(form.latitud()));
-		reclamo.setLongitud(redondear(form.longitud()));
+		// Sin punto, la dirección que mande el cliente se ignora: la aproximada sale del punto, no de un texto libre.
+		reclamo.setDireccion(form.tieneCoordenadas() ? form.direccion() : null);
+		if (form.tieneCoordenadas()) {
+			reclamo.setLatitud(redondear(form.latitud()));
+			reclamo.setLongitud(redondear(form.longitud()));
+		}
 		reclamos.save(reclamo);
 
 		cambiosDeEstado.registrarAlta(reclamo, autor);

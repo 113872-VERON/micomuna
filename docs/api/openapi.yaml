@@ -709,8 +709,13 @@ paths:
       description: "Solo el vecino. Crea el reclamo en la comuna del token (nunca\
         \ de lo que manda el cliente) con estado RECIBIDO y el número de seguimiento\
         \ que le toca en esa comuna (correlativo, cada comuna empieza en 1). Formulario\
-        \ multipart. Latitud y longitud son obligatorias (el punto del mapa o del GPS);\
-        \ la referencia escrita y la dirección aproximada son opcionales. Si la comuna\
+        \ multipart. La ubicación es el punto del mapa o del GPS (latitud y longitud,\
+        \ que van juntas) o, si el vecino no puede marcarlo, una referencia escrita.\
+        \ Sin punto, la referencia es obligatoria: el reclamo se guarda sin latitud\
+        \ ni longitud y queda como \"Ubicación a confirmar\" para que el personal lo\
+        \ ubique en el mapa (el servidor no puede saber si el mapa cargó, así que\
+        \ acepta cualquier reclamo sin punto que traiga referencia). Con punto, la\
+        \ referencia y la dirección aproximada son opcionales. Si la comuna\
         \ tiene un límite cargado, el punto tiene que estar adentro (un punto sobre\
         \ el borde cuenta como adentro); si no tiene límite, no hay restricción. Hasta\
         \ 3 fotos opcionales en el campo \"fotos\": cada una tiene que ser un JPG o\
@@ -737,8 +742,9 @@ paths:
                 $ref: "#/components/schemas/ReclamoCreadoDto"
         "400":
           description: "Datos inválidos (VALIDACION, con el motivo de cada campo en\
-            \ errores), tipo de problema inexistente (TIPO_INVALIDO), faltan latitud\
-            \ y longitud (UBICACION_REQUERIDA), el punto está fuera de la comuna (FUERA_DE_COMUNA),\
+            \ errores), tipo de problema inexistente (TIPO_INVALIDO), no hay punto ni\
+            \ referencia (UBICACION_REQUERIDA), llegó solo una de las dos coordenadas\
+            \ (VALIDACION), el punto está fuera de la comuna (FUERA_DE_COMUNA),\
             \ más de 3 fotos o una foto que no es un JPG o PNG\
             \ real, pesa más de 2 MB, supera los 2560 px, ocuparía demasiada memoria\
             \ al abrirla o pesaría más de 3 MB una vez limpia (FOTO_INVALIDA), o el pedido\
@@ -1254,9 +1260,66 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problema"
         "409":
-          description: "El reclamo está RESUELTO o DESCARTADO (RECLAMO_CERRADO), ya está\
+          description: "El reclamo no tiene punto en el mapa y hay que ubicarlo antes\
+            \ (UBICACION_A_CONFIRMAR), está RESUELTO o DESCARTADO (RECLAMO_CERRADO), ya está\
             \ asignado a ese mismo agente (YA_ASIGNADO), u otra persona lo está cambiando\
             \ en este momento (CONFLICTO)"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+      security:
+      - bearerAuth: []
+  /api/panel/reclamos/{numero}/ubicacion:
+    put:
+      tags:
+      - Panel de reclamos
+      summary: Ubicar en el mapa un reclamo que llegó sin punto
+      description: "Personal administrativo y administrador de la comuna (MC-75). Fija\
+        \ el punto de un reclamo con \"Ubicación a confirmar\" (sin latitud ni longitud).\
+        \ Si la comuna tiene un límite cargado, el punto tiene que estar adentro. Busca\
+        \ la dirección aproximada del punto; si el servicio de direcciones no responde,\
+        \ el reclamo queda ubicado y sin dirección (no es un error). Agrega una fila\
+        \ al historial con el mismo estado y el texto \"Ubicó el reclamo en el mapa\",\
+        \ con quién y cuándo, sin tocar la fecha de última actualización. No manda\
+        \ correo ni cambia el estado. No sirve para corregir un punto ya cargado."
+      operationId: ubicarReclamo
+      parameters:
+      - $ref: "#/components/parameters/NumeroReclamo"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UbicarReclamoRequest"
+      responses:
+        "204":
+          description: Reclamo ubicado
+        "400":
+          description: "Falta la latitud o la longitud, o están fuera de rango (VALIDACION),\
+            \ o el punto está fuera de la comuna (FUERA_DE_COMUNA)"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+        "401":
+          description: "Sin sesión, o el token venció o no es válido"
+        "403":
+          description: Tu rol no permite esto (ACCESO_DENEGADO)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+        "404":
+          description: El reclamo no existe o es de otra comuna (NO_ENCONTRADO)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+        "409":
+          description: "El reclamo está RESUELTO o DESCARTADO (RECLAMO_CERRADO), ya tiene\
+            \ punto en el mapa (YA_UBICADO), u otra persona lo está cambiando en este\
+            \ momento (CONFLICTO)"
           content:
             application/problem+json:
               schema:
@@ -2154,8 +2217,6 @@ components:
       required:
       - tipo
       - descripcion
-      - latitud
-      - longitud
       properties:
         tipo:
           type: string
@@ -2176,23 +2237,26 @@ components:
           format: double
           minimum: -90
           maximum: 90
-          description: Va junto con longitud. Se guardan 6 decimales.
+          description: "Opcional, pero va junto con longitud (una sola de las dos es un error VALIDACION). Se guardan 6 decimales."
         longitud:
           type: number
           format: double
           minimum: -180
           maximum: 180
-          description: Va junto con latitud. Se guardan 6 decimales.
+          description: "Opcional, pero va junto con latitud (una sola de las dos es un error VALIDACION). Se guardan 6 decimales."
         referencia:
           type: string
           maxLength: 200
-          description: "Opcional. Cómo encontrar el lugar, por ejemplo \"frente a\
-            \ la panadería\""
+          description: "Obligatoria si no hay latitud y longitud (si falta: UBICACION_REQUERIDA);\
+            \ opcional si hay punto. Cómo encontrar el lugar, por ejemplo \"frente\
+            \ a la panadería\""
         direccion:
           type: string
           maxLength: 300
           description: "Opcional. Dirección aproximada del punto, la que devolvió /api/ubicacion/direccion.\
-            \ Es solo informativa: el servidor no la usa para validar nada."
+            \ Es solo informativa: el servidor no la usa para validar nada.\r
+             Sin latitud y longitud se ignora: la dirección aproximada sale del punto,\r
+             no de un texto libre; lo que escribió el vecino va en referencia."
         fotos:
           type: array
           maxItems: 3
@@ -2304,11 +2368,17 @@ components:
           - string
           - "null"
         latitud:
-          type: number
+          type:
+          - number
+          - "null"
           format: double
+          description: Vacía si el reclamo llegó sin punto en el mapa (MC-75, ubicación a confirmar por la comuna)
         longitud:
-          type: number
+          type:
+          - number
+          - "null"
           format: double
+          description: Vacía si el reclamo llegó sin punto en el mapa (MC-75)
         creadoEn:
           type: string
           format: date-time
@@ -2442,6 +2512,9 @@ components:
           type: integer
           format: int32
           description: Cuántos reclamos están descartados como duplicados de este
+        ubicacionAConfirmar:
+          type: boolean
+          description: "true si el reclamo no tiene punto en el mapa (MC-75): hay que ubicarlo con PUT /api/panel/reclamos/{numero}/ubicacion antes de asignarlo"
     MapaReclamosDto:
       type: object
       properties:
@@ -2583,6 +2656,9 @@ components:
           $ref: "#/components/schemas/PosiblesDuplicadosDto"
         prioridad:
           $ref: "#/components/schemas/PrioridadPanelDto"
+        ubicacionAConfirmar:
+          type: boolean
+          description: "true si el reclamo no tiene punto en el mapa (latitud y longitud vacías, MC-75): el vecino dejó solo una referencia. Se ubica con PUT /api/panel/reclamos/{numero}/ubicacion"
     PrioridadReclamoDto:
       type: object
       description: "Prioridad efectiva del reclamo (MC-27). Siempre presente. Si el personal\
@@ -2762,6 +2838,24 @@ components:
           - string
           - "null"
           format: date-time
+    UbicarReclamoRequest:
+      type: object
+      required:
+      - latitud
+      - longitud
+      properties:
+        latitud:
+          type: number
+          format: double
+          minimum: -90
+          maximum: 90
+          description: Se guardan 6 decimales.
+        longitud:
+          type: number
+          format: double
+          minimum: -180
+          maximum: 180
+          description: Se guardan 6 decimales.
     CambiarTipoRequest:
       type: object
       required:
@@ -2931,6 +3025,7 @@ components:
           - CONFLICTO
           - AGENTE_INVALIDO
           - ORIGINAL_INVALIDO
+          - UBICACION_A_CONFIRMAR
           - ERROR
         motivo:
           type: string

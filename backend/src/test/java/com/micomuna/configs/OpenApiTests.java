@@ -82,10 +82,26 @@ class OpenApiTests {
 				.andExpect(jsonPath(alta + ".responses['503'].description").value(org.hamcrest.Matchers.containsString("OCUPADO")))
 				.andExpect(jsonPath(alta + ".description").value(org.hamcrest.Matchers.containsString("2560 px")))
 				.andExpect(jsonPath("$.components.schemas.CrearReclamoForm.required")
-						.value(org.hamcrest.Matchers.containsInAnyOrder("tipo", "descripcion", "latitud", "longitud")))
+						.value(org.hamcrest.Matchers.containsInAnyOrder("tipo", "descripcion")))
 				.andExpect(jsonPath("$.components.schemas.CrearReclamoForm.properties.fotos.maxItems").value(3))
 				.andExpect(jsonPath("$.paths['/api/tipos-reclamo'].get.operationId").value("listarTiposReclamo"))
 				.andExpect(jsonPath("$.paths['/api/tipos-reclamo'].get.responses['403']").exists());
+	}
+
+	// MC-75: ubicar en el mapa un reclamo sin punto y el campo ubicacionAConfirmar coinciden con docs/api/openapi.yaml.
+	@Test
+	void ubicarUnReclamoYUbicacionAConfirmarCoincidenConElContrato() throws Exception {
+		String ubicar = "$.paths['/api/panel/reclamos/{numero}/ubicacion'].put";
+		mockMvc.perform(get("/v3/api-docs"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath(ubicar + ".operationId").value("ubicarReclamo"))
+				.andExpect(jsonPath(ubicar + ".requestBody.content['application/json'].schema['$ref']")
+						.value("#/components/schemas/UbicarReclamoRequest"))
+				.andExpect(jsonPath(ubicar + ".responses['204']").exists())
+				.andExpect(jsonPath("$.components.schemas.UbicarReclamoRequest.required")
+						.value(org.hamcrest.Matchers.containsInAnyOrder("latitud", "longitud")))
+				.andExpect(jsonPath("$.components.schemas.ReclamoPanelDto.properties.ubicacionAConfirmar.type").value("boolean"))
+				.andExpect(jsonPath("$.components.schemas.ReclamoPanelDetalleDto.properties.ubicacionAConfirmar.type").value("boolean"));
 	}
 
 	// MC-25: lo nuevo coincide con docs/api/openapi.yaml: cambiar el tipo (aceptar o corregir la sugerencia de la IA) y la

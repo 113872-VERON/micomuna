@@ -130,6 +130,16 @@ public class ApiExceptionHandler {
 		return problema(HttpStatus.CONFLICT, "Conflicto", "MISMA_PRIORIDAD", e.getMessage());
 	}
 
+	@ExceptionHandler(YaUbicadoException.class)
+	ProblemDetail yaUbicado(YaUbicadoException e) {
+		return problema(HttpStatus.CONFLICT, "Conflicto", "YA_UBICADO", e.getMessage());
+	}
+
+	@ExceptionHandler(UbicacionAConfirmarException.class)
+	ProblemDetail ubicacionAConfirmar(UbicacionAConfirmarException e) {
+		return problema(HttpStatus.CONFLICT, "Conflicto", "UBICACION_A_CONFIRMAR", e.getMessage());
+	}
+
 	@ExceptionHandler(YaAsignadoException.class)
 	ProblemDetail yaAsignado(YaAsignadoException e) {
 		return problema(HttpStatus.CONFLICT, "Conflicto", "YA_ASIGNADO", e.getMessage());

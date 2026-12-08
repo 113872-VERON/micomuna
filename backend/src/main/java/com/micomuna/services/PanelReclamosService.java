@@ -158,7 +158,7 @@ public class PanelReclamosService {
 				reclamo.getLongitud() == null ? null : reclamo.getLongitud().doubleValue(), reclamo.getCreadoEn(),
 				reclamo.getVecino().getNombre(), AgenteDto.desde(reclamo.getAgente()), datosDeFotos, cambios, descarte,
 				resuelto ? reclamo.getTrabajoRealizado() : null, panel.numerosDeDuplicados(reclamo.getId()), sugerenciaIa(reclamo),
-				posiblesDuplicados.de(reclamo), prioridad(reclamo));
+				posiblesDuplicados.de(reclamo), prioridad(reclamo), reclamo.getLatitud() == null);
 	}
 
 
