@@ -162,6 +162,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problema"
+        "429":
+          description: "Demasiados intentos fallidos (DEMASIADOS_INTENTOS): 5 en 15 minutos para la misma cuenta o 20 en 15 minutos desde la misma dirección. Se aplica igual exista o no la cuenta y se responde antes de verificar la contraseña."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
         "404":
           description: La comuna no existe o está inactiva
           content:
@@ -289,6 +295,12 @@ paths:
                 $ref: "#/components/schemas/Problema"
         "401":
           description: Credenciales incorrectas
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+        "429":
+          description: "Demasiados intentos fallidos (DEMASIADOS_INTENTOS): 5 en 15 minutos para la misma cuenta o 20 en 15 minutos desde la misma dirección. Se aplica igual exista o no la cuenta y se responde antes de verificar la contraseña."
           content:
             application/problem+json:
               schema:

@@ -1,0 +1,40 @@
+// Estilo común de los desplegables de la barra (campanita y menú del usuario): mismo panel, misma animación y mismas filas.
+// Se incluye con styleUrl en cada componente; el que lo usa tiene que ser position: relative.
+:host { --salida: cubic-bezier(0.23, 1, 0.32, 1); }
+
+// Abre desde la esquina superior derecha, donde está el botón (180 ms); cierra más rápido (120 ms).
+// Solo transiciones, para que se puedan interrumpir. Nunca scale(0) ni transition: all.
+.desplegable {
+  position: absolute; right: 0; top: calc(100% + 10px); z-index: 20; box-sizing: border-box; overflow: hidden; max-width: 90vw;
+  background: #fff; color: var(--tinta); border: 1px solid #cbd2d9; border-radius: 12px; box-shadow: 0 8px 24px rgb(0 0 0 / 14%), 0 1px 3px rgb(0 0 0 / 10%);
+  transform-origin: top right; opacity: 1; transform: none;
+  transition: opacity 180ms var(--salida), transform 180ms var(--salida);
+  @starting-style { opacity: 0; transform: scale(0.96) translateY(-4px); }
+}
+.desplegable.cerrando { opacity: 0; transform: scale(0.98) translateY(-2px); transition-duration: 120ms; }
+
+.cabecera { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px 10px; border-bottom: 1px solid #e4e7eb; }
+
+// Fila de un desplegable (aviso o acción): hover solo con mouse, foco visible y apretado suave.
+.fila {
+  display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 10px; border: 0; background: transparent; width: 100%; box-sizing: border-box;
+  color: var(--tinta); font: inherit; text-align: left; text-decoration: none; cursor: pointer; touch-action: manipulation;
+  transition: background-color 120ms ease, transform 120ms var(--salida);
+}
+.fila:active { transform: scale(0.99); }
+.fila:focus-visible { outline: 3px solid var(--p); outline-offset: -3px; }
+@media (hover: hover) and (pointer: fine) { .fila:hover { background: #f5f7fa; } }
+
+// Círculo de color tenue con el ícono de la fila.
+.icono-fila {
+  flex: none; width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%;
+  background: var(--ayuda); color: var(--p);
+  .material-symbols-outlined { font-size: 22px; }
+}
+
+// Con movimiento reducido queda solo el cambio de opacidad.
+@media (prefers-reduced-motion: reduce) {
+  .desplegable { @starting-style { transform: none; } }
+  .desplegable.cerrando { transform: none; }
+  .fila:active { transform: none; }
+}

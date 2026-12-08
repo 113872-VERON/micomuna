@@ -1,3 +1,4 @@
+import { AvisosPanelService } from './panel/avisos-panel.service';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -22,6 +23,8 @@ describe('Rutas de la aplicación', () => {
         provideRouter(routes, withComponentInputBinding(), withRouterConfig({ paramsInheritanceStrategy: 'always' })),
         provideHttpClient(),
         provideHttpClientTesting(),
+        // La campanita del panel pide sus propios datos: acá no, para no mezclar las llamadas de lo que se prueba.
+        { provide: AvisosPanelService, useValue: { cargar: () => undefined, limpiar: () => undefined, pendientes: () => [] } },
       ],
     });
     http = TestBed.inject(HttpTestingController);

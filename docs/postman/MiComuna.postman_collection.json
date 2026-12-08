@@ -728,6 +728,206 @@
               }
             }
           ]
+        },
+        {
+          "name": "Comunas activas (para la página de inicio)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/comunas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "comunas"
+              ]
+            },
+            "description": "Lista pública de las comunas activas, ordenadas por nombre, para elegir la comuna en la página de inicio. Público. Cada una trae nombre, enlace (slug), provincia, color y si tiene logo (el logo se pide aparte)."
+          },
+          "response": [
+            {
+              "name": "200 - Comunas activas",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/comunas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "comunas"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "[\n  {\n    \"nombre\": \"Comuna de Ejemplo\",\n    \"slug\": \"comuna-de-ejemplo\",\n    \"provincia\": \"CORDOBA\",\n    \"color\": \"CELESTE\",\n    \"tieneLogo\": false\n  },\n  {\n    \"nombre\": \"Comuna de Muestra\",\n    \"slug\": \"comuna-de-muestra\",\n    \"provincia\": \"CORDOBA\",\n    \"color\": \"VERDE\",\n    \"tieneLogo\": true\n  }\n]"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const comunas = pm.response.json();",
+                  "pm.test('Es una lista de comunas con sus datos públicos', () => { pm.expect(comunas).to.be.an('array'); comunas.forEach(c => pm.expect(c).to.include.all.keys('nombre', 'slug', 'provincia', 'color', 'tieneLogo')); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Enviar un mensaje de contacto",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/contacto",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "contacto"
+              ]
+            },
+            "description": "Formulario público del inicio de la plataforma. Manda un correo a la casilla de soporte: en desarrollo llega a Mailpit (http://localhost:8025), no a una casilla real. Límite de 3 mensajes por hora por IP: si corrés la colección más de 3 veces en una hora, esta request responde 429 (DEMASIADOS_MENSAJES) y el test lo tolera. El campo \"sitioWeb\" es una trampa para bots y tiene que ir vacío.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Persona de Prueba\",\n  \"correo\": \"prueba@ejemplo.com\",\n  \"motivo\": \"CONSULTA\",\n  \"mensaje\": \"Mensaje de prueba desde Postman.\",\n  \"sitioWeb\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "202 - Mensaje recibido",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/contacto",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "contacto"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombre\": \"Persona de Prueba\",\n  \"correo\": \"prueba@ejemplo.com\",\n  \"motivo\": \"CONSULTA\",\n  \"mensaje\": \"Mensaje de prueba desde Postman.\",\n  \"sitioWeb\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Accepted",
+              "code": 202,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": ""
+            },
+            {
+              "name": "429 - Demasiados mensajes",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/contacto",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "contacto"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombre\": \"Persona de Prueba\",\n  \"correo\": \"prueba@ejemplo.com\",\n  \"motivo\": \"CONSULTA\",\n  \"mensaje\": \"Mensaje de prueba desde Postman.\",\n  \"sitioWeb\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Demasiados pedidos\",\n  \"status\": 429,\n  \"detail\": \"Mandaste muchos mensajes seguidos. Probá de nuevo más tarde.\",\n  \"instance\": \"/api/contacto\",\n  \"codigo\": \"DEMASIADOS_MENSAJES\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 202 (o 429 si ya se usó el cupo de la hora)', () => pm.expect(pm.response.code).to.be.oneOf([202, 429]));",
+                  "if (pm.response.code === 429) { pm.test('Es el límite de mensajes', () => pm.expect(pm.response.json().codigo).to.eql('DEMASIADOS_MENSAJES')); }"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -10048,6 +10248,105 @@
                   "pm.test('Responde 400', () => pm.response.to.have.status(400));",
                   "const e = pm.response.json();",
                   "pm.test('VALIDACION con el detalle de cada campo', () => { pm.expect(e.codigo).to.eql('VALIDACION'); pm.expect(e.errores).to.be.an('object').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "400 - Registro sin aceptar los términos",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/comunas/{{slug}}/registro",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "comunas",
+                "{{slug}}",
+                "registro"
+              ]
+            },
+            "description": "Registrarse con aceptaTerminos en false responde 400 VALIDACION: hay que aceptar los términos y condiciones. No crea ninguna cuenta.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Vecino Sin Terminos\",\n  \"correo\": \"sin-terminos@ejemplo.com\",\n  \"clave\": \"clave-de-prueba-123\",\n  \"aceptaTerminos\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "400 - Términos sin aceptar",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/comunas/{{slug}}/registro",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "comunas",
+                    "{{slug}}",
+                    "registro"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombre\": \"Vecino Sin Terminos\",\n  \"correo\": \"sin-terminos@ejemplo.com\",\n  \"clave\": \"clave-de-prueba-123\",\n  \"aceptaTerminos\": false\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Datos inválidos\",\n  \"status\": 400,\n  \"detail\": \"Revisá los datos ingresados\",\n  \"instance\": \"/api/comunas/comuna-de-ejemplo/registro\",\n  \"codigo\": \"VALIDACION\",\n  \"errores\": {\n    \"aceptaTerminos\": \"Tenés que aceptar los términos y condiciones\"\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                  "const e = pm.response.json();",
+                  "pm.test('VALIDACION en aceptaTerminos', () => { pm.expect(e.codigo).to.eql('VALIDACION'); pm.expect(e.errores).to.have.property('aceptaTerminos'); });"
                 ]
               }
             }

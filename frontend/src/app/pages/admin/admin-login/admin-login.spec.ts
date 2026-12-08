@@ -87,4 +87,22 @@ describe('AdminLogin', () => {
     expect(el(f).textContent).toContain('Credenciales incorrectas');
     expect(TestBed.inject(AuthService).estaAutenticado()).toBe(false);
   });
+
+  it('conDemasiadosIntentosMuestraSuPropioMensaje', () => {
+    const f = crear();
+    escribir(f, 'correo', 'admin@micomuna.com');
+    escribir(f, 'clave', 'mala');
+    enviar(f);
+
+    http.expectOne(URL).flush(
+      { detail: 'Demasiados intentos', codigo: 'DEMASIADOS_INTENTOS' },
+      { status: 429, statusText: 'Too Many Requests' },
+    );
+    f.detectChanges();
+
+    const texto = el(f).textContent;
+    expect(texto).toContain('Hiciste demasiados intentos. Esperá unos minutos y probá de nuevo.');
+    expect(texto).not.toContain('incorrectas');
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
+  });
 });

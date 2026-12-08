@@ -1,4 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router, provideRouter } from '@angular/router';
 import { AuthService } from '../../../auth/auth.service';
 import { ComunaDto } from '../../../auth/modelos';
@@ -13,7 +15,7 @@ describe('PanelLayout', () => {
 
   beforeEach(async () => {
     localStorage.clear();
-    await TestBed.configureTestingModule({ imports: [PanelLayout], providers: [provideRouter([])] }).compileComponents();
+    await TestBed.configureTestingModule({ imports: [PanelLayout], providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] }).compileComponents();
     router = TestBed.inject(Router);
     vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
     TestBed.inject(AuthService).guardarSesion({
@@ -96,6 +98,6 @@ describe('PanelLayout', () => {
     const estilo = getComputedStyle(el(f).querySelector('header') as HTMLElement);
     expect(estilo.display).toBe('grid');
     expect(el(f).querySelector('header')!.children.length).toBe(3);
-    expect(Array.from(el(f).querySelector('header')!.children).map((c) => c.tagName)).toEqual(['DIV', 'NAV', 'APP-MENU-USUARIO']);
+    expect(Array.from(el(f).querySelector('header')!.children).map((c) => c.tagName)).toEqual(['DIV', 'NAV', 'DIV']);
   });
 });

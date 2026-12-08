@@ -23,7 +23,12 @@ export interface EstadoDePantalla {
   orden: OrdenPanel;
   // Desde 0 (en la URL va desde 1 y se omite la primera).
   pagina: number;
+  // Cuántos reclamos por página: uno de TAMANIOS_PAGINA (en la URL se omite el predeterminado).
+  tamanio: number;
 }
+
+export const TAMANIOS_PAGINA: readonly number[] = [10, 25, 50];
+export const TAMANIO_PREDETERMINADO = 25;
 
 const ESTADOS: readonly string[] = ['RECIBIDO', 'ASIGNADO', 'EN_REPARACION', 'RESUELTO', 'DESCARTADO'];
 const TIPOS: readonly string[] = ['BACHE', 'LUZ', 'BASURA', 'ARBOL', 'AGUA', 'OTRO'];
@@ -46,6 +51,7 @@ export function leerEstado(params: ParamMap): EstadoDePantalla {
   const tipo = params.get('tipo');
   const agente = params.get('agente');
   const pagina = params.get('pagina');
+  const tamanio = Number(params.get('tamanio'));
   return {
     filtros: {
       estado: estado && ESTADOS.includes(estado) ? (estado as EstadoReclamo) : null,
@@ -57,6 +63,7 @@ export function leerEstado(params: ParamMap): EstadoDePantalla {
     vista: params.get('vista') === 'lista' ? 'lista' : 'mapa',
     orden: params.get('orden') === 'prioridad' ? 'prioridad' : 'fecha',
     pagina: pagina && /^\d{1,4}$/.test(pagina) && Number(pagina) >= 1 ? Number(pagina) - 1 : 0,
+    tamanio: TAMANIOS_PAGINA.includes(tamanio) ? tamanio : TAMANIO_PREDETERMINADO,
   };
 }
 
@@ -71,6 +78,7 @@ export function aQueryParams(e: EstadoDePantalla): Params {
     vista: e.vista === 'lista' ? 'lista' : null,
     orden: e.orden === 'prioridad' ? 'prioridad' : null,
     pagina: e.pagina > 0 ? e.pagina + 1 : null,
+    tamanio: e.tamanio !== TAMANIO_PREDETERMINADO ? e.tamanio : null,
   };
 }
 

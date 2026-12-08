@@ -86,6 +86,21 @@ class AdminLoginTests {
 	}
 
 	@Test
+	void despuesDeCincoFallosElLoginDeAdminDa429AunqueLaClaveSeaCorrecta() throws Exception {
+		usuario(null, "root@mail.com", Rol.SUPERADMIN, true);
+
+		for (int i = 0; i < 5; i++) {
+			login("root@mail.com", "otra-clave-99").andExpect(status().isUnauthorized());
+		}
+
+		login("root@mail.com", CLAVE)
+				.andExpect(status().isTooManyRequests())
+				.andExpect(jsonPath("$.codigo").value("DEMASIADOS_INTENTOS"));
+		// Otra cuenta (aunque no exista) no se ve afectada por el tope de la de root.
+		login("nadie@mail.com", CLAVE).andExpect(status().isUnauthorized());
+	}
+
+	@Test
 	void elSuperadminIniciaSesionPorAdminLogin() throws Exception {
 		Usuario u = usuario(null, "root@mail.com", Rol.SUPERADMIN, true);
 

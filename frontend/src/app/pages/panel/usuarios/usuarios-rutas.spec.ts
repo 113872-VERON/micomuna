@@ -1,3 +1,4 @@
+import { AvisosPanelService } from '../../../panel/avisos-panel.service';
 import { Location } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -30,6 +31,8 @@ describe('Usuarios: de la lista al alta y de vuelta', () => {
         ),
         provideHttpClient(),
         provideHttpClientTesting(),
+        // La campanita del panel pide sus propios datos: acá no, para no mezclar las llamadas de lo que se prueba.
+        { provide: AvisosPanelService, useValue: { cargar: () => undefined, limpiar: () => undefined, pendientes: () => [] } },
       ],
     });
     http = TestBed.inject(HttpTestingController);

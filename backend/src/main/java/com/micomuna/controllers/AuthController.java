@@ -14,11 +14,13 @@ import com.micomuna.dtos.RegistroRequest;
 import com.micomuna.dtos.RecuperarClaveRequest;
 import com.micomuna.dtos.RestablecerClaveRequest;
 import com.micomuna.services.AuthService;
+import com.micomuna.services.LimitadorDeLogin;
 import com.micomuna.services.RecuperacionService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -30,14 +32,18 @@ public class AuthController {
 
 	private final AuthService authService;
 	private final RecuperacionService recuperacionService;
+	private final LimitadorDeLogin limitadorDeLogin;
 
 	@Operation(summary = "Iniciar sesión en una comuna", description = "Devuelve el token y los datos del usuario. Cualquier falla de credenciales responde lo mismo: 401 «Credenciales incorrectas». El superadmin no entra por acá.")
 	@ApiResponse(responseCode = "400", description = "Datos inválidos")
 	@ApiResponse(responseCode = "401", description = "Credenciales incorrectas")
 	@ApiResponse(responseCode = "404", description = "La comuna no existe o está inactiva")
+	@ApiResponse(responseCode = "429", description = "Demasiados intentos fallidos (DEMASIADOS_INTENTOS)")
 	@PostMapping("/login")
-	public AuthRespuesta iniciarSesion(@PathVariable String slug, @Valid @RequestBody LoginRequest pedido) {
-		return authService.login(slug, pedido);
+	public AuthRespuesta iniciarSesion(@PathVariable String slug, @Valid @RequestBody LoginRequest pedido,
+			HttpServletRequest request) {
+		return limitadorDeLogin.proteger(LimitadorDeLogin.claveDeComuna(slug, pedido.correo()),
+				request.getRemoteAddr(), () -> authService.login(slug, pedido));
 	}
 
 	@Operation(summary = "Pedir el correo para recuperar la contraseña", description = "Responde siempre 202, exista o no la cuenta, para no revelar qué correos están registrados. Si la cuenta existe y está activa, le llega un enlace de un solo uso que vence en 60 minutos. Quien todavía no eligió su contraseña recibe una invitación nueva.")

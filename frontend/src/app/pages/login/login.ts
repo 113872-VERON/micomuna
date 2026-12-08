@@ -3,7 +3,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { Router, RouterLink } from '@angular/router';
 import { AccesoService } from '../../auth/acceso.service';
 import { AuthService } from '../../auth/auth.service';
-import { mensajeDeError } from '../../auth/errores';
+import { mensajeDeErrorDeIngreso } from '../../auth/errores';
 import { limpiarCorreo, mensajeCorreo } from '../../auth/mensajes-de-formulario';
 import { ComunaDto, UsuarioDto } from '../../auth/modelos';
 import { CampoClave } from '../../compartido/campo-clave/campo-clave';
@@ -55,7 +55,7 @@ export class Login {
       },
       error: (e: unknown) => {
         this.enviando.set(false);
-        this.error.set(mensajeDeError(e));
+        this.error.set(mensajeDeErrorDeIngreso(e));
       },
     });
   }
