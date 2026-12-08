@@ -58,6 +58,8 @@ export interface PuntoReclamoDto {
 export interface MapaReclamosDto {
   puntos: PuntoReclamoDto[];
   recortado: boolean;
+  // Reclamos con los mismos filtros que no tienen punto y por eso no aparecen en el mapa (MC-101).
+  sinUbicar?: number;
 }
 
 export interface ResumenPanelDto {

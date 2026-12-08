@@ -27,7 +27,7 @@ describe('ReclamosPanelService', () => {
   });
 
   it('listaConLosFiltrosLaPaginaYElTamanio', () => {
-    servicio.listar({ estado: 'ASIGNADO', tipo: 'BACHE', agente: 4, buscar: 'san' }, 2, 25).subscribe();
+    servicio.listar({ estado: 'ASIGNADO', tipo: 'BACHE', agente: 4, buscar: 'san', ubicacionAConfirmar: false }, 2, 25).subscribe();
     const p = http.expectOne((r) => r.url === '/api/panel/reclamos');
     expect(p.request.method).toBe('GET');
     expect(p.request.params.get('estado')).toBe('ASIGNADO');
@@ -53,8 +53,18 @@ describe('ReclamosPanelService', () => {
     p.flush({ puntos: [], recortado: false });
   });
 
+  it('ubicacionAConfirmarVaALaListaYAlResumenPeroNoAlMapa', () => {
+    const f = { ...SIN_FILTROS, ubicacionAConfirmar: true };
+    servicio.listar(f, 0, 25).subscribe();
+    http.expectOne((r) => r.url === '/api/panel/reclamos').flush({ reclamos: [], pagina: 0, tamanio: 25, total: 0 });
+    servicio.resumen(f).subscribe();
+    expect(http.expectOne((r) => r.url === '/api/panel/reclamos/resumen').request.params.get('ubicacionAConfirmar')).toBe('true');
+    servicio.mapa(f).subscribe();
+    expect(http.expectOne((r) => r.url === '/api/panel/reclamos/mapa').request.params.has('ubicacionAConfirmar')).toBe(false);
+  });
+
   it('elResumenNoLlevaElFiltroDeEstado', () => {
-    servicio.resumen({ estado: 'RESUELTO', tipo: 'LUZ', agente: null, buscar: '' }).subscribe();
+    servicio.resumen({ estado: 'RESUELTO', tipo: 'LUZ', agente: null, buscar: '', ubicacionAConfirmar: false }).subscribe();
     const p = http.expectOne((r) => r.url === '/api/panel/reclamos/resumen');
     expect(p.request.params.keys()).toEqual(['tipo']);
     p.flush({});

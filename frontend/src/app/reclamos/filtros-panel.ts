@@ -7,6 +7,8 @@ export interface FiltrosPanel {
   tipo: string | null;
   agente: number | null;
   buscar: string;
+  // MC-101: solo los reclamos sin punto en el mapa.
+  ubicacionAConfirmar: boolean;
 }
 
 export type VistaPanel = 'mapa' | 'lista';
@@ -27,7 +29,7 @@ const ESTADOS: readonly string[] = ['RECIBIDO', 'ASIGNADO', 'EN_REPARACION', 'RE
 const TIPOS: readonly string[] = ['BACHE', 'LUZ', 'BASURA', 'ARBOL', 'AGUA', 'OTRO'];
 export const MAX_BUSCAR = 100;
 
-export const SIN_FILTROS: FiltrosPanel = { estado: null, tipo: null, agente: null, buscar: '' };
+export const SIN_FILTROS: FiltrosPanel = { estado: null, tipo: null, agente: null, buscar: '', ubicacionAConfirmar: false };
 
 // La búsqueda que el servidor acepta: un número, o un texto de 2 a 100 caracteres. Otra cosa no se manda.
 export function buscarValido(texto: string): string | null {
@@ -50,6 +52,7 @@ export function leerEstado(params: ParamMap): EstadoDePantalla {
       tipo: tipo && TIPOS.includes(tipo) ? tipo : null,
       agente: agente && /^\d{1,15}$/.test(agente) ? Number(agente) : null,
       buscar: (params.get('buscar') ?? '').slice(0, MAX_BUSCAR),
+      ubicacionAConfirmar: params.get('ubicacionAConfirmar') === 'true',
     },
     vista: params.get('vista') === 'lista' ? 'lista' : 'mapa',
     orden: params.get('orden') === 'prioridad' ? 'prioridad' : 'fecha',
@@ -64,6 +67,7 @@ export function aQueryParams(e: EstadoDePantalla): Params {
     tipo: e.filtros.tipo,
     agente: e.filtros.agente,
     buscar: e.filtros.buscar.trim() || null,
+    ubicacionAConfirmar: e.filtros.ubicacionAConfirmar ? 'true' : null,
     vista: e.vista === 'lista' ? 'lista' : null,
     orden: e.orden === 'prioridad' ? 'prioridad' : null,
     pagina: e.pagina > 0 ? e.pagina + 1 : null,
@@ -71,7 +75,8 @@ export function aQueryParams(e: EstadoDePantalla): Params {
 }
 
 // Los parámetros que viajan a la API (sin la búsqueda inválida y sin valores vacíos).
-export function aParamsDeApi(f: FiltrosPanel, incluirEstado = true): Record<string, string | number> {
+// El mapa no lleva "ubicacionAConfirmar": devuelve los reclamos con punto y cuenta aparte los que no lo tienen.
+export function aParamsDeApi(f: FiltrosPanel, incluirEstado = true, incluirUbicacion = true): Record<string, string | number> {
   const params: Record<string, string | number> = {};
   if (incluirEstado && f.estado) {
     params['estado'] = f.estado;
@@ -86,9 +91,12 @@ export function aParamsDeApi(f: FiltrosPanel, incluirEstado = true): Record<stri
   if (buscar) {
     params['buscar'] = buscar;
   }
+  if (incluirUbicacion && f.ubicacionAConfirmar) {
+    params['ubicacionAConfirmar'] = 'true';
+  }
   return params;
 }
 
 export function hayFiltros(f: FiltrosPanel): boolean {
-  return !!(f.estado || f.tipo || f.agente !== null || f.buscar.trim());
+  return !!(f.estado || f.tipo || f.agente !== null || f.buscar.trim() || f.ubicacionAConfirmar);
 }

@@ -96,6 +96,7 @@ describe('Panel de reclamos', () => {
     resumen?: ResumenPanelDto;
     puntos?: PuntoReclamoDto[];
     recortado?: boolean;
+    sinUbicar?: number;
     // Si la comuna tiene el límite cargado (por defecto, lo mismo que conMapa).
     conLimite?: boolean;
   }
@@ -116,7 +117,7 @@ describe('Panel de reclamos', () => {
     resumen().flush(datos.resumen ?? RESUMEN);
     lista().flush(pagina(datos.reclamos ?? [fila(12)], datos.total));
     if (conMapa) {
-      mapa().flush({ puntos: datos.puntos ?? [], recortado: datos.recortado ?? false });
+      mapa().flush({ puntos: datos.puntos ?? [], recortado: datos.recortado ?? false, sinUbicar: datos.sinUbicar });
     }
     harness.detectChanges();
   }
@@ -229,6 +230,34 @@ describe('Panel de reclamos', () => {
     });
   });
 
+  describe('aviso de reclamos sin ubicar en el mapa', () => {
+    const enlace = () => Array.from(el().querySelectorAll('a')).find((a) => a.textContent?.includes('Ver en la lista')) as HTMLAnchorElement | undefined;
+
+    it('muestraElAvisoEnPluralConElEnlaceALaListaConLosMismosFiltros', async () => {
+      await abrir('?tipo=LUZ', { sinUbicar: 3 });
+
+      expect(texto()).toContain('3 reclamos sin ubicar no aparecen en el mapa');
+      expect(enlace()?.getAttribute('href')).toBe(`${BASE}?tipo=LUZ&ubicacionAConfirmar=true&vista=lista`);
+    });
+
+    it('muestraElAvisoEnSingular', async () => {
+      await abrir('', { sinUbicar: 1 });
+
+      expect(texto()).toContain('1 reclamo sin ubicar no aparece en el mapa');
+    });
+
+    it('conCeroOSinElCampoNoMuestraNada', async () => {
+      await abrir('', { sinUbicar: 0 });
+      expect(texto()).not.toContain('sin ubicar');
+      expect(enlace()).toBeUndefined();
+    });
+
+    it('sinElCampoNoMuestraNada', async () => {
+      await abrir();
+      expect(texto()).not.toContain('sin ubicar');
+    });
+  });
+
   describe('filtros en un renglón', () => {
     it('elDesplegableDeEstadoMuestraLaCantidadDeCadaUno', async () => {
       await abrir();
@@ -269,6 +298,40 @@ describe('Panel de reclamos', () => {
       l.flush(pagina([]));
       resumen().flush(RESUMEN);
       mapa().flush({ puntos: [], recortado: false });
+    });
+
+    it('laCasillaUbicacionAConfirmarVaALaUrlVuelveALaPrimeraPaginaYSeManda', async () => {
+      await abrir('?pagina=3&tipo=LUZ');
+      const casilla = el().querySelector('#filtro-ubicacion') as HTMLInputElement;
+      expect(casilla.checked).toBe(false);
+
+      casilla.checked = true;
+      casilla.dispatchEvent(new Event('change'));
+      await esperar();
+
+      expect(url()).toBe(`${BASE}?tipo=LUZ&ubicacionAConfirmar=true`);
+      const l = lista();
+      expect(l.request.params.get('ubicacionAConfirmar')).toBe('true');
+      expect(l.request.params.get('tipo')).toBe('LUZ');
+      expect(l.request.params.get('pagina')).toBe('0');
+      expect(resumen().request.params.get('ubicacionAConfirmar')).toBe('true');
+      expect(mapa().request.params.has('ubicacionAConfirmar')).toBe(false);
+      l.flush(pagina([]));
+      harness.detectChanges();
+      expect(texto()).toContain('No hay reclamos con la ubicación a confirmar con estos filtros.');
+      http.match((p) => p.url === '/api/panel/reclamos/mapa').forEach((m) => m.flush({ puntos: [], recortado: false, sinUbicar: 0 }));
+    });
+
+    it('conLaUrlLaCasillaapareceMarcadaYSeLimpiaConQuitarLosFiltros', async () => {
+      await abrir('?ubicacionAConfirmar=true&vista=lista', { reclamos: [] }, false);
+      expect((el().querySelector('#filtro-ubicacion') as HTMLInputElement).checked).toBe(true);
+
+      (Array.from(el().querySelectorAll('button')).find((b) => b.textContent?.includes('Quitar los filtros')) as HTMLButtonElement).click();
+      await esperar();
+
+      expect(url()).toBe(`${BASE}?vista=lista`);
+      http.match((p) => p.url === '/api/panel/reclamos').forEach((m) => m.flush(pagina([])));
+      http.match((p) => p.url === '/api/panel/reclamos/resumen').forEach((m) => m.flush(RESUMEN));
     });
 
     it('buscarConEnterPoneLaBusquedaEnLaUrl', async () => {

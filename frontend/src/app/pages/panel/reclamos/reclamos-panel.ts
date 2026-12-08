@@ -114,6 +114,7 @@ export class ReclamosPanel {
   protected readonly errorLista = signal(false);
   protected readonly puntos = signal<readonly PuntoReclamoDto[]>([]);
   protected readonly recortado = signal(false);
+  protected readonly sinUbicar = signal(0);
   protected readonly errorMapa = signal(false);
   protected readonly sinMapa = signal(false);
   protected readonly limite = signal<unknown>(null);
@@ -222,10 +223,12 @@ export class ReclamosPanel {
         next: (m) => {
           this.puntos.set(m.puntos);
           this.recortado.set(m.recortado);
+          this.sinUbicar.set(m.sinUbicar ?? 0);
         },
         error: () => {
           this.puntos.set([]);
           this.recortado.set(false);
+          this.sinUbicar.set(0);
           this.errorMapa.set(true);
         },
       });
@@ -302,6 +305,12 @@ export class ReclamosPanel {
     const valor = (evento.target as HTMLSelectElement).value;
     const filtros = { ...this.filtros(), [clave]: valor ? (clave === 'agente' ? Number(valor) : valor) : null } as FiltrosPanel;
     this.navegar({ filtros, pagina: 0 });
+  }
+
+  // Casilla "Ubicación a confirmar": se guarda en la URL y vuelve a la primera página.
+  protected cambiarUbicacion(evento: Event): void {
+    const ubicacionAConfirmar = (evento.target as HTMLInputElement).checked;
+    this.navegar({ filtros: { ...this.filtros(), ubicacionAConfirmar }, pagina: 0 });
   }
 
   // El orden se guarda en la URL; al cambiarlo se vuelve a la primera página.
@@ -429,6 +438,16 @@ export class ReclamosPanel {
       void this.router.navigate(['/', this.slug(), 'panel', 'reclamos', numero]);
     }
   }
+
+  protected textoSinUbicar(): string {
+    const n = this.sinUbicar();
+    return n === 1 ? '1 reclamo sin ubicar no aparece en el mapa' : `${n} reclamos sin ubicar no aparecen en el mapa`;
+  }
+
+  // La lista con los mismos filtros más "ubicación a confirmar".
+  protected readonly paramsListaSinUbicar = computed(() =>
+    aQueryParams({ ...this.pantalla(), filtros: { ...this.filtros(), ubicacionAConfirmar: true }, vista: 'lista', pagina: 0 }),
+  );
 
   protected cantidadDeEstado(estado: EstadoReclamo): number {
     return this.resumen()?.porEstado?.[estado] ?? 0;

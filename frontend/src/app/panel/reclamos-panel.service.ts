@@ -28,7 +28,7 @@ export class ReclamosPanelService {
   }
 
   mapa(filtros: FiltrosPanel): Observable<MapaReclamosDto> {
-    return this.http.get<MapaReclamosDto>(`${BASE}/reclamos/mapa`, { params: aParamsDeApi(filtros) });
+    return this.http.get<MapaReclamosDto>(`${BASE}/reclamos/mapa`, { params: aParamsDeApi(filtros, true, false) });
   }
 
   // Cuenta por estado: no lleva el filtro de estado, para que el desplegable muestre cuántos hay en cada uno.
