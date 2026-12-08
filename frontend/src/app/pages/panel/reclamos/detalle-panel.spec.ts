@@ -569,6 +569,9 @@ describe('DetallePanel', () => {
     const largo = 'Avenida Presidente Doctor Don Arturo Umberto Illia y Libertador General San Martín '.repeat(5);
     const f = crear('42', reclamo({ numero: 42, direccion: largo, descripcion: 'x'.repeat(500), historial: Array.from({ length: 40 }, (_, i) => ({ estadoAnterior: null, estado: 'ASIGNADO' as const, fecha: '2026-11-04T10:30:00', usuarioNombre: `Persona ${i}`, observacion: 'o'.repeat(300) })) }));
 
+    expect(seccion(f, 'Historial')?.querySelectorAll('li').length).toBe(5);
+    boton(f, 'Ver historial completo (40)').click();
+    f.detectChanges();
     expect(seccion(f, 'Historial')?.querySelectorAll('li').length).toBe(40);
   });
 
@@ -1168,6 +1171,84 @@ describe('DetallePanel', () => {
       const f = crear('42', SIN_PUNTO({ referencia: largo.slice(0, 200) + '<b>x</b>' }));
 
       expect(seccion(f, 'Ubicación a confirmar')!.querySelector('b')).toBeNull();
+    });
+  });
+
+  describe('peor caso: textos largos y listas largas', () => {
+    const LARGO = 'Nota muy larga del personal. '.repeat(20);
+    const movimiento = (i: number, observacion: string | null = null) => ({
+      estadoAnterior: i === 0 ? null : ('ASIGNADO' as const), estado: 'ASIGNADO' as const, fecha: `2026-11-${String(i + 1).padStart(2, '0')}T10:00:00`,
+      usuarioNombre: `Persona ${i}`, observacion, agente: { id: 4, nombre: 'Marcos Díaz' }, agenteAnterior: null,
+    });
+    const filasHistorial = (f: ComponentFixture<unknown>) => Array.from(seccion(f, 'Historial')!.querySelectorAll('ol > li'));
+    const cand = (n: number) => ({ numero: n, estado: 'RECIBIDO' as const, distanciaMetros: 10 + n, creadoEn: '2026-11-01T08:00:00', direccion: null, descripcion: `Descripción ${n} ` + 'x'.repeat(500) });
+
+    it('conMasDeCincoMovimientosMuestraLosUltimosCincoYUnBotonParaVerTodos', () => {
+      const f = crear('42', reclamo({ historial: Array.from({ length: 13 }, (_, i) => movimiento(i)) }));
+
+      expect(filasHistorial(f).length).toBe(5);
+      expect(filasHistorial(f)[4].textContent).toContain('Persona 12');
+      const b = boton(f, 'Ver historial completo (13)');
+      expect(b.getAttribute('aria-expanded')).toBe('false');
+      expect(b.getAttribute('aria-controls')).toBe('lista-historial');
+
+      b.click();
+      f.detectChanges();
+
+      expect(filasHistorial(f).length).toBe(13);
+      expect(boton(f, 'Ver menos').getAttribute('aria-expanded')).toBe('true');
+      expect(boton(f, 'Ver historial completo (13)')).toBeUndefined();
+    });
+
+    it('unaNotaLargaSeCortaYTieneVerMasQueLaDespliega', () => {
+      const f = crear('42', reclamo({ historial: [movimiento(0), movimiento(1, LARGO)] }));
+      const nota = seccion(f, 'Historial')!.querySelector('app-texto-recortable') as HTMLElement;
+
+      expect(nota.querySelector('.t')?.classList.contains('recortado')).toBe(true);
+      const mas = nota.querySelector('button.mas') as HTMLButtonElement;
+      expect(mas.textContent?.trim()).toBe('Ver más');
+      expect(mas.getAttribute('aria-expanded')).toBe('false');
+      expect(mas.getAttribute('aria-controls')).toBe(nota.querySelector('.t')?.id);
+
+      mas.click();
+      f.detectChanges();
+
+      expect(nota.querySelector('.t')?.classList.contains('recortado')).toBe(false);
+      expect(nota.querySelector('button.mas')?.textContent?.trim()).toBe('Ver menos');
+    });
+
+    it('conCincoCandidatosMuestraTresYVerDosMas', () => {
+      const f = crear('42', reclamo({ posiblesDuplicados: { candidatos: [1, 2, 3, 4, 5].map(cand) } }));
+      const t = seccion(f, 'Posibles duplicados')!;
+
+      expect(t.querySelectorAll('.dup-lista > li').length).toBe(3);
+      expect(t.textContent).toContain('Hay 5 reclamos parecidos cerca');
+      expect(t.querySelector('.dup-desc')?.getAttribute('title')).toContain('Descripción 1');
+
+      boton(f, 'Ver 2 más').click();
+      f.detectChanges();
+
+      expect(t.querySelectorAll('.dup-lista > li').length).toBe(5);
+      boton(f, 'Ver menos').click();
+      f.detectChanges();
+      expect(t.querySelectorAll('.dup-lista > li').length).toBe(3);
+    });
+
+    it('unaDescripcionLargaDelVecinoSeCortaConVerMas', () => {
+      const f = crear('42', reclamo({ descripcion: 'Pozo enorme. '.repeat(40) }));
+      const d = seccion(f, 'Qué reportó el vecino')!.querySelector('app-texto-recortable') as HTMLElement;
+
+      expect(d.querySelector('.t')?.classList.contains('recortado')).toBe(true);
+      expect(d.querySelector('button.mas')?.textContent?.trim()).toBe('Ver más');
+    });
+
+    it('unReclamoCortoNoTraeBotonesDeVerMas', () => {
+      const f = crear('42', reclamo({ posiblesDuplicados: { candidatos: [{ ...cand(1), descripcion: 'Pozo' }, { ...cand(2), descripcion: 'Otro' }] } }));
+
+      expect(el(f).querySelectorAll('button.mas').length).toBe(0);
+      expect(boton(f, 'Ver menos')).toBeUndefined();
+      expect(el(f).textContent).not.toContain('Ver historial completo');
+      expect(el(f).textContent).not.toMatch(/Ver \d+ más/);
     });
   });
 });

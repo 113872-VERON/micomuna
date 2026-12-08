@@ -1,0 +1,16 @@
+:host { display: block; min-width: 0; --salida: cubic-bezier(0.23, 1, 0.32, 1); }
+
+.t { display: block; white-space: pre-line; overflow-wrap: anywhere; }
+.t.recortado {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lineas); line-clamp: var(--lineas); overflow: hidden;
+}
+// Al abrir, el texto aparece con un fundido corto (el alto no se anima: el corte por renglones no se puede interpolar).
+.t.abierto { animation: aparece 180ms var(--salida); }
+@keyframes aparece { from { opacity: 0.35; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .t.abierto { animation: none; } }
+
+.mas {
+  display: inline-flex; align-items: center; min-height: 36px; margin: 0; padding: 0 2px; border: 0; background: none; font: inherit; font-weight: 700;
+  color: var(--p); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; touch-action: manipulation;
+}
+.mas:focus-visible { outline: 3px solid var(--p); outline-offset: 2px; border-radius: 4px; }

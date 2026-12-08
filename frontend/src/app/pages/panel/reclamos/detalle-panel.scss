@@ -107,7 +107,12 @@ select[aria-invalid='true'] { border-color: var(--error); background: var(--erro
 .dup-lista a { display: inline-flex; align-items: center; min-height: 32px; }
 .dup-lista .btn { margin-left: auto; }
 .dup-lista .ia-sub { flex: 1 1 100%; }
-.dup-desc { flex: 1 1 100%; min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+// El corte lleva también un tope de alto (2 renglones) por si el navegador ignora el line-clamp; el dato y la dirección se cortan igual.
+.dup-desc, .dup-lista .dup-datos {
+  flex: 1 1 100%; min-width: 0; line-height: 1.4; max-height: 2.8em; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden; overflow-wrap: anywhere;
+}
+.ver-mas { align-self: flex-start; }
 
 .ia-sub, .ia-aviso { font-size: 15px; }
 .ubicar { border-color: #e0a81b; background: #fffaf0; }

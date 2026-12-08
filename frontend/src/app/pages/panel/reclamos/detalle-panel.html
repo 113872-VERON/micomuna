@@ -23,7 +23,7 @@
       <section class="sub" aria-labelledby="t-reclamo">
         <h2 id="t-reclamo">Qué reportó el vecino</h2>
         <p class="tipo"><app-icono-tipo [codigo]="r.tipo" [tamano]="24" />{{ r.tipoNombre }}</p>
-        <p class="texto">{{ r.descripcion }}</p>
+        <app-texto-recortable class="texto" [texto]="r.descripcion" [lineas]="6" [umbral]="320" />
         @if (r.referencia) {
           <p class="dato"><span class="rotulo">Referencia</span>&ngsp;{{ r.referencia }}</p>
         }
@@ -93,6 +93,18 @@
         </div>
       </section>
       </div>
+
+      @if (r.duplicados.length > 0) {
+        <section class="bloque" aria-labelledby="t-duplicados">
+          <h2 id="t-duplicados">Reclamos vinculados ({{ r.duplicados.length }})</h2>
+          <p class="ayuda-c">Se descartaron como duplicados de este.</p>
+          <ul class="vinculados">
+            @for (n of r.duplicados; track n) {
+              <li><a [routerLink]="['/', slug(), 'panel', 'reclamos', n]">Reclamo N° {{ n }}</a></li>
+            }
+          </ul>
+        </section>
+      }
 
       @if (fotosDelTrabajo().length > 0) {
         <section class="bloque" aria-labelledby="t-trabajo-fotos">
@@ -270,8 +282,8 @@
           } @else if (candidatos().length > 0) {
             <p class="ia-linea" role="status">{{ textoCandidatos() }}</p>
             <p class="ia-sub">A 100 metros o menos, del mismo tipo y todavía abiertos. Si es el mismo problema, vinculalo: este reclamo se descarta como duplicado y el vecino sigue el avance del otro.</p>
-            <ul class="dup-lista">
-              @for (c of candidatos(); track c.numero) {
+            <ul class="dup-lista" id="lista-candidatos">
+              @for (c of candidatosVisibles(); track c.numero) {
                 <li>
                   <div class="h-arriba">
                     <a [routerLink]="['/', slug(), 'panel', 'reclamos', c.numero]">Reclamo N° {{ c.numero }}</a>
@@ -279,13 +291,18 @@
                     <button type="button" class="btn sec chico" [disabled]="sinDescarte() !== null || confirmandoNuevo()" [attr.title]="sinDescarte()"
                       [attr.aria-label]="'Es duplicado del reclamo N° ' + c.numero" (click)="esDuplicadoDe(c.numero)">Es duplicado del N° {{ c.numero }}</button>
                   </div>
-                  <p class="ia-sub">a {{ c.distanciaMetros }} m · {{ c.creadoEn | date: 'dd/MM/yyyy' }}@if (c.direccion) { · {{ c.direccion }}}</p>
+                  <p class="ia-sub dup-datos" [attr.title]="c.direccion">a {{ c.distanciaMetros }} m · {{ c.creadoEn | date: 'dd/MM/yyyy' }}@if (c.direccion) { · {{ c.direccion }}}</p>
                   @if (c.descripcion) {
                     <p class="dup-desc" [attr.title]="c.descripcion">{{ c.descripcion }}</p>
                   }
                 </li>
               }
             </ul>
+            @if (candidatos().length > CANDIDATOS_VISIBLES) {
+              <button type="button" class="btn sec chico ver-mas" [attr.aria-expanded]="candidatosTodos()" aria-controls="lista-candidatos" (click)="candidatosTodos.set(!candidatosTodos())">
+                {{ candidatosTodos() ? 'Ver menos' : 'Ver ' + (candidatos().length - CANDIDATOS_VISIBLES) + ' más' }}
+              </button>
+            }
             @if (sinDescarte()) {
               <p class="ia-sub">Mientras está en reparación no se puede vincular como duplicado. Si es un reclamo nuevo, marcalo como tal.</p>
             }
@@ -313,43 +330,36 @@
         </section>
       }
 
-      @if (r.duplicados.length > 0) {
-        <section class="bloque" aria-labelledby="t-duplicados">
-          <h2 id="t-duplicados">Reclamos vinculados ({{ r.duplicados.length }})</h2>
-          <p class="ayuda-c">Se descartaron como duplicados de este.</p>
-          <ul class="vinculados">
-            @for (n of r.duplicados; track n) {
-              <li><a [routerLink]="['/', slug(), 'panel', 'reclamos', n]">Reclamo N° {{ n }}</a></li>
-            }
-          </ul>
-        </section>
-      }
-
       <section class="bloque" aria-labelledby="t-historial">
         <h2 id="t-historial">Historial</h2>
-        <ol class="historial">
-          @for (c of r.historial; track $index) {
+        <ol class="historial" id="lista-historial">
+          @for (c of historialVisible(); track $index) {
             @if (esCambioDeTipo(c)) {
               <li class="h-tipo">
                 <div class="h-arriba">
                   <strong>{{ tituloDeCambio(c) }}</strong>&ngsp;<span class="h-fecha">{{ c.fecha | date: 'd/M/yyyy H:mm' }}</span>
                 </div>&ngsp;<span class="h-quien">{{ esUbicacion(c) ? 'Lo ubicó' : 'Lo cambió' }} {{ c.usuarioNombre || 'el sistema' }}</span>
                 @if (c.observacion) {
-                  &ngsp;<span class="h-obs">{{ c.observacion }}</span>
+                  &ngsp;<app-texto-recortable class="h-obs" [texto]="c.observacion" />
                 }
               </li>
             } @else {
             <li>
               <div class="h-arriba">
                 <app-chip-estado [estado]="c.estado" />&ngsp;<span class="h-fecha">{{ c.fecha | date: 'd/M/yyyy H:mm' }}</span>
-              </div>&ngsp;@if (textoDeAgente(c); as ag) {<span class="h-agente">{{ ag }}</span>&ngsp;}<span class="h-quien">{{ $first ? 'Lo envió ' : 'Lo cambió ' }}{{ c.usuarioNombre || 'el sistema' }}</span>
+              </div>&ngsp;@if (textoDeAgente(c); as ag) {<span class="h-agente">{{ ag }}</span>&ngsp;}<span class="h-quien">{{ c.estadoAnterior === null ? 'Lo envió ' : 'Lo cambió ' }}{{ c.usuarioNombre || 'el sistema' }}</span>
               @if (c.observacion) {
-                &ngsp;<span class="h-obs"><span class="rotulo">{{ c.estado === 'DESCARTADO' ? 'Motivo del descarte (interno)' : 'Observación (interna)' }}</span>&ngsp;{{ c.observacion }}</span>
+                &ngsp;<span class="h-obs"><span class="rotulo">{{ c.estado === 'DESCARTADO' ? 'Motivo del descarte (interno)' : 'Observación (interna)' }}</span>&ngsp;<app-texto-recortable [texto]="c.observacion" /></span>
               }
             </li>
             }
           }
         </ol>
+        @if (r.historial.length > HISTORIAL_VISIBLE) {
+          <button type="button" class="btn sec chico ver-mas" [attr.aria-expanded]="historialCompleto()" aria-controls="lista-historial" (click)="historialCompleto.set(!historialCompleto())">
+            {{ historialCompleto() ? 'Ver menos' : 'Ver historial completo (' + r.historial.length + ')' }}
+          </button>
+        }
       </section>
     </div>
   </div>
