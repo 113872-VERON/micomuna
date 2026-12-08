@@ -8,7 +8,7 @@ Resumen al 08/12/2026 (cierre del Sprint 4):
 | Parte | Herramientas | Pruebas | Cobertura |
 |---|---|---|---|
 | Backend | JUnit 5, Mockito, Spring Boot Test, base Oracle real en Docker | 941 en 78 clases | 95,6 % de líneas, 96,1 % de instrucciones (JaCoCo) |
-| Frontend | Vitest (el runner por defecto de Angular 22) | 1023 en 73 archivos | 86,7 % de líneas, 83,5 % de ramas (Vitest con V8) |
+| Frontend | Vitest (el runner por defecto de Angular 22) | 1033 en 73 archivos | 86,7 % de líneas, 83,5 % de ramas (Vitest con V8) |
 
 Todas pasan, y el CI de GitHub (`.github/workflows/ci.yml`) las corre en cada pull request: un PR no se mergea con
 pruebas en rojo.
@@ -77,7 +77,7 @@ El informe queda en `frontend/coverage/frontend/index.html` (git lo ignora). Tam
 |---|---|
 | Pruebas del backend con JUnit 5 y Mockito para login, reclamos y asignación | Login: `AuthServiceLoginTests` (Mockito) y `AuthControllerLoginTests`. Reclamos: `MisReclamosServiceTests`, `CambioDeEstadoServiceTests` (Mockito) y `ReclamoControllerTests`, `MisReclamosTests`, `PanelReclamosTests`. Asignación: `CambioDeEstadoServiceTests`, `AgenteReclamosServiceTests` (Mockito), `AsignarAgenteTests` y `AsignarAgenteConcurrenciaTests`. Ver la cobertura abajo. |
 | Pruebas del frontend en los componentes clave | Login, reportar reclamo, vecino, panel, agente y guards, con 90 % o más de líneas (tabla abajo). El criterio original decía Jasmine; el proyecto usa Vitest, que es el que trae Angular 22. |
-| Todas las pruebas pasan antes de la presentación | 941 + 1023 en verde (08/12/2026), y el CI las exige en cada PR. |
+| Todas las pruebas pasan antes de la presentación | 941 + 1033 en verde (08/12/2026), y el CI las exige en cada PR. |
 
 ### Cobertura de las funciones principales (backend)
 
