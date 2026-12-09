@@ -1,5 +1,6 @@
 <section class="nuevo" aria-labelledby="titulo-nuevo-usuario">
   @if (resultado(); as r) {
+   <div class="resultado">
     @if (r.invitacionEnviada) {
       <h1 id="titulo-nuevo-usuario" tabindex="-1">Invitación enviada</h1>
       <div class="aviso ok" role="status">
@@ -39,55 +40,93 @@
       }
       <a class="btn texto chico" [routerLink]="['/', slug(), 'panel', 'usuarios']">Volver a la lista</a>
     }
+   </div>
   } @else {
+    <a class="volver" [routerLink]="['/', slug(), 'panel', 'usuarios']">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+      Volver a usuarios
+    </a>
     <div class="titulo">
       <h1 id="titulo-nuevo-usuario" tabindex="-1">Nuevo usuario</h1>
-      <button type="button" class="icono" [appAyuda]="textoInfo" aria-label="Información sobre el alta de usuarios"><span class="material-symbols-outlined" aria-hidden="true">info</span></button>
+      <app-ayuda-info tema="el alta de usuarios" [texto]="textoInfo" />
     </div>
-    <form class="form" [formGroup]="form" (ngSubmit)="enviar()" novalidate>
-      <div class="par">
-        <div>
-          <label for="nuevo-nombre">Nombre y apellido</label>
-          <input id="nuevo-nombre" type="text" formControlName="nombre" autocomplete="off" enterkeyhint="next"
-            [attr.aria-invalid]="c.nombre.touched && c.nombre.invalid" aria-describedby="error-nuevo-nombre" />
-          @if (c.nombre.touched && c.nombre.invalid) {
-            <p class="msg-error" id="error-nuevo-nombre" role="alert">{{ mensajeNombre() }}</p>
-          }
+    <div class="cuerpo">
+      <form class="form" [formGroup]="form" (ngSubmit)="enviar()" novalidate>
+        <div class="par">
+          <div>
+            <label for="nuevo-nombre">Nombre y apellido</label>
+            <input id="nuevo-nombre" type="text" formControlName="nombre" autocomplete="off" enterkeyhint="next"
+              [attr.aria-invalid]="c.nombre.touched && c.nombre.invalid" aria-describedby="error-nuevo-nombre" />
+            @if (c.nombre.touched && c.nombre.invalid) {
+              <p class="msg-error" id="error-nuevo-nombre" role="alert">{{ mensajeNombre() }}</p>
+            }
+          </div>
+          <div>
+            <label for="nuevo-correo">Correo electrónico</label>
+            <input id="nuevo-correo" type="email" formControlName="correo" autocomplete="off" autocapitalize="none" spellcheck="false"
+              inputmode="email" enterkeyhint="next" placeholder="ejemplo@correo.com"
+              [attr.aria-invalid]="c.correo.touched && c.correo.invalid" aria-describedby="error-nuevo-correo" />
+            @if (c.correo.touched && c.correo.invalid) {
+              <p class="msg-error" id="error-nuevo-correo" role="alert">{{ mensajeCorreo() }}</p>
+            }
+          </div>
         </div>
-        <div>
-          <label for="nuevo-correo">Correo electrónico</label>
-          <input id="nuevo-correo" type="email" formControlName="correo" autocomplete="off" autocapitalize="none" spellcheck="false"
-            inputmode="email" enterkeyhint="next" placeholder="ejemplo@correo.com"
-            [attr.aria-invalid]="c.correo.touched && c.correo.invalid" aria-describedby="error-nuevo-correo" />
-          @if (c.correo.touched && c.correo.invalid) {
-            <p class="msg-error" id="error-nuevo-correo" role="alert">{{ mensajeCorreo() }}</p>
+
+        <!-- Radios nativos dentro de tarjetas: las flechas del teclado mueven la elección dentro del grupo y Tab entra y sale una sola vez. -->
+        <fieldset class="roles" role="radiogroup" aria-required="true" [class.con-error]="c.rol.touched && c.rol.invalid" [attr.aria-describedby]="c.rol.touched && c.rol.invalid ? 'error-nuevo-rol' : null">
+          <legend>¿Qué va a hacer?</legend>
+          <div class="tarjetas-rol">
+            @for (r of roles; track r.clave) {
+              <label class="rol-op">
+                <input type="radio" name="rol" formControlName="rol" [value]="r.clave" [attr.value]="r.clave" />
+                <span class="icono-rol" aria-hidden="true"><span class="material-symbols-outlined">{{ r.icono }}</span></span>
+                <span class="texto-rol"><b>{{ r.nombre }}</b><small>{{ r.descripcion }}</small></span>
+                <span class="tilde" aria-hidden="true"><span class="material-symbols-outlined">check</span></span>
+              </label>
+            }
+          </div>
+          @if (c.rol.touched && c.rol.invalid) {
+            <p class="msg-error" id="error-nuevo-rol" role="alert">Elegí qué va a hacer.</p>
           }
+        </fieldset>
+
+        @if (error(); as mensaje) {
+          <p class="msg-error caja-error" role="alert">{{ mensaje }}</p>
+        }
+
+        <div class="acciones fin">
+          <a class="btn sec" [routerLink]="['/', slug(), 'panel', 'usuarios']">Cancelar</a>
+          <button type="submit" class="btn pri" [disabled]="enviando()" [attr.aria-busy]="enviando()">
+            {{ enviando() ? 'Creando…' : 'Crear y enviar invitación' }}
+          </button>
         </div>
-      </div>
+      </form>
 
-      <fieldset class="roles" [class.con-error]="c.rol.touched && c.rol.invalid" [attr.aria-describedby]="c.rol.touched && c.rol.invalid ? 'error-nuevo-rol' : null">
-        <legend>¿Qué va a hacer?</legend>
-        @for (r of roles; track r.clave) {
-          <label class="rol-op">
-            <input type="radio" name="rol" formControlName="rol" [value]="r.clave" [attr.value]="r.clave" />
-            <span><b>{{ r.nombre }}</b><small>{{ r.descripcion }}</small></span>
-          </label>
-        }
-        @if (c.rol.touched && c.rol.invalid) {
-          <p class="msg-error" id="error-nuevo-rol" role="alert">Elegí qué va a hacer.</p>
-        }
-      </fieldset>
-
-      @if (error(); as mensaje) {
-        <p class="msg-error caja-error" role="alert">{{ mensaje }}</p>
-      }
-
-      <div class="acciones fin">
-        <a class="btn sec" [routerLink]="['/', slug(), 'panel', 'usuarios']">Cancelar</a>
-        <button type="submit" class="btn pri" [disabled]="enviando()" [attr.aria-busy]="enviando()">
-          {{ enviando() ? 'Creando…' : 'Crear y enviar invitación' }}
-        </button>
-      </div>
-    </form>
+      <aside class="despues" aria-label="Qué pasa después y qué permisos tiene cada rol">
+        <section aria-labelledby="t-despues">
+          <h2 id="t-despues">Qué pasa después</h2>
+          <ol class="pasos">
+            <li>Le llega un correo con un enlace de invitación. El enlace sirve una sola vez y vence a las 72 horas.</li>
+            <li>Elige su propia contraseña.</li>
+            <li>{{ pasoIngreso() }}</li>
+          </ol>
+        </section>
+        <section class="permisos" aria-labelledby="t-permisos" aria-live="polite">
+          <h2 id="t-permisos">Qué va a poder hacer</h2>
+          @for (g of grupoPermisos(); track g.rol) {
+            <div class="grupo-permisos">
+              <p class="rol-permisos">{{ g.nombre }}</p>
+              <ul>
+                @for (p of g.permisos; track p) {
+                  <li>{{ p }}</li>
+                }
+              </ul>
+            </div>
+          } @empty {
+            <p class="sin-rol">Elegí qué va a hacer para ver sus permisos.</p>
+          }
+        </section>
+      </aside>
+    </div>
   }
 </section>

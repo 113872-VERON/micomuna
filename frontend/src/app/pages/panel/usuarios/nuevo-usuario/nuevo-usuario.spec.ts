@@ -66,24 +66,126 @@ describe('NuevoUsuario', () => {
     http.expectNone((r) => r.method === 'POST');
   });
 
-  it('elBotonDeInformacionTieneNombreAccesibleYMuestraSuTexto', () => {
+  it('elBotonDeInformacionEsElComponenteComunDelPanelYMuestraSuTexto', () => {
     const f = crear();
-    const info = el(f).querySelector('.titulo button') as HTMLButtonElement;
+    const ayuda = el(f).querySelector('.titulo app-ayuda-info') as HTMLElement;
+    const info = ayuda.querySelector('button') as HTMLButtonElement;
 
-    expect(info.getAttribute('aria-label')).toBe('Información sobre el alta de usuarios');
+    expect(info.getAttribute('aria-label')).toBe('Más información sobre el alta de usuarios');
     expect(info.textContent?.trim()).toBe('info');
-    const ayuda = document.getElementById(info.getAttribute('aria-describedby')!)!;
-    expect(ayuda.textContent).toBe(
+    expect(el(f).querySelector('.titulo button.icono')).toBeNull();
+    const globito = ayuda.querySelector('[role="tooltip"]') as HTMLElement;
+    expect(info.getAttribute('aria-describedby')).toBe(globito.id);
+    expect(globito.textContent).toBe(
       'Le mandamos un correo con un enlace para que elija su propia contraseña.\n' +
         'Los vecinos no se dan de alta acá: se registran solos con el enlace de la comuna.',
     );
-    info.dispatchEvent(new Event('mouseenter'));
-    expect(ayuda.style.visibility).toBe('visible');
-    info.dispatchEvent(new Event('mouseleave'));
-    info.dispatchEvent(new Event('focus'));
-    expect(ayuda.style.visibility).toBe('visible');
+    info.click();
+    f.detectChanges();
+    expect(globito.classList.contains('abierto')).toBe(true);
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    expect(ayuda.style.visibility).toBe('hidden');
+    f.detectChanges();
+    expect(globito.classList.contains('abierto')).toBe(false);
+  });
+
+  it('arribaDelTituloHayUnEnlaceParaVolverALaLista', () => {
+    const f = crear();
+    const volver = el(f).querySelector('a.volver') as HTMLAnchorElement;
+
+    expect(volver.textContent?.trim()).toBe('Volver a usuarios');
+    expect(volver.getAttribute('href')).toBe('/salsipuedes-cordoba/panel/usuarios');
+    expect(volver.compareDocumentPosition(el(f).querySelector('h1')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  describe('roles', () => {
+    const grupo = (f: ComponentFixture<unknown>) => el(f).querySelector('[role="radiogroup"]') as HTMLElement;
+    const radios = (f: ComponentFixture<unknown>) => Array.from(grupo(f).querySelectorAll<HTMLInputElement>('input[type="radio"]'));
+    const permisos = (f: ComponentFixture<unknown>) => (el(f).querySelector('.permisos') as HTMLElement).textContent?.replace(/\s+/g, ' ') ?? '';
+    function elegirRol(f: ComponentFixture<unknown>, rol: string) {
+      const radio = radios(f).find((r) => r.value === rol)!;
+      radio.checked = true;
+      radio.dispatchEvent(new Event('change'));
+      f.detectChanges();
+    }
+
+    it('sonTresTarjetasEnUnGrupoDeRadiosConNombreYDescripcionYUnIcono', () => {
+      const f = crear();
+      const tarjetas = Array.from(grupo(f).querySelectorAll<HTMLElement>('label.rol-op'));
+
+      expect(grupo(f).getAttribute('role')).toBe('radiogroup');
+      expect(grupo(f).querySelector('legend')?.textContent).toBe('¿Qué va a hacer?');
+      expect(radios(f).map((r) => r.name)).toEqual(['rol', 'rol', 'rol']);
+      expect(tarjetas.map((t) => t.querySelector('b')?.textContent)).toEqual(['Personal administrativo', 'Agente', 'Administrador']);
+      expect(tarjetas[1].querySelector('small')?.textContent).toBe('Resuelve los reclamos que le asignan, desde el celular.');
+      expect(tarjetas.map((t) => t.querySelector('.icono-rol .material-symbols-outlined')?.textContent)).toEqual(['assignment_ind', 'construction', 'admin_panel_settings']);
+      expect(tarjetas.every((t) => t.querySelector('.tilde') !== null)).toBe(true);
+    });
+
+    it('unSoloRadioEsElegibleYElegirUnaTarjetaDesmarcaLasDemas', () => {
+      const f = crear();
+      elegirRol(f, 'AGENTE');
+      expect(radios(f).map((r) => r.checked)).toEqual([false, true, false]);
+
+      elegirRol(f, 'ADMIN_COMUNA');
+      expect(radios(f).map((r) => r.checked)).toEqual([false, false, true]);
+      expect(radios(f).every((r) => !r.disabled)).toBe(true);
+    });
+
+    it('lasFlechasDelTecladoSonLasDelRadioNativoYNoHaceFaltaNingunManejadorPropio', () => {
+      const f = crear();
+      const e = new KeyboardEvent('keydown', { key: 'ArrowRight', cancelable: true, bubbles: true });
+      radios(f)[0].dispatchEvent(e);
+
+      // Si el componente interceptara la tecla la cancelaría: el navegador mueve la elección entre radios del mismo nombre.
+      expect(e.defaultPrevented).toBe(false);
+      expect(new Set(radios(f).map((r) => r.name)).size).toBe(1);
+      expect(radios(f).every((r) => r.tabIndex === 0)).toBe(true);
+    });
+
+    it('sinRolElegidoLaColumnaPideElegirUnoYAlElegirMuestraLoQuePuedeHacer', () => {
+      const f = crear();
+      expect(permisos(f)).toContain('Elegí qué va a hacer para ver sus permisos.');
+      expect(el(f).querySelectorAll('.permisos li').length).toBe(0);
+
+      elegirRol(f, 'ADMINISTRATIVO');
+      expect(permisos(f)).not.toContain('Elegí qué va a hacer');
+      expect(permisos(f)).toContain('Personal administrativo');
+      expect(permisos(f)).toContain('Asigna cada reclamo a un agente.');
+      expect(permisos(f)).not.toContain('Da de alta usuarios');
+    });
+
+    it('losPermisosCambianSegunElRolElegido', () => {
+      const f = crear();
+      elegirRol(f, 'AGENTE');
+      expect(permisos(f)).toContain('Ve solo los reclamos que le asignaron');
+      expect(permisos(f)).toContain('Ve cómo llegar al lugar del reclamo.');
+      expect(permisos(f)).not.toContain('Asigna cada reclamo');
+
+      elegirRol(f, 'ADMIN_COMUNA');
+      expect(permisos(f)).toContain('Da de alta usuarios y cambia el rol de cada uno.');
+      expect(permisos(f)).toContain('Activa o desactiva usuarios');
+      expect(permisos(f)).not.toContain('Ve solo los reclamos que le asignaron');
+    });
+
+    it('laColumnaExplicaLosTresPasosYNombraLaComuna', () => {
+      const f = TestBed.createComponent(NuevoUsuario);
+      f.componentRef.setInput('slug', 'salsipuedes-cordoba');
+      f.componentRef.setInput('comuna', { nombre: 'Villa Demo', provincia: 'Córdoba', departamento: null, slug: 'villa-demo', tieneLogo: false, color: '#1d6aa8' });
+      f.detectChanges();
+      const pasos = Array.from(el(f).querySelectorAll('.pasos li')).map((li) => li.textContent?.trim());
+
+      expect(pasos.length).toBe(3);
+      expect(pasos[0]).toContain('vence a las 72 horas');
+      expect(pasos[2]).toBe('Entra a Villa Demo con su correo y su contraseña.');
+    });
+
+    it('sinRolElFormularioNoSeEnviaYLaTarjetaMarcaElError', () => {
+      const f = crear();
+      enviar(f, form(f));
+
+      expect(el(f).querySelector('fieldset .msg-error')?.textContent).toContain('Elegí qué va a hacer.');
+      expect(grupo(f).classList.contains('con-error')).toBe(true);
+    });
   });
 
   it('losTextosViejosYaNoEstanEnElFormulario', () => {

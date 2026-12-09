@@ -6971,16 +6971,52 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/usuarios",
+              "raw": "{{baseUrl}}/api/usuarios?orden=nombre&direccion=asc&pagina=0&tamanio=25",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "usuarios"
+              ],
+              "query": [
+                {
+                  "key": "orden",
+                  "value": "nombre"
+                },
+                {
+                  "key": "direccion",
+                  "value": "asc"
+                },
+                {
+                  "key": "pagina",
+                  "value": "0"
+                },
+                {
+                  "key": "tamanio",
+                  "value": "25"
+                },
+                {
+                  "key": "buscar",
+                  "value": "",
+                  "description": "Texto de 2 a 100 caracteres, en nombre y correo, sin distinguir mayúsculas ni tildes",
+                  "disabled": true
+                },
+                {
+                  "key": "rol",
+                  "value": "AGENTE",
+                  "description": "VECINO, ADMINISTRATIVO, AGENTE o ADMIN_COMUNA",
+                  "disabled": true
+                },
+                {
+                  "key": "estado",
+                  "value": "PENDIENTE",
+                  "description": "ACTIVO, INACTIVO o PENDIENTE",
+                  "disabled": true
+                }
               ]
             },
-            "description": "Todos los usuarios de la comuna del token (vecinos y personal), ordenados por nombre. Solo ADMIN_COMUNA. Nunca trae la clave."
+            "description": "Una página de los usuarios de la comuna del token (vecinos y personal), con filtros (buscar, rol, estado), orden (nombre, correo, rol, estado, creadoEn; asc o desc) y paginación (pagina desde 0, tamanio de 1 a 100). Trae también total, porEstado y porRol: las cantidades con los otros filtros aplicados, para las insignias. Solo ADMIN_COMUNA. Nunca trae la clave."
           },
           "response": [
             {
@@ -6989,13 +7025,49 @@
                 "method": "GET",
                 "header": [],
                 "url": {
-                  "raw": "{{baseUrl}}/api/usuarios",
+                  "raw": "{{baseUrl}}/api/usuarios?orden=nombre&direccion=asc&pagina=0&tamanio=25",
                   "host": [
                     "{{baseUrl}}"
                   ],
                   "path": [
                     "api",
                     "usuarios"
+                  ],
+                  "query": [
+                    {
+                      "key": "orden",
+                      "value": "nombre"
+                    },
+                    {
+                      "key": "direccion",
+                      "value": "asc"
+                    },
+                    {
+                      "key": "pagina",
+                      "value": "0"
+                    },
+                    {
+                      "key": "tamanio",
+                      "value": "25"
+                    },
+                    {
+                      "key": "buscar",
+                      "value": "",
+                      "description": "Texto de 2 a 100 caracteres, en nombre y correo, sin distinguir mayúsculas ni tildes",
+                      "disabled": true
+                    },
+                    {
+                      "key": "rol",
+                      "value": "AGENTE",
+                      "description": "VECINO, ADMINISTRATIVO, AGENTE o ADMIN_COMUNA",
+                      "disabled": true
+                    },
+                    {
+                      "key": "estado",
+                      "value": "PENDIENTE",
+                      "description": "ACTIVO, INACTIVO o PENDIENTE",
+                      "disabled": true
+                    }
                   ]
                 }
               },
@@ -7019,7 +7091,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Responde 200', () => pm.response.to.have.status(200));",
-                  "pm.test('Es una lista de usuarios', () => { const l = pm.response.json(); pm.expect(l).to.be.an('array').and.not.empty; pm.expect(l[0]).to.have.property('estado'); });"
+                  "pm.test('Es una página de usuarios', () => { const p = pm.response.json(); pm.expect(p.usuarios).to.be.an('array').and.not.empty; pm.expect(p.usuarios[0]).to.have.property('estado'); pm.expect(p).to.have.all.keys('usuarios', 'pagina', 'tamanio', 'total', 'porEstado', 'porRol'); pm.expect(p.total).to.be.at.least(p.usuarios.length); });"
                 ]
               }
             }

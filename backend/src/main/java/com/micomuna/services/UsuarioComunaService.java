@@ -1,10 +1,10 @@
 package com.micomuna.services;
 
-import java.text.Collator;
-import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -16,17 +16,24 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import com.micomuna.dtos.ActualizarUsuarioRequest;
 import com.micomuna.dtos.CrearUsuarioRequest;
+import com.micomuna.dtos.PaginaUsuariosDto;
 import com.micomuna.dtos.UsuarioComunaDto;
 import com.micomuna.dtos.UsuarioCreadoDto;
 import com.micomuna.entities.Comuna;
 import com.micomuna.entities.Usuario;
+import com.micomuna.enums.DireccionOrden;
+import com.micomuna.enums.EstadoUsuario;
+import com.micomuna.enums.OrdenUsuarios;
 import com.micomuna.enums.Rol;
 import com.micomuna.enums.TipoCodigo;
 import com.micomuna.exceptions.ConflictoException;
 import com.micomuna.exceptions.CorreoNoEnviadoException;
 import com.micomuna.exceptions.PeticionInvalidaException;
 import com.micomuna.exceptions.RecursoNoEncontradoException;
+import com.micomuna.models.FiltrosDeUsuarios;
+import com.micomuna.models.FiltrosDelPanel;
 import com.micomuna.repositories.ComunaRepository;
+import com.micomuna.repositories.ListadoUsuariosRepository;
 import com.micomuna.repositories.UsuarioRepository;
 import com.micomuna.security.ComunaActual;
 import com.micomuna.security.UsuarioAutenticado;
@@ -45,22 +52,99 @@ public class UsuarioComunaService {
 
 	private static final String CORREO_REPETIDO = "Ya hay un usuario con ese correo en esta comuna.";
 
+	public static final int TEXTO_MINIMO = 2;
+	public static final int TEXTO_MAXIMO = 100;
+
 	private final UsuarioRepository usuarios;
+	private final ListadoUsuariosRepository listado;
 	private final ComunaRepository comunas;
 	private final ComunaActual comunaActual;
 	private final CodigoService codigos;
 	private final InvitacionService invitaciones;
 	private final TransactionTemplate transaccion;
 
-	// Ordenados por nombre sin distinguir mayúsculas ni tildes ("Ávila" junto a "Avila"); a igual nombre, por id.
+	// Una página de usuarios de la comuna del token, con filtros, orden y las cantidades para las insignias. Cualquier valor
+	// inválido es un 400 (VALIDACION). El nombre se ordena sin distinguir mayúsculas ni tildes ("Ávila" junto a "Avila").
 	@Transactional(readOnly = true)
-	public List<UsuarioComunaDto> listar() {
-		Collator collator = Collator.getInstance(Locale.forLanguageTag("es-AR"));
-		collator.setStrength(Collator.PRIMARY);
-		return usuarios.findByComunaId(comunaActual.id()).stream()
-				.sorted(Comparator.comparing(Usuario::getNombre, collator).thenComparing(Usuario::getId))
-				.map(UsuarioComunaDto::desde)
-				.toList();
+	public PaginaUsuariosDto listar(String buscar, String rol, String estado, String orden, String direccion, int pagina,
+			int tamanio) {
+		FiltrosDeUsuarios filtros = new FiltrosDeUsuarios(interpretarRol(rol), interpretarEstado(estado),
+				interpretarTexto(buscar));
+		OrdenUsuarios ordenInterpretado = OrdenUsuarios.interpretar(orden);
+		if (ordenInterpretado == null) {
+			throw new PeticionInvalidaException("VALIDACION",
+					"El orden tiene que ser nombre, correo, rol, estado o creadoEn.");
+		}
+		// Acá el predeterminado es ascendente (DireccionOrden.interpretar usa descendente para el panel de reclamos).
+		DireccionOrden direccionInterpretada = direccion == null || direccion.isBlank() ? DireccionOrden.ASC
+				: DireccionOrden.interpretar(direccion);
+		if (direccionInterpretada == null) {
+			throw new PeticionInvalidaException("VALIDACION", "La dirección tiene que ser asc o desc.");
+		}
+
+		Long comuna = comunaActual.id();
+		List<UsuarioComunaDto> filas = listado.listar(comuna, filtros, ordenInterpretado, direccionInterpretada, pagina, tamanio)
+				.stream().map(UsuarioComunaDto::desde).toList();
+		return new PaginaUsuariosDto(filas, pagina, tamanio, listado.contar(comuna, filtros),
+				completarEstados(listado.contarPorEstado(comuna, filtros)), completarRoles(listado.contarPorRol(comuna, filtros)));
+	}
+
+	private static Rol interpretarRol(String rol) {
+		if (rol == null || rol.isBlank()) {
+			return null;
+		}
+		try {
+			Rol interpretado = Rol.valueOf(rol.strip().toUpperCase(Locale.ROOT));
+			if (interpretado != Rol.SUPERADMIN) {
+				return interpretado;
+			}
+		} catch (IllegalArgumentException e) {
+			// cae al error de abajo
+		}
+		throw new PeticionInvalidaException("VALIDACION", "El rol tiene que ser VECINO, ADMINISTRATIVO, AGENTE o ADMIN_COMUNA.");
+	}
+
+	private static EstadoUsuario interpretarEstado(String estado) {
+		if (estado == null || estado.isBlank()) {
+			return null;
+		}
+		try {
+			return EstadoUsuario.valueOf(estado.strip().toUpperCase(Locale.ROOT));
+		} catch (IllegalArgumentException e) {
+			throw new PeticionInvalidaException("VALIDACION", "El estado tiene que ser ACTIVO, INACTIVO o PENDIENTE.");
+		}
+	}
+
+	// Vacío o ausente no filtra; si no, de 2 a 100 caracteres. Se guarda en minúsculas y sin tildes.
+	private static String interpretarTexto(String buscar) {
+		String buscado = buscar == null ? "" : buscar.strip();
+		if (buscado.isEmpty()) {
+			return null;
+		}
+		if (buscado.length() < TEXTO_MINIMO || buscado.length() > TEXTO_MAXIMO) {
+			throw new PeticionInvalidaException("VALIDACION",
+					"Buscá con un texto de " + TEXTO_MINIMO + " a " + TEXTO_MAXIMO + " caracteres.");
+		}
+		return FiltrosDelPanel.normalizar(buscado);
+	}
+
+	private static Map<EstadoUsuario, Long> completarEstados(Map<EstadoUsuario, Long> contados) {
+		Map<EstadoUsuario, Long> todos = new EnumMap<>(EstadoUsuario.class);
+		for (EstadoUsuario e : EstadoUsuario.values()) {
+			todos.put(e, contados.getOrDefault(e, 0L));
+		}
+		return todos;
+	}
+
+	// Los cuatro roles de la comuna (el superadmin no pertenece a ninguna).
+	private static Map<Rol, Long> completarRoles(Map<Rol, Long> contados) {
+		Map<Rol, Long> todos = new EnumMap<>(Rol.class);
+		for (Rol r : Rol.values()) {
+			if (r != Rol.SUPERADMIN) {
+				todos.put(r, contados.getOrDefault(r, 0L));
+			}
+		}
+		return todos;
 	}
 
 	// El usuario queda sin contraseña (pendiente) y elige la suya con la invitación. El correo sale después de

@@ -186,13 +186,14 @@ class UsuarioControllerTests {
 
 		listar(tokenAdminA)
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$[*].nombre").value(contains("Admin A", "ana", "Ávila", "Beto", "Zoe")))
-				.andExpect(jsonPath("$[*].estado").value(contains("ACTIVO", "PENDIENTE", "INACTIVO", "INACTIVO", "ACTIVO")))
-				.andExpect(jsonPath("$[1].rol").value("AGENTE"))
-				.andExpect(jsonPath("$[1].correo").value("ana@mail.com"))
-				.andExpect(jsonPath("$[1].creadoEn").exists())
-				.andExpect(jsonPath("$[0].claveHash").doesNotExist())
-				.andExpect(jsonPath("$[0].clave").doesNotExist())
+				.andExpect(jsonPath("$.total").value(5))
+				.andExpect(jsonPath("$.usuarios[*].nombre").value(contains("Admin A", "ana", "Ávila", "Beto", "Zoe")))
+				.andExpect(jsonPath("$.usuarios[*].estado").value(contains("ACTIVO", "PENDIENTE", "INACTIVO", "INACTIVO", "ACTIVO")))
+				.andExpect(jsonPath("$.usuarios[1].rol").value("AGENTE"))
+				.andExpect(jsonPath("$.usuarios[1].correo").value("ana@mail.com"))
+				.andExpect(jsonPath("$.usuarios[1].creadoEn").exists())
+				.andExpect(jsonPath("$.usuarios[0].claveHash").doesNotExist())
+				.andExpect(jsonPath("$.usuarios[0].clave").doesNotExist())
 				.andExpect(content().string(not(containsString("aaron@mail.com"))))
 				.andExpect(content().string(not(containsString("$2a$"))));
 	}

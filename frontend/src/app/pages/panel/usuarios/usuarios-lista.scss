@@ -1,0 +1,93 @@
+// Filtros, orden por título y paginación de la lista de usuarios (mismo lenguaje que la lista de reclamos).
+// Los estilos de la tabla y de las filas están en usuarios.scss.
+
+// ---- Filtros: una fila con la búsqueda y los dos selectores ----
+.filtros { display: grid; grid-template-columns: minmax(220px, 2.4fr) minmax(170px, 1fr) minmax(170px, 1fr); gap: 12px; align-items: start; }
+.f-buscar, .f-rol, .f-estado, .f-orden { min-width: 0; }
+.f-buscar { position: relative; }
+.lupa { display: none; position: absolute; left: 12px; top: 40px; font-size: 24px; color: var(--sub); pointer-events: none; }
+.ayuda-c { margin-top: 6px; font-size: 15px; color: var(--sub); }
+.pie-filtros { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px; min-height: 34px; }
+.cantidad { margin: 0; color: var(--sub); font-size: 16px; }
+.btn.texto { background: transparent; color: var(--p); text-decoration: underline; }
+
+// "Ordenar por" es para las tarjetas del celular: en escritorio la tabla se ordena desde sus títulos.
+.campos-orden { display: flex; flex-wrap: wrap; gap: 8px; }
+.campos-orden select { flex: 1 1 120px; min-width: 0; }
+.direccion-orden {
+  flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 52px; box-sizing: border-box; padding: 0 14px;
+  border: 2px solid var(--borde); border-radius: 12px; background: #fff; color: var(--tinta); font: inherit; font-size: 17px; font-weight: 600; white-space: nowrap;
+  cursor: pointer; touch-action: manipulation; user-select: none; transition: transform 120ms var(--salida), background-color 120ms ease;
+  &:active { transform: scale(0.97); }
+  &:focus-visible { outline: 3px solid var(--p); outline-offset: 2px; }
+  .flecha-orden { opacity: 1; color: var(--p); }
+}
+@media (hover: hover) and (pointer: fine) { .direccion-orden:hover { background: var(--ayuda); } }
+
+// La flecha del orden: apunta hacia abajo (de mayor a menor) y gira 180° cuando es de menor a mayor.
+.flecha-orden { flex: none; font-size: 18px; transition: transform 150ms var(--salida), opacity 150ms var(--salida); &.asc { transform: rotate(180deg); } }
+
+// Los títulos ordenables: el botón ocupa todo el título (con margen negativo para que el toque sea grande sin agrandar la fila).
+.orden-col {
+  display: inline-flex; align-items: center; gap: 2px; margin: -8px -8px; padding: 8px; border: 0; border-radius: 8px; background: transparent; color: inherit;
+  font: inherit; white-space: nowrap; cursor: pointer; touch-action: manipulation; user-select: none; transition: transform 120ms var(--salida), color 120ms ease;
+  &:active { transform: scale(0.97); }
+  &:focus-visible { outline: 3px solid var(--p); outline-offset: 0; }
+  .flecha-orden { opacity: 0; }
+  &.activo { color: var(--tinta); font-weight: 700; .flecha-orden { opacity: 1; } }
+  &:focus-visible .flecha-orden { opacity: 0.5; }
+  &.activo:focus-visible .flecha-orden { opacity: 1; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .orden-col:hover { color: var(--tinta); }
+  .orden-col:not(.activo):hover .flecha-orden { opacity: 0.5; }
+}
+
+// ---- Paginación ----
+.lista-scroll { display: flex; flex-direction: column; gap: 12px; }
+.paginas { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; padding: 4px 0; flex: none; }
+.por-pagina { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; label { margin: 0; } }
+.por-pagina select { width: auto; height: 40px; min-height: 40px; padding: 0 10px; font-size: 16px; }
+.grupo-paginas { display: inline-flex; align-items: center; gap: 12px; margin-left: auto; }
+.pagina-actual { font-size: 16px; color: var(--sub); white-space: nowrap; b { color: var(--tinta); } }
+.paginas .btn {
+  min-height: 40px; padding: 0 12px; gap: 2px; transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1), opacity 150ms ease;
+  &:disabled { opacity: 0.45; }
+  .material-symbols-outlined { font-size: 22px; }
+}
+
+// Cada página entra con un fade corto y 4px de desplazamiento; las primeras 6 filas se escalonan 25 ms. Corre cuando las filas se crean
+// (al cambiar de página, de orden o de filtros), no al cambiar un rol ni al activar o desactivar.
+@keyframes entra { from { opacity: 0; transform: translateY(4px); } }
+.entra { animation: entra 160ms cubic-bezier(0.23, 1, 0.32, 1) backwards; animation-delay: calc(min(var(--i, 0), 5) * 25ms); }
+
+@media (prefers-reduced-motion: reduce) {
+  @keyframes entra { from { opacity: 0; } }
+  .flecha-orden { transition: opacity 150ms var(--salida); }
+  .orden-col:active, .direccion-orden:active { transform: none; }
+}
+
+@media (max-width: 1023px) { .f-orden.solo-celular { display: block; } }
+@media (max-width: 900px) { .filtros { grid-template-columns: 1fr 1fr; } .f-buscar { grid-column: 1 / -1; } }
+@media (max-width: 520px) { .filtros { grid-template-columns: 1fr; } .grupo-paginas { margin-left: 0; width: 100%; justify-content: space-between; } }
+
+// Escritorio: la búsqueda y los dos selectores en una sola fila, y "Ordenar por" no hace falta.
+@media (min-width: 1024px) {
+  .filtros { grid-template-columns: minmax(260px, 2.4fr) minmax(220px, 1fr) minmax(230px, 1fr); max-width: 1040px; }
+  .f-orden.solo-celular { display: none; }
+  .lupa { display: block; }
+  .f-buscar input { padding-left: 46px; }
+}
+
+// Pantalla de compu con alto suficiente: la página no scrollea. Arriba quedan fijos la cabecera y los filtros; la tabla scrollea sola
+// y la paginación queda debajo. El alto del panel (--alto-panel) lo pone el componente al medir. Mismo criterio que PANTALLA_FIJA (usuarios.ts).
+@media (min-width: 1024px) and (min-height: 600px) {
+  :host { position: relative; height: var(--alto-panel, calc(100dvh - 160px)); overflow: hidden; gap: 10px; }
+  :host > * { flex: none; }
+  :host > .lista-scroll {
+    position: relative; flex: 1 1 0; min-height: 0; overflow: auto; overscroll-behavior: contain;
+    &:focus-visible { outline: 3px solid var(--p); outline-offset: -3px; }
+  }
+  .tarjeta { overflow: visible; }
+  th { position: sticky; top: 0; z-index: 2; border-bottom: 0; box-shadow: inset 0 -2px 0 #cbd2d9; }
+}

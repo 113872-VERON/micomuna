@@ -6,31 +6,65 @@
   </a>
 </div>
 
-@if (cargando()) {
-  <p class="estado-vacio" aria-live="polite">Cargando los usuarios…</p>
-} @else if (errorCarga()) {
+@if (errorCarga()) {
   <div class="estado-vacio" role="alert">
     <p>No pudimos cargar los usuarios.</p>
-    <button type="button" class="btn sec chico" (click)="cargar()">Reintentar</button>
+    <button type="button" class="btn sec chico" (click)="reintentar()">Reintentar</button>
   </div>
+} @else if (!datos()) {
+  <p class="estado-vacio" aria-live="polite">Cargando los usuarios…</p>
 } @else {
-  <div class="filtros" role="search" aria-label="Buscar usuarios">
+  <div class="filtros" role="search" aria-label="Buscar y filtrar usuarios">
     <div class="f-buscar">
-      <label for="buscar-usuario">Buscar</label>
+      <label for="buscar-usuario">Buscar por nombre o correo</label>
+      <span class="material-symbols-outlined lupa" aria-hidden="true">search</span>
       <input id="buscar-usuario" type="search" placeholder="Nombre o correo" autocomplete="off" autocapitalize="none" spellcheck="false"
-        enterkeyhint="search" [value]="busqueda()" (input)="cambiarBusqueda($event)" />
+        enterkeyhint="search" [attr.maxlength]="maxBuscar" [value]="busqueda()" [attr.aria-describedby]="busquedaCorta() ? 'ayuda-buscar' : null"
+        (input)="escribirBusqueda($event)" (keydown.enter)="buscar()" />
+      @if (busquedaCorta(); as t) {
+        <p id="ayuda-buscar" class="ayuda-c">{{ t }}</p>
+      }
     </div>
     <div class="f-rol">
       <label for="filtro-rol">Rol</label>
       <select id="filtro-rol" (change)="cambiarFiltroRol($event)">
-        <option value="" [selected]="filtroRol() === ''">Todos los roles</option>
+        <option value="" [selected]="!pantalla().rol">Todos los roles{{ cuentaTodos('porRol') }}</option>
         @for (r of roles; track r.clave) {
-          <option [value]="r.clave" [selected]="filtroRol() === r.clave">{{ r.nombre }}</option>
+          <option [value]="r.clave" [selected]="pantalla().rol === r.clave">{{ r.nombre }}{{ cuentaRol(r.clave) }}</option>
         }
       </select>
     </div>
+    <div class="f-estado">
+      <label for="filtro-estado">Estado</label>
+      <select id="filtro-estado" (change)="cambiarFiltroEstado($event)">
+        <option value="" [selected]="!pantalla().estado">Todos los estados{{ cuentaTodos('porEstado') }}</option>
+        @for (e of estados; track e.clave) {
+          <option [value]="e.clave" [selected]="pantalla().estado === e.clave">{{ e.nombre }}{{ cuentaEstado(e.clave) }}</option>
+        }
+      </select>
+    </div>
+    <!-- "Ordenar por" es para las tarjetas del celular: en escritorio, la tabla se ordena desde sus títulos (mismo orden y dirección). -->
+    <div class="f-orden solo-celular">
+      <label for="filtro-orden">Ordenar por</label>
+      <div class="campos-orden">
+        <select id="filtro-orden" (change)="cambiarOrden($event)">
+          @for (o of ordenes; track o.valor) {
+            <option [value]="o.valor" [selected]="orden() === o.valor">{{ o.nombre }}</option>
+          }
+        </select>
+        <button type="button" id="direccion-orden" class="direccion-orden" [attr.aria-label]="'Invertir el orden. Ahora: ' + textoDireccionActual()" (click)="invertirOrden()">
+          <span class="material-symbols-outlined flecha-orden" [class.asc]="direccion() === 'asc'" aria-hidden="true">arrow_downward</span>
+          {{ textoDireccionActual() }}
+        </button>
+      </div>
+    </div>
   </div>
-  <p class="cantidad" aria-live="polite">{{ cantidad() }}</p>
+  <div class="pie-filtros">
+    <p class="cantidad" aria-live="polite">{{ cantidad() }}</p>
+    @if (hayFiltros()) {
+      <button type="button" class="btn texto chico" (click)="limpiarFiltros()">Quitar filtros</button>
+    }
+  </div>
 
   @if (avisoArriba(); as a) {
     <div class="aviso" [class.ok]="a.tipo === 'ok'" [class.error]="a.tipo === 'error'" [attr.role]="a.tipo === 'ok' ? 'status' : 'alert'">
@@ -38,11 +72,11 @@
     </div>
   }
 
-  @if (filtrados().length === 0) {
+  @if (usuarios().length === 0) {
     <div class="estado-vacio">
       @if (hayFiltros()) {
         <p><b>No hay usuarios que coincidan</b></p>
-        <p>Probá con otra búsqueda o con otro rol.</p>
+        <p>Probá con otra búsqueda o con otro filtro.</p>
         <button type="button" class="btn sec chico" (click)="limpiarFiltros()">Ver todos</button>
       } @else {
         <p><b>Todavía no hay usuarios</b></p>
@@ -59,17 +93,25 @@
         <span class="material-symbols-outlined" aria-hidden="true">info</span>Reglas
       </button>
     </div>
+    <div class="lista-scroll" #listaScroll tabindex="0" role="region" aria-label="Usuarios de esta página, con desplazamiento" [attr.aria-busy]="cargando()">
     <div class="tarjeta">
       <table>
         <caption class="solo-lector">Usuarios de la comuna</caption>
         <thead>
-          <tr><th scope="col">Nombre</th><th scope="col">Correo</th><th scope="col">Rol</th><th scope="col"><span class="th-con-ayuda">Estado <button type="button" class="icono" [appAyuda]="textoEstados" aria-label="Qué significa cada estado"><span class="material-symbols-outlined" aria-hidden="true">info</span></button></span></th><th scope="col"><span class="th-con-ayuda">Acciones <button type="button" class="icono" [appAyuda]="textoAcciones" aria-label="Reglas para desactivar usuarios"><span class="material-symbols-outlined" aria-hidden="true">info</span></button></span></th></tr>
+          <tr>
+            <th scope="col" [attr.aria-sort]="ariaSort('nombre')"><ng-container *ngTemplateOutlet="titulo; context: { clave: 'nombre', texto: 'Nombre' }" /></th>
+            <th scope="col" [attr.aria-sort]="ariaSort('correo')"><ng-container *ngTemplateOutlet="titulo; context: { clave: 'correo', texto: 'Correo' }" /></th>
+            <th scope="col" [attr.aria-sort]="ariaSort('rol')"><ng-container *ngTemplateOutlet="titulo; context: { clave: 'rol', texto: 'Rol' }" /></th>
+            <th scope="col" [attr.aria-sort]="ariaSort('estado')"><span class="th-con-ayuda"><ng-container *ngTemplateOutlet="titulo; context: { clave: 'estado', texto: 'Estado' }" /> <button type="button" class="icono" [appAyuda]="textoEstados" aria-label="Qué significa cada estado"><span class="material-symbols-outlined" aria-hidden="true">info</span></button></span></th>
+            <th scope="col"><span class="th-con-ayuda">Acciones <button type="button" class="icono" [appAyuda]="textoAcciones" aria-label="Reglas para desactivar usuarios"><span class="material-symbols-outlined" aria-hidden="true">info</span></button></span></th>
+          </tr>
         </thead>
         <tbody>
-          @for (u of filtrados(); track u.id) {
-            <tr class="fila" [class.propia]="esPropio(u)" [attr.data-usuario]="u.id">
-              <td class="c-nombre"><b>{{ u.nombre }}</b>@if (esPropio(u)) { <span class="vos">(vos)</span> }</td>
-              <td class="c-correo">{{ u.correo }}</td>
+          @for (f of filas(); track f.clave) {
+            @let u = f.usuario;
+            <tr class="fila entra" [style.--i]="$index" [class.propia]="esPropio(u)" [attr.data-usuario]="u.id">
+              <td class="c-nombre"><span class="recorte" [attr.title]="u.nombre"><b>{{ u.nombre }}</b></span>@if (esPropio(u)) { <span class="vos">(vos)</span> }</td>
+              <td class="c-correo"><span class="recorte" [attr.title]="u.correo">{{ u.correo }}</span></td>
               <td class="c-rol">
                 <label class="solo-lector" [for]="'rol-' + u.id">Rol de {{ u.nombre }}</label>
                 <select
@@ -108,19 +150,27 @@
                 }
               </td>
               <td class="c-acciones">
-                <div class="acciones">
+                <div class="iconos">
                   @if (esPropio(u)) {
-                    <button type="button" [id]="'estado-' + u.id" class="btn sec chico peligro" aria-disabled="true" [appAyuda]="motivoPropio" [attr.aria-label]="'Desactivar a ' + u.nombre">Desactivar</button>
+                    <button type="button" [id]="'estado-' + u.id" class="icono peligro" aria-disabled="true" [appAyuda]="motivoPropio" [attr.aria-label]="'Desactivar a ' + u.nombre">
+                      <span class="material-symbols-outlined" aria-hidden="true">person_off</span>
+                    </button>
                   } @else if (u.estado === 'INACTIVO') {
-                    <button type="button" [id]="'estado-' + u.id" class="btn sec chico" [disabled]="ocupado() === u.id" [attr.aria-label]="'Activar a ' + u.nombre" (click)="pedirCambioDeEstado(u, true)">Activar</button>
+                    <button type="button" [id]="'estado-' + u.id" class="icono" [disabled]="ocupado() === u.id" appAyuda="Reactivar" [appAyudaDescribe]="false" [attr.aria-label]="'Reactivar a ' + u.nombre" (click)="pedirCambioDeEstado(u, true)">
+                      <span class="material-symbols-outlined" aria-hidden="true">how_to_reg</span>
+                    </button>
                   } @else {
                     @if (u.estado === 'PENDIENTE') {
-                      <button type="button" class="btn sec chico" [disabled]="hayPedido()" [attr.aria-label]="nombreReenviar(u)" (click)="reenviar(u)">
-                        {{ enviandoInvitacion(u) ? 'Enviando…' : 'Reenviar invitación' }}
+                      <button type="button" class="icono" [disabled]="hayPedido()" appAyuda="Reenviar invitación" [appAyudaDescribe]="false" [attr.aria-label]="nombreReenviar(u)" (click)="reenviar(u)">
+                        <span class="material-symbols-outlined" aria-hidden="true">{{ enviandoInvitacion(u) ? 'hourglass_top' : 'forward_to_inbox' }}</span>
                       </button>
-                      <button type="button" [id]="'corregir-' + u.id" class="btn sec chico" [disabled]="ocupado() === u.id" [attr.aria-label]="'Modificar el correo de ' + u.nombre" (click)="abrirCorreccion(u)">Modificar el correo</button>
+                      <button type="button" [id]="'corregir-' + u.id" class="icono" [disabled]="ocupado() === u.id" appAyuda="Modificar el correo" [appAyudaDescribe]="false" [attr.aria-label]="'Modificar el correo de ' + u.nombre" (click)="abrirCorreccion(u)">
+                        <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+                      </button>
                     }
-                    <button type="button" [id]="'estado-' + u.id" class="btn sec chico peligro" [disabled]="ocupado() === u.id" [attr.aria-label]="'Desactivar a ' + u.nombre" (click)="pedirCambioDeEstado(u, false)">Desactivar</button>
+                    <button type="button" [id]="'estado-' + u.id" class="icono peligro" [disabled]="ocupado() === u.id" appAyuda="Desactivar" [appAyudaDescribe]="false" [attr.aria-label]="'Desactivar a ' + u.nombre" (click)="pedirCambioDeEstado(u, false)">
+                      <span class="material-symbols-outlined" aria-hidden="true">person_off</span>
+                    </button>
                   }
                 </div>
               </td>
@@ -181,5 +231,32 @@
         </tbody>
       </table>
     </div>
+    </div>
+
+    <nav class="paginas" aria-label="Páginas de usuarios">
+      <span class="por-pagina">
+        <label for="tamanio-pagina">Mostrar</label>
+        <select id="tamanio-pagina" (change)="cambiarTamanio($event)">
+          @for (t of tamanios; track t) {
+            <option [value]="t" [selected]="tamanio() === t">{{ t }}</option>
+          }
+        </select>
+      </span>
+      <!-- Los botones siempre están: sin otra página quedan atenuados, así el bloque no salta. -->
+      <div class="grupo-paginas">
+        <button type="button" class="btn sec chico" [disabled]="pagina() === 0" (click)="irAPagina(pagina() - 1)">
+          <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>Anterior
+        </button>
+        <span class="pagina-actual" aria-live="polite">Página <b>{{ pagina() + 1 }}</b> de {{ totalPaginas() }}</span>
+        <button type="button" class="btn sec chico" [disabled]="pagina() + 1 >= totalPaginas()" (click)="irAPagina(pagina() + 1)">
+          Siguiente<span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+        </button>
+      </div>
+    </nav>
   }
 }
+
+<!-- Título de una columna que se ordena: un botón con la flecha que gira (de menor a mayor apunta hacia arriba). -->
+<ng-template #titulo let-clave="clave" let-texto="texto">
+  <button type="button" class="orden-col" [class.activo]="orden() === clave" (click)="ordenarPor(clave)">{{ texto }}<span class="material-symbols-outlined flecha-orden" [class.asc]="flechaAsc(clave)" aria-hidden="true">arrow_downward</span></button>
+</ng-template>

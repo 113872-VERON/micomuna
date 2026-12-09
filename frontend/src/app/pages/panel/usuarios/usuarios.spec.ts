@@ -1,9 +1,10 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { AuthService } from '../../../auth/auth.service';
 import { UsuarioComunaDto } from '../../../auth/modelos';
+import { PaginaUsuariosDto } from '../../../panel/usuarios.service';
 import { Usuarios, conPuntoFinal } from './usuarios';
 
 describe('conPuntoFinal', () => {
@@ -25,8 +26,20 @@ const LISTA: UsuarioComunaDto[] = [
   { id: 6, nombre: 'Rosa Fernández', correo: 'rosa@correo.com', rol: 'VECINO', estado: 'ACTIVO', creadoEn },
 ];
 
+// La respuesta del servidor: una página con las cantidades por estado y por rol.
+function pagina(usuarios: UsuarioComunaDto[] = LISTA, extra: Partial<PaginaUsuariosDto> = {}): PaginaUsuariosDto {
+  return {
+    usuarios, pagina: 0, tamanio: 25, total: usuarios.length,
+    porEstado: { ACTIVO: 4, INACTIVO: 1, PENDIENTE: 1 },
+    porRol: { VECINO: 1, ADMINISTRATIVO: 1, AGENTE: 3, ADMIN_COMUNA: 1 },
+    ...extra,
+  };
+}
+const esLista = (r: { method: string; url: string }) => r.method === 'GET' && r.url === '/api/usuarios';
+
 describe('Usuarios', () => {
   let http: HttpTestingController;
+  let router: Router;
 
   beforeEach(async () => {
     localStorage.clear();
@@ -35,6 +48,7 @@ describe('Usuarios', () => {
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
+    router = TestBed.inject(Router);
     // Sergio (id 1) es el administrador que ingresó.
     TestBed.inject(AuthService).guardarSesion({
       token: 'tk',
@@ -43,17 +57,30 @@ describe('Usuarios', () => {
   });
 
   afterEach(() => {
+    // Después de una acción la pantalla vuelve a pedir la página actual: esos pedidos se contestan acá, salvo en las pruebas que los miran.
+    http.match(esLista).forEach((p) => p.flush(pagina()));
     http.verify();
     vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 
-  function crear(lista: UsuarioComunaDto[] = LISTA): ComponentFixture<Usuarios> {
+  // El pedido de la lista que está esperando respuesta, con sus parámetros.
+  const pedidoLista = () => http.expectOne(esLista);
+  const parametros = (p: { request: { params: { keys(): string[]; get(k: string): string | null } } }) =>
+    Object.fromEntries(p.request.params.keys().map((k) => [k, p.request.params.get(k)]));
+
+  function crear(lista: UsuarioComunaDto[] = LISTA, extra: Partial<PaginaUsuariosDto> = {}): ComponentFixture<Usuarios> {
     const f = TestBed.createComponent(Usuarios);
     f.componentRef.setInput('slug', 'salsipuedes-cordoba');
     f.detectChanges();
-    http.expectOne('/api/usuarios').flush(lista);
+    pedidoLista().flush(pagina(lista, extra));
     f.detectChanges();
     return f;
+  }
+  // Espera a que el router termine de navegar y a que la pantalla pida la lista con lo nuevo de la URL.
+  async function esperarNavegacion(f: ComponentFixture<unknown>) {
+    await f.whenStable();
+    f.detectChanges();
   }
   const el = (f: ComponentFixture<unknown>) => f.nativeElement as HTMLElement;
   const texto = (f: ComponentFixture<unknown>) => el(f).textContent?.replace(/\s+/g, ' ') ?? '';
@@ -62,7 +89,11 @@ describe('Usuarios', () => {
   const fila = (f: ComponentFixture<unknown>, id: number) => el(f).querySelector<HTMLElement>(`tr[data-usuario="${id}"]`)!;
 
   function boton(contenedor: HTMLElement, etiqueta: string): HTMLButtonElement {
-    const encontrado = Array.from(contenedor.querySelectorAll('button')).find((b) => b.textContent?.trim() === etiqueta);
+    // Los botones de las filas son solo íconos: se encuentran por su nombre accesible ("Desactivar a Marta Gómez"); los demás, por su texto.
+    const encontrado = Array.from(contenedor.querySelectorAll('button')).find((b) => {
+      const nombre = b.getAttribute('aria-label') ?? '';
+      return b.textContent?.trim() === etiqueta || nombre.startsWith(etiqueta + ' a ') || nombre.startsWith(etiqueta + ' de ');
+    });
     if (!encontrado) {
       throw new Error(`No hay un botón "${etiqueta}"`);
     }
@@ -108,7 +139,7 @@ describe('Usuarios', () => {
       const f = crear();
 
       expect(() => boton(fila(f, 3), 'Desactivar')).not.toThrow();
-      expect(() => boton(fila(f, 5), 'Activar')).not.toThrow();
+      expect(() => boton(fila(f, 5), 'Reactivar')).not.toThrow();
       expect(() => boton(fila(f, 4), 'Reenviar invitación')).not.toThrow();
       expect(() => boton(fila(f, 4), 'Modificar el correo')).not.toThrow();
       expect(() => boton(fila(f, 3), 'Reenviar invitación')).toThrow();
@@ -118,55 +149,325 @@ describe('Usuarios', () => {
       const f = TestBed.createComponent(Usuarios);
       f.componentRef.setInput('slug', 'salsipuedes-cordoba');
       f.detectChanges();
-      http.expectOne('/api/usuarios').flush({}, { status: 500, statusText: 'Error' });
+      pedidoLista().flush({}, { status: 500, statusText: 'Error' });
       f.detectChanges();
       expect(texto(f)).toContain('No pudimos cargar los usuarios');
 
       tocar(f, el(f), 'Reintentar');
-      http.expectOne('/api/usuarios').flush(LISTA);
+      pedidoLista().flush(pagina());
       f.detectChanges();
       expect(filas(f).length).toBe(6);
     });
   });
 
-  describe('filtro y búsqueda', () => {
-    it('filtraPorRol', () => {
+  describe('lo que se le pide al servidor', () => {
+    it('alEntrarPideLaPrimeraPaginaOrdenadaPorNombreSinFiltros', () => {
+      const f = TestBed.createComponent(Usuarios);
+      f.componentRef.setInput('slug', 'salsipuedes-cordoba');
+      f.detectChanges();
+      const pedido = pedidoLista();
+
+      expect(parametros(pedido)).toEqual({ orden: 'nombre', direccion: 'asc', pagina: '0', tamanio: '25' });
+      pedido.flush(pagina());
+    });
+
+    it('lasOpcionesDeLosFiltrosMuestranCuantosHayDeCadaRolYDeCadaEstado', () => {
+      const f = crear();
+      const opciones = (id: string) => Array.from(el(f).querySelectorAll<HTMLOptionElement>(`#${id} option`)).map((o) => o.textContent?.trim());
+
+      expect(opciones('filtro-rol')).toEqual([
+        'Todos los roles (6)', 'Vecino (1)', 'Agente (3)', 'Personal administrativo (1)', 'Administrador (1)',
+      ]);
+      expect(opciones('filtro-estado')).toEqual(['Todos los estados (6)', 'Activo (4)', 'Pendiente (1)', 'Inactivo (1)']);
+    });
+
+    it('elRolSeMandaAlServidorSeGuardaEnLaUrlYVuelveALaPrimeraPagina', async () => {
+      const f = crear(LISTA, { pagina: 1, total: 60 });
+      await router.navigate([], { queryParams: { pagina: 2 } });
+      await esperarNavegacion(f);
+      pedidoLista().flush(pagina(LISTA, { pagina: 1, total: 60 }));
+
+      elegir(f, '#filtro-rol', 'AGENTE');
+      await esperarNavegacion(f);
+      const pedido = pedidoLista();
+
+      expect(router.url).toBe('/?rol=AGENTE');
+      expect(parametros(pedido)).toEqual({ orden: 'nombre', direccion: 'asc', pagina: '0', tamanio: '25', rol: 'AGENTE' });
+      pedido.flush(pagina(LISTA.filter((u) => u.rol === 'AGENTE'), { total: 3 }));
+      f.detectChanges();
+      expect(filas(f)).toEqual([3, 4, 5]);
+      expect(texto(f)).toContain('3 usuarios');
+    });
+
+    it('elEstadoYElRolSeCombinan', async () => {
       const f = crear();
       elegir(f, '#filtro-rol', 'AGENTE');
+      await esperarNavegacion(f);
+      pedidoLista().flush(pagina());
+      elegir(f, '#filtro-estado', 'PENDIENTE');
+      await esperarNavegacion(f);
+      const pedido = pedidoLista();
 
-      expect(filas(f)).toEqual([3, 4, 5]);
-      expect(texto(f)).toContain('Mostrando 3 de 6 usuarios');
+      expect(parametros(pedido)).toMatchObject({ rol: 'AGENTE', estado: 'PENDIENTE', pagina: '0' });
+      expect(router.url).toBe('/?rol=AGENTE&estado=PENDIENTE');
+      pedido.flush(pagina([LISTA[3]], { total: 1 }));
+      f.detectChanges();
+      expect(texto(f)).toContain('1 usuario');
+      expect(texto(f)).not.toContain('1 usuarios');
     });
 
-    it('buscaPorNombreSinImportarTildesNiMayusculas', () => {
+    it('laBusquedaEsperaUnosMilisegundosAntesDeMandarse', async () => {
       const f = crear();
-      escribir(f, '#buscar-usuario', 'LUCIA');
-      expect(filas(f)).toEqual([3]);
+      const navegar = vi.spyOn(router, 'navigate');
+      vi.useFakeTimers();
 
-      escribir(f, '#buscar-usuario', 'raúl');
-      expect(filas(f)).toEqual([5]);
+      escribir(f, '#buscar-usuario', 'luc');
+      vi.advanceTimersByTime(200);
+      expect(navegar).not.toHaveBeenCalled();
+      escribir(f, '#buscar-usuario', 'lucia');
+      vi.advanceTimersByTime(299);
+      expect(navegar).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+
+      expect(navegar).toHaveBeenCalledTimes(1);
+      expect(navegar.mock.calls[0][1]?.queryParams).toMatchObject({ buscar: 'lucia', pagina: null });
+      vi.useRealTimers();
+      await esperarNavegacion(f);
+      const pedido = pedidoLista();
+      expect(parametros(pedido)['buscar']).toBe('lucia');
+      pedido.flush(pagina([LISTA[2]], { total: 1 }));
     });
 
-    it('buscaPorCorreoYSeCombinaConElRol', () => {
+    it('unaSolaLetraNoSeMandaYSeAvisa', () => {
       const f = crear();
-      escribir(f, '#buscar-usuario', 'salsipuedes.gob.ar');
-      expect(filas(f)).toEqual([1, 2, 3, 4, 5]);
+      const navegar = vi.spyOn(router, 'navigate');
 
-      elegir(f, '#filtro-rol', 'ADMINISTRATIVO');
-      expect(filas(f)).toEqual([2]);
-      expect(texto(f)).toContain('Mostrando 1 de 6 usuarios');
+      escribir(f, '#buscar-usuario', 'l');
+      (el(f).querySelector('#buscar-usuario') as HTMLInputElement).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      f.detectChanges();
+
+      expect(navegar).not.toHaveBeenCalled();
+      expect(texto(f)).toContain('Escribí al menos 2 letras.');
     });
 
-    it('sinCoincidenciasLoDiceYPermiteVerTodos', () => {
-      const f = crear();
-      escribir(f, '#buscar-usuario', 'bartolomé');
+    it('alVolverAEntrarSeRecuperaTodoDeLaUrl', async () => {
+      await router.navigateByUrl('/?buscar=paz&rol=AGENTE&estado=ACTIVO&orden=correo&direccion=desc&pagina=3&tamanio=10');
+      const f = TestBed.createComponent(Usuarios);
+      f.componentRef.setInput('slug', 'salsipuedes-cordoba');
+      f.detectChanges();
+      const pedido = pedidoLista();
+
+      expect(parametros(pedido)).toEqual({
+        buscar: 'paz', rol: 'AGENTE', estado: 'ACTIVO', orden: 'correo', direccion: 'desc', pagina: '2', tamanio: '10',
+      });
+      pedido.flush(pagina(LISTA, { pagina: 2, tamanio: 10, total: 25 }));
+      f.detectChanges();
+      expect((el(f).querySelector('#buscar-usuario') as HTMLInputElement).value).toBe('paz');
+      expect((el(f).querySelector('#filtro-rol') as HTMLSelectElement).value).toBe('AGENTE');
+      expect((el(f).querySelector('#filtro-estado') as HTMLSelectElement).value).toBe('ACTIVO');
+      expect((el(f).querySelector('#tamanio-pagina') as HTMLSelectElement).value).toBe('10');
+    });
+
+    it('unaUrlConValoresInventadosSeIgnora', async () => {
+      await router.navigateByUrl('/?rol=SUPERADMIN&estado=BORRADO&orden=clave&direccion=arriba&pagina=-4&tamanio=7');
+      const f = TestBed.createComponent(Usuarios);
+      f.componentRef.setInput('slug', 'salsipuedes-cordoba');
+      f.detectChanges();
+      const pedido = pedidoLista();
+
+      expect(parametros(pedido)).toEqual({ orden: 'nombre', direccion: 'asc', pagina: '0', tamanio: '25' });
+      pedido.flush(pagina());
+    });
+
+    it('sinCoincidenciasLoDiceYPermiteVerTodos', async () => {
+      await router.navigateByUrl('/?buscar=bartolome');
+      const f = TestBed.createComponent(Usuarios);
+      f.componentRef.setInput('slug', 'salsipuedes-cordoba');
+      f.detectChanges();
+      pedidoLista().flush(pagina([], { total: 0 }));
+      f.detectChanges();
 
       expect(filas(f)).toEqual([]);
       expect(texto(f)).toContain('No hay usuarios que coincidan');
+      expect(texto(f)).toContain('0 usuarios');
 
       tocar(f, el(f), 'Ver todos');
+      await esperarNavegacion(f);
+      const pedido = pedidoLista();
+      expect(parametros(pedido)['buscar']).toBeUndefined();
+      expect(router.url).toBe('/');
+      pedido.flush(pagina());
+      f.detectChanges();
       expect(filas(f).length).toBe(6);
       expect((el(f).querySelector('#buscar-usuario') as HTMLInputElement).value).toBe('');
+    });
+  });
+
+  describe('orden', () => {
+    const th = (f: ComponentFixture<unknown>, nombre: string) =>
+      Array.from(el(f).querySelectorAll<HTMLElement>('thead th')).find((t) => t.querySelector('.orden-col')?.textContent?.includes(nombre))!;
+
+    it('porDefectoSeOrdenaPorNombreDeMenorAMayorYSoloEsaColumnaLoDice', () => {
+      const f = crear();
+
+      expect(th(f, 'Nombre').getAttribute('aria-sort')).toBe('ascending');
+      for (const otra of ['Correo', 'Rol', 'Estado']) {
+        expect(th(f, otra).getAttribute('aria-sort')).toBe('none');
+      }
+      const acciones = Array.from(el(f).querySelectorAll('thead th')).find((t) => t.textContent?.includes('Acciones'))!;
+      expect(acciones.querySelector('.orden-col')).toBeNull();
+      expect(acciones.hasAttribute('aria-sort')).toBe(false);
+    });
+
+    it('cadaTituloEsUnBotonDentroDelTh', () => {
+      const f = crear();
+      const botones = Array.from(el(f).querySelectorAll('thead th button.orden-col')).map((b) => b.textContent?.replace('arrow_downward', '').trim());
+
+      expect(botones).toEqual(['Nombre', 'Correo', 'Rol', 'Estado']);
+    });
+
+    it('elPrimerToqueEnOtraColumnaOrdenaDeMenorAMayorYUnSegundoToqueLoInvierte', async () => {
+      const f = crear();
+      (th(f, 'Correo').querySelector('button') as HTMLButtonElement).click();
+      await esperarNavegacion(f);
+      let pedido = pedidoLista();
+
+      expect(parametros(pedido)).toMatchObject({ orden: 'correo', direccion: 'asc', pagina: '0' });
+      expect(router.url).toBe('/?orden=correo');
+      pedido.flush(pagina());
+      f.detectChanges();
+      expect(th(f, 'Correo').getAttribute('aria-sort')).toBe('ascending');
+      expect(th(f, 'Nombre').getAttribute('aria-sort')).toBe('none');
+
+      (th(f, 'Correo').querySelector('button') as HTMLButtonElement).click();
+      await esperarNavegacion(f);
+      pedido = pedidoLista();
+      expect(parametros(pedido)).toMatchObject({ orden: 'correo', direccion: 'desc' });
+      expect(router.url).toBe('/?orden=correo&direccion=desc');
+      pedido.flush(pagina());
+      f.detectChanges();
+      expect(th(f, 'Correo').getAttribute('aria-sort')).toBe('descending');
+    });
+
+    it('cambiarElOrdenVuelveALaPrimeraPagina', async () => {
+      await router.navigateByUrl('/?pagina=3');
+      const f = TestBed.createComponent(Usuarios);
+      f.componentRef.setInput('slug', 'salsipuedes-cordoba');
+      f.detectChanges();
+      pedidoLista().flush(pagina(LISTA, { pagina: 2, total: 60 }));
+      f.detectChanges();
+
+      (th(f, 'Rol').querySelector('button') as HTMLButtonElement).click();
+      await esperarNavegacion(f);
+      const pedido = pedidoLista();
+      expect(parametros(pedido)).toMatchObject({ orden: 'rol', pagina: '0' });
+      pedido.flush(pagina());
+    });
+
+    it('enElCelularSeOrdenaConElSelectorYElBotonDeDireccion', async () => {
+      const f = crear();
+      elegir(f, '#filtro-orden', 'estado');
+      await esperarNavegacion(f);
+      let pedido = pedidoLista();
+      expect(parametros(pedido)).toMatchObject({ orden: 'estado', direccion: 'asc' });
+      pedido.flush(pagina());
+      f.detectChanges();
+
+      const direccion = el(f).querySelector('#direccion-orden') as HTMLButtonElement;
+      expect(direccion.getAttribute('aria-label')).toBe('Invertir el orden. Ahora: Ascendente');
+      direccion.click();
+      await esperarNavegacion(f);
+      pedido = pedidoLista();
+      expect(parametros(pedido)).toMatchObject({ orden: 'estado', direccion: 'desc' });
+      pedido.flush(pagina());
+    });
+  });
+
+  describe('páginas', () => {
+    const nav = (f: ComponentFixture<unknown>) => el(f).querySelector('nav.paginas') as HTMLElement;
+
+    it('muestraElTamanioLaPaginaActualYLosBotonesSegunElTotal', () => {
+      const f = crear(LISTA, { pagina: 0, total: 60 });
+
+      expect(nav(f).textContent?.replace(/\s+/g, ' ')).toContain('Mostrar');
+      expect(Array.from(nav(f).querySelectorAll('option')).map((o) => o.textContent?.trim())).toEqual(['10', '25', '50']);
+      expect(nav(f).textContent?.replace(/\s+/g, ' ')).toContain('Página 1 de 3');
+      expect(boton(nav(f), 'chevron_leftAnterior').disabled).toBe(true);
+      expect(boton(nav(f), 'Siguientechevron_right').disabled).toBe(false);
+    });
+
+    it('siguienteYAnteriorCambianLaPaginaEnLaUrl', async () => {
+      const f = crear(LISTA, { pagina: 0, total: 60 });
+      boton(nav(f), 'Siguientechevron_right').click();
+      await esperarNavegacion(f);
+      let pedido = pedidoLista();
+
+      expect(parametros(pedido)['pagina']).toBe('1');
+      expect(router.url).toBe('/?pagina=2');
+      pedido.flush(pagina(LISTA, { pagina: 1, total: 60 }));
+      f.detectChanges();
+      expect(nav(f).textContent?.replace(/\s+/g, ' ')).toContain('Página 2 de 3');
+
+      boton(nav(f), 'chevron_leftAnterior').click();
+      await esperarNavegacion(f);
+      pedido = pedidoLista();
+      expect(parametros(pedido)['pagina']).toBe('0');
+      expect(router.url).toBe('/');
+      pedido.flush(pagina(LISTA, { pagina: 0, total: 60 }));
+    });
+
+    it('cambiarElTamanioSeGuardaEnLaUrlYVuelveALaPrimeraPagina', async () => {
+      const f = crear(LISTA, { total: 60 });
+      elegir(f, '#tamanio-pagina', '50');
+      await esperarNavegacion(f);
+      const pedido = pedidoLista();
+
+      expect(parametros(pedido)).toMatchObject({ tamanio: '50', pagina: '0' });
+      expect(router.url).toBe('/?tamanio=50');
+      pedido.flush(pagina(LISTA, { tamanio: 50, total: 60 }));
+      f.detectChanges();
+      expect(nav(f).textContent?.replace(/\s+/g, ' ')).toContain('Página 1 de 2');
+    });
+
+    it('unaPaginaFueraDeRangoLlevaALaUltimaConUsuarios', async () => {
+      await router.navigateByUrl('/?pagina=9');
+      const f = TestBed.createComponent(Usuarios);
+      f.componentRef.setInput('slug', 'salsipuedes-cordoba');
+      f.detectChanges();
+      pedidoLista().flush(pagina([], { pagina: 8, total: 30 }));
+      await esperarNavegacion(f);
+
+      const pedido = pedidoLista();
+      expect(parametros(pedido)['pagina']).toBe('1');
+      pedido.flush(pagina(LISTA, { pagina: 1, total: 30 }));
+    });
+
+    it('lasFilasEntranConElDesvanecidoCortoYSeEscalonanSoloLasPrimeras', () => {
+      const f = crear();
+      const entran = Array.from(el(f).querySelectorAll<HTMLElement>('tr.fila.entra'));
+
+      expect(entran.length).toBe(6);
+      expect(entran.map((tr) => tr.style.getPropertyValue('--i'))).toEqual(['0', '1', '2', '3', '4', '5']);
+    });
+  });
+
+  describe('después de una acción', () => {
+    it('vuelveAPedirLaPaginaActualConSusFiltros', async () => {
+      await router.navigateByUrl('/?rol=AGENTE&orden=estado');
+      const f = TestBed.createComponent(Usuarios);
+      f.componentRef.setInput('slug', 'salsipuedes-cordoba');
+      f.detectChanges();
+      pedidoLista().flush(pagina(LISTA.filter((u) => u.rol === 'AGENTE'), { total: 3 }));
+      f.detectChanges();
+
+      tocar(f, fila(f, 3), 'Desactivar');
+      tocar(f, el(f), 'Sí, desactivar');
+      http.expectOne('/api/usuarios/3').flush({ ...LISTA[2], estado: 'INACTIVO' });
+      f.detectChanges();
+
+      const recarga = pedidoLista();
+      expect(parametros(recarga)).toMatchObject({ rol: 'AGENTE', orden: 'estado', pagina: '0' });
+      recarga.flush(pagina(LISTA.filter((u) => u.rol === 'AGENTE'), { total: 3 }));
     });
   });
 
@@ -239,13 +540,13 @@ describe('Usuarios', () => {
       f.detectChanges();
 
       expect(fila(f, 2).textContent).toContain('Inactivo');
-      expect(() => boton(fila(f, 2), 'Activar')).not.toThrow();
+      expect(() => boton(fila(f, 2), 'Reactivar')).not.toThrow();
       expect(texto(f)).toContain('desactivamos a Marta Gómez');
     });
 
     it('activarTambienPideConfirmacion', () => {
       const f = crear();
-      tocar(f, fila(f, 5), 'Activar');
+      tocar(f, fila(f, 5), 'Reactivar');
       expect(texto(f)).toContain('¿Activar a Raúl Ibarra?');
 
       tocar(f, el(f), 'Sí, activar');
@@ -261,7 +562,7 @@ describe('Usuarios', () => {
 
     it('laConfirmacionDeActivarSirveTambienParaQuienNuncaEligioContrasena', () => {
       const f = crear();
-      tocar(f, fila(f, 5), 'Activar');
+      tocar(f, fila(f, 5), 'Reactivar');
 
       expect(texto(f)).toContain(
         'Va a poder ingresar de nuevo. Si todavía no había elegido su contraseña, después vas a tener que reenviarle la invitación.',
@@ -272,7 +573,7 @@ describe('Usuarios', () => {
 
     it('siAlActivarloVuelvePendienteAvisaQueHayQueReenviarLaInvitacion', () => {
       const f = crear();
-      tocar(f, fila(f, 5), 'Activar');
+      tocar(f, fila(f, 5), 'Reactivar');
       tocar(f, el(f), 'Sí, activar');
 
       http.expectOne('/api/usuarios/5').flush({ ...LISTA[4], estado: 'PENDIENTE' });
@@ -345,7 +646,7 @@ describe('Usuarios', () => {
       const f = crear();
 
       expect(nombre(boton(fila(f, 2), 'Desactivar'))).toBe('Desactivar a Marta Gómez');
-      expect(nombre(boton(fila(f, 5), 'Activar'))).toBe('Activar a Raúl Ibarra');
+      expect(nombre(boton(fila(f, 5), 'Reactivar'))).toBe('Reactivar a Raúl Ibarra');
       expect(nombre(boton(fila(f, 4), 'Reenviar invitación'))).toBe('Reenviar invitación a Julieta Romero');
       expect(nombre(boton(fila(f, 4), 'Modificar el correo'))).toBe('Modificar el correo de Julieta Romero');
       expect(nombre(boton(fila(f, 4), 'Desactivar'))).toBe('Desactivar a Julieta Romero');
@@ -365,8 +666,54 @@ describe('Usuarios', () => {
       const f = crear();
       tocar(f, fila(f, 4), 'Reenviar invitación');
 
-      expect(nombre(boton(fila(f, 4), 'Enviando…'))).toBe('Enviando la invitación a Julieta Romero');
+      expect(nombre(boton(fila(f, 4), 'Enviando la invitación'))).toBe('Enviando la invitación a Julieta Romero');
       http.expectOne('/api/usuarios/4/reenviar-invitacion').flush(null, { status: 204, statusText: 'No Content' });
+    });
+  });
+
+  describe('acciones de la fila', () => {
+    const acciones = (f: ComponentFixture<unknown>, id: number) => Array.from(fila(f, id).querySelectorAll<HTMLButtonElement>('td.c-acciones button'));
+
+    it('sonSoloIconosConElMismoEstiloQueLaTablaDeReclamos', () => {
+      const f = crear();
+      for (const id of [1, 2, 4, 5]) {
+        expect(fila(f, id).querySelector('td.c-acciones .iconos')).not.toBeNull();
+        for (const b of acciones(f, id)) {
+          expect(b.classList.contains('icono')).toBe(true);
+          expect(b.classList.contains('btn')).toBe(false);
+          expect(b.querySelector('.material-symbols-outlined')?.getAttribute('aria-hidden')).toBe('true');
+          expect(b.textContent?.trim()).toMatch(/^[a-z_]+$/);
+          expect(b.getAttribute('aria-label')).toContain(' ');
+        }
+      }
+    });
+
+    it('cadaBotonTieneUnTooltipConLaAccion', () => {
+      const f = crear();
+      // El globito visible es el que dice la acción (se muestra al enfocar con el teclado o pasar el mouse).
+      const visible = (b: HTMLElement) => {
+        b.dispatchEvent(new Event('focus'));
+        const g = Array.from(document.querySelectorAll<HTMLElement>('[role="tooltip"]')).filter((x) => x.style.visibility === 'visible');
+        b.dispatchEvent(new Event('blur'));
+        return g.map((x) => x.textContent);
+      };
+      const boton = (id: number, nombre: string) => acciones(f, id).find((x) => x.getAttribute('aria-label')?.startsWith(nombre))!;
+
+      expect(visible(boton(2, 'Desactivar'))).toEqual(['Desactivar']);
+      expect(visible(boton(5, 'Reactivar'))).toEqual(['Reactivar']);
+      expect(visible(boton(4, 'Reenviar'))).toEqual(['Reenviar invitación']);
+      expect(visible(boton(4, 'Modificar'))).toEqual(['Modificar el correo']);
+      // Como el nombre accesible ya dice lo mismo, no se repite como descripción.
+      expect(boton(2, 'Desactivar').hasAttribute('aria-describedby')).toBe(false);
+    });
+
+    it('desactivarSigueConConfirmacionAunqueSeaUnIcono', () => {
+      const f = crear();
+      tocar(f, fila(f, 3), 'Desactivar');
+
+      expect(texto(f)).toContain('¿Desactivar a Lucía Paz?');
+      http.expectNone('/api/usuarios/3');
+      tocar(f, el(f), 'Cancelar');
     });
   });
 

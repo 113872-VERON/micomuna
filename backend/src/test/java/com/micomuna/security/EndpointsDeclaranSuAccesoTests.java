@@ -227,6 +227,26 @@ class EndpointsDeclaranSuAccesoTests {
 				.containsExactlyInAnyOrderElementsOf(SOLO_DEL_AGENTE);
 	}
 
+	// MC-14 y MC-7: la gestión de usuarios (incluida la lista con filtros, orden y paginado) es solo del administrador de la comuna.
+	private static final Set<String> SOLO_DEL_ADMIN_DE_LA_COMUNA = Set.of(
+			"GET /api/usuarios",
+			"POST /api/usuarios",
+			"PATCH /api/usuarios/{id}",
+			"POST /api/usuarios/{id}/reenviar-invitacion");
+
+	@Test
+	void losEndpointsDeUsuariosSonSoloDelAdministradorDeLaComuna() {
+		Map<String, HandlerMethod> endpoints = endpointsDeLaAplicacion();
+		for (String clave : SOLO_DEL_ADMIN_DE_LA_COMUNA) {
+			assertThat(endpoints).as(clave).containsKey(clave);
+			PreAuthorize regla = preAuthorizeVigente(endpoints.get(clave));
+			assertThat(regla).as("@PreAuthorize de " + clave).isNotNull();
+			assertThat(regla.value()).as(clave).isEqualTo("hasRole('ADMIN_COMUNA')");
+		}
+		assertThat(endpoints.keySet().stream().filter(k -> k.contains(" /api/usuarios")).toList())
+				.containsExactlyInAnyOrderElementsOf(SOLO_DEL_ADMIN_DE_LA_COMUNA);
+	}
+
 	@Test
 	void losControladoresDePruebaSeReconocenPorSuUbicacion() {
 		// Si la detección dejara de andar, los controladores de prueba aparecerían en la revisión (y la harían fallar);
