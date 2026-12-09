@@ -1,16 +1,8 @@
 <div class="actual">
   <app-chip-prioridad [prioridad]="actual()" />
 </div>
-@switch (origen()) {
-  @case ('PERSONAL') {
-    <p class="linea">Fijada por {{ prioridad()?.fijadaPor || 'el personal' }}@if (prioridad()?.fijadaEn) { el {{ prioridad()?.fijadaEn | date: 'd/M/yyyy H:mm' }}}.</p>
-  }
-  @case ('IA') {
-    <p class="linea">Es la prioridad que sugirió la IA y todavía nadie la fijó. Si la elegís abajo, la confirmás.</p>
-  }
-  @default {
-    <p class="linea">Todavía no tiene prioridad: la IA no sugirió una y nadie la fijó.</p>
-  }
+@if (origen() === 'PERSONAL') {
+  <p class="linea">Fijada por {{ prioridad()?.fijadaPor || 'el personal' }}@if (prioridad()?.fijadaEn) { el {{ prioridad()?.fijadaEn | date: 'd/M/yyyy H:mm' }}}.</p>
 }
 
 @if (cerrado()) {

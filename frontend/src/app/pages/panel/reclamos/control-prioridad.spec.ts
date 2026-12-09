@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AuthService } from '../../../auth/auth.service';
 import { ReclamoPanelDetalleDto } from '../../../reclamos/modelos-panel';
 import { PrioridadPanelDto } from '../../../reclamos/prioridad';
-import { ControlPrioridad, mensajeDePrioridad } from './control-prioridad';
+import { ControlPrioridad, ayudaDePrioridad, mensajeDePrioridad } from './control-prioridad';
 
 describe('ControlPrioridad', () => {
   let http: HttpTestingController;
@@ -45,8 +45,8 @@ describe('ControlPrioridad', () => {
   it('conPrioridadDeLaIADiceQueEsLaSugeridaYQueElegirlaLaConfirma', () => {
     const f = crear({ valor: 'ALTA', origen: 'IA' });
 
-    expect(texto(f)).toContain('sugirió la IA');
-    expect(texto(f)).toContain('la confirmás');
+    expect(texto(f)).not.toContain('la confirmás');
+    expect(ayudaDePrioridad({ valor: 'ALTA', origen: 'IA' })).toBe('Es la prioridad que sugirió la IA y todavía nadie la fijó. Si la elegís abajo, la confirmás.');
     expect(opciones(f).map((b) => b.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['Alta (sugerida)', 'Media', 'Baja']);
     expect(opciones(f).every((b) => b.getAttribute('aria-pressed') === 'false')).toBe(true);
   });
@@ -62,14 +62,16 @@ describe('ControlPrioridad', () => {
   it('sinPrioridadLoDiceYOfreceLasTres', () => {
     const f = crear({ valor: null, origen: 'NINGUNA' });
 
-    expect(texto(f)).toContain('Todavía no tiene prioridad');
+    expect(texto(f)).not.toContain('Todavía no tiene prioridad');
+    expect(ayudaDePrioridad({ valor: null, origen: 'NINGUNA' })).toContain('Todavía no tiene prioridad');
     expect(opciones(f).length).toBe(3);
   });
 
   it('sinDatoDelServidorSeTrataComoSinPrioridad', () => {
     const f = crear(null);
 
-    expect(texto(f)).toContain('Todavía no tiene prioridad');
+    expect(ayudaDePrioridad(null)).toContain('Todavía no tiene prioridad');
+    expect(opciones(f).length).toBe(3);
   });
 
   it('alElegirUnaMandaElPutConLaPrioridadYAvisaConElDetalleNuevo', () => {

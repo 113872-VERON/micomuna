@@ -186,13 +186,19 @@
       }
 
       <section class="sub" aria-labelledby="t-prioridad">
-        <h2 id="t-prioridad">Prioridad</h2>
+        <div class="titulo-ayuda">
+          <h2 id="t-prioridad">Prioridad</h2>
+          <app-ayuda-info tema="la prioridad" [texto]="ayudaPrioridad()" />
+        </div>
         <app-control-prioridad [numero]="r.numero" [prioridad]="r.prioridad" [cerrado]="estaCerrado()" (actualizado)="reclamo.set($event)" (desactualizado)="reintentar()" />
       </section>
 
       @if (sugerencia(); as s) {
         <section class="sub ia" aria-labelledby="t-ia">
-          <h2 id="t-ia">Sugerencia de la IA</h2>
+          <div class="titulo-ayuda">
+            <h2 id="t-ia">Sugerencia de la IA</h2>
+            <app-ayuda-info tema="la sugerencia de la IA" texto="La IA solo sugiere: el tipo y la prioridad los decide la comuna." />
+          </div>
           @switch (s.estado) {
             @case ('HECHA') {
               @if (s.decision === 'ACEPTADA') {
@@ -267,7 +273,6 @@
               <div class="caja-error" role="alert">{{ m }}</div>
             }
           }
-          <p class="ia-aviso">La IA solo sugiere: el tipo y la prioridad los decide la comuna.</p>
         </section>
       }
       </div>

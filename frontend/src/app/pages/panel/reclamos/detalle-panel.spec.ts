@@ -751,7 +751,7 @@ describe('DetallePanel', () => {
     });
     const tarjeta = (f: ComponentFixture<unknown>) => seccion(f, 'Sugerencia de la IA')!;
     const textoTarjeta = (f: ComponentFixture<unknown>) => tarjeta(f).textContent?.replace(/\s+/g, ' ').trim() ?? '';
-    const botonesDeTarjeta = (f: ComponentFixture<unknown>) => Array.from(tarjeta(f).querySelectorAll('button')).map((b) => b.textContent?.trim());
+    const botonesDeTarjeta = (f: ComponentFixture<unknown>) => Array.from(tarjeta(f).querySelectorAll('button:not(.info)')).map((b) => b.textContent?.trim());
     const decidida = (tipo: string, nombre: string, decision: 'ACEPTADA' | 'CORREGIDA') =>
       sugiere({ decision, tipoDecidido: tipo, tipoDecididoNombre: nombre, decididaPor: 'Marta Gil', decididaEn: '2026-11-25T10:05:00' });
 
@@ -760,7 +760,8 @@ describe('DetallePanel', () => {
 
       expect(textoTarjeta(f)).toContain('La IA coincide con el tipo elegido: Bache o calle rota.');
       expect(textoTarjeta(f)).toContain('Se ve un farol apagado.');
-      expect(textoTarjeta(f)).toContain('La IA solo sugiere: el tipo y la prioridad los decide la comuna.');
+      expect(tarjeta(f).querySelector('app-ayuda-info [role="tooltip"]')?.textContent).toBe('La IA solo sugiere: el tipo y la prioridad los decide la comuna.');
+      expect(tarjeta(f).querySelector('app-ayuda-info button')?.getAttribute('aria-label')).toBe('Más información sobre la sugerencia de la IA');
       expect(botonesDeTarjeta(f)).toEqual(['Cambiar tipo']);
     });
 
@@ -877,7 +878,7 @@ describe('DetallePanel', () => {
         const f = crear('42', reclamo({ estado, sugerenciaIa: sugiere() }));
 
         expect(textoTarjeta(f)).toContain('La IA sugiere: Luz quemada');
-        expect(tarjeta(f).querySelectorAll('button').length).toBe(0);
+        expect(tarjeta(f).querySelectorAll('button:not(.info)').length).toBe(0);
         f.destroy();
       }
     });
@@ -895,7 +896,10 @@ describe('DetallePanel', () => {
 
       expect(textoPrioridad(f)).toContain('Alta');
       expect(tarjetaPrioridad(f).querySelector('app-chip-prioridad .marca')?.textContent).toBe('Sugerida');
-      expect(textoPrioridad(f)).toContain('Si la elegís abajo, la confirmás');
+      const ayuda = tarjetaPrioridad(f).querySelector('app-ayuda-info [role="tooltip"]');
+      expect(ayuda?.textContent).toContain('Si la elegís abajo, la confirmás');
+      expect(tarjetaPrioridad(f).querySelector('app-ayuda-info button')?.getAttribute('aria-label')).toBe('Más información sobre la prioridad');
+      expect(tarjetaPrioridad(f).querySelector('p.linea')).toBeNull();
     });
 
     it('conPrioridadDelPersonalDiceQuienYCuando', () => {
@@ -930,7 +934,7 @@ describe('DetallePanel', () => {
         const f = crear('42', reclamo({ estado, prioridad: personal }));
 
         expect(textoPrioridad(f)).toContain('Media');
-        expect(tarjetaPrioridad(f).querySelectorAll('button').length).toBe(0);
+        expect(tarjetaPrioridad(f).querySelectorAll('button:not(.info)').length).toBe(0);
         f.destroy();
       }
     });
@@ -945,7 +949,7 @@ describe('DetallePanel', () => {
       expect(tarjetaPrioridad(f).querySelector('[role="alert"]')?.textContent).toContain('El reclamo ya está cerrado');
       http.expectOne('/api/panel/reclamos/42').flush(reclamo({ estado: 'RESUELTO', prioridad: { valor: null, origen: 'NINGUNA' } }));
       f.detectChanges();
-      expect(tarjetaPrioridad(f).querySelectorAll('button').length).toBe(0);
+      expect(tarjetaPrioridad(f).querySelectorAll('button:not(.info)').length).toBe(0);
     });
 
     it('latarjetaDeLaIAMuestraLaPrioridadSugerida', () => {

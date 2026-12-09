@@ -20,7 +20,8 @@ import { nombreDePrioridad } from '../../../reclamos/prioridad';
 import { textoDeMotivo } from '../../../reclamos/seguimiento';
 import { DialogoCambiarEstado } from './dialogo-cambiar-estado';
 import { DialogoDescartar } from './dialogo-descartar';
-import { ControlPrioridad } from './control-prioridad';
+import { AyudaInfo } from '../../../compartido/ayuda-info/ayuda-info';
+import { ControlPrioridad, ayudaDePrioridad } from './control-prioridad';
 import { SinAgentes } from './sin-agentes';
 
 function mensajeDeAsignar(e: unknown, codigo: string | undefined): string {
@@ -95,7 +96,7 @@ function mensajeDeNoEsDuplicado(e: unknown, codigo: string | undefined): string 
 // usuarios se muestra como texto plano. Desde acá también se asigna o reasigna el agente (MC-19), con la carga de cada uno.
 @Component({
   selector: 'app-detalle-panel',
-  imports: [DatePipe, RouterLink, ChipEstado, FotoReclamo, IconoTipo, MapaUbicacion, EtiquetaUbicacion, DialogoCambiarEstado, DialogoDescartar, SinAgentes, ControlPrioridad, TextoRecortable],
+  imports: [DatePipe, RouterLink, ChipEstado, FotoReclamo, IconoTipo, MapaUbicacion, EtiquetaUbicacion, DialogoCambiarEstado, DialogoDescartar, SinAgentes, ControlPrioridad, TextoRecortable, AyudaInfo],
   providers: [FotosDeReclamos],
   templateUrl: './detalle-panel.html',
   styleUrl: './detalle-panel.scss',
@@ -195,6 +196,7 @@ export class DetallePanel {
   protected readonly guardandoTipo = signal(false);
   protected readonly errorTipo = signal<string | null>(null);
   protected readonly actualizandoSugerencia = signal(false);
+  protected readonly ayudaPrioridad = computed(() => ayudaDePrioridad(this.reclamo()?.prioridad));
   protected readonly sugerencia = computed(() => this.reclamo()?.sugerenciaIa ?? null);
   protected readonly estaCerrado = computed(() => {
     const e = this.reclamo()?.estado;
