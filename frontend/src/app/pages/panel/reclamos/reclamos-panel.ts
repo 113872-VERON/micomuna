@@ -15,13 +15,17 @@ import {
   FiltrosPanel,
   MAX_BUSCAR,
   OrdenPanel,
+  ClaveFiltro,
+  NombresFiltro,
   SIN_FILTROS,
   TAMANIOS_PAGINA,
   VistaPanel,
   aQueryParams,
   buscarValido,
+  definicionesActivas,
   hayFiltros,
   leerEstado,
+  sinFiltrosDelDesplegable,
 } from '../../../reclamos/filtros-panel';
 import { EstadoReclamo, TipoReclamoDto } from '../../../reclamos/modelos';
 import {
@@ -71,8 +75,10 @@ export { textoDelAviso };
   selector: 'app-reclamos-panel',
   imports: [DatePipe, RouterLink, ChipEstado, ChipPrioridad, EtiquetaUbicacion, IconoTipo, AyudaFlotante, MapaReclamos, DialogoCambiarEstado, DialogoDescartar],
   templateUrl: './reclamos-panel.html',
-  styleUrl: './reclamos-panel.scss',
-  host: { '(window:resize)': 'medirMapa()' },
+  // El estilo del desplegable es el compartido con la campanita y el menú del usuario; el propio va después y lo ajusta.
+  styleUrls: ['../../../compartido/desplegable/desplegable.scss', './reclamos-panel.scss'],
+  // Escape y el clic afuera cierran el desplegable de filtros (solo hacen algo si está abierto).
+  host: { '(window:resize)': 'medirMapa()', '(document:click)': 'clicAfuera($event)', '(keydown.escape)': 'cerrarFiltros(true)' },
 })
 export class ReclamosPanel {
   readonly slug = input.required<string>();
@@ -101,6 +107,25 @@ export class ReclamosPanel {
   // El resumen no lleva el filtro de estado (así el desplegable muestra cuántos hay en cada uno).
   private readonly filtrosDelResumen = computed(() => ({ ...this.filtros(), estado: null }), { equal: mismos });
   protected readonly conFiltros = computed(() => hayFiltros(this.filtros()));
+
+  // ---- Desplegable "Filtros" y etiquetas (escritorio) ----
+  protected readonly filtrosAbiertos = signal(false);
+  private readonly zonaFiltros = viewChild<ElementRef<HTMLElement>>('zonaFiltros');
+  private readonly nombresFiltro: NombresFiltro = {
+    estado: (e) => NOMBRE_ESTADO[e],
+    tipo: (codigo) => this.tipos().find((t) => t.codigo === codigo)?.nombre ?? codigo,
+    agente: (id) => this.agentes().find((a) => a.id === id)?.nombre ?? `N° ${id}`,
+  };
+  // Un filtro puesto = una etiqueta. La insignia del botón cuenta lo mismo (la búsqueda y el orden no entran).
+  protected readonly etiquetas = computed(() => {
+    const f = this.filtros();
+    return definicionesActivas(f).map((d) => ({ clave: d.clave, texto: d.etiqueta(f, this.nombresFiltro) }));
+  });
+  protected readonly cantidadActivos = computed(() => this.etiquetas().length);
+  protected readonly nombreBotonFiltros = computed(() => {
+    const n = this.cantidadActivos();
+    return n === 0 ? 'Filtros, ninguno activo' : n === 1 ? 'Filtros, 1 activo' : `Filtros, ${n} activos`;
+  });
 
   // ---- Datos ----
   protected readonly resumen = signal<ResumenPanelDto | null>(null);
@@ -392,6 +417,46 @@ export class ReclamosPanel {
     }
     this.ultimoEnviado = texto;
     this.navegar({ filtros: { ...this.filtros(), buscar: texto }, pagina: 0 }, reemplazar);
+  }
+
+  protected alternarFiltros(): void {
+    if (this.filtrosAbiertos()) {
+      this.cerrarFiltros(true);
+      return;
+    }
+    this.filtrosAbiertos.set(true);
+    // El foco va al primer control apenas el desplegable se ve.
+    afterNextRender(() => this.anfitrion.nativeElement.querySelector<HTMLElement>('#filtro-estado')?.focus(), { injector: this.injector });
+  }
+
+  // Con Escape o "Listo" el foco vuelve al botón (para no perderlo); con el clic afuera no.
+  protected cerrarFiltros(devolverFoco: boolean): void {
+    if (!this.filtrosAbiertos()) {
+      return;
+    }
+    this.filtrosAbiertos.set(false);
+    if (devolverFoco) {
+      this.anfitrion.nativeElement.querySelector<HTMLElement>('#boton-filtros')?.focus();
+    }
+  }
+
+  protected clicAfuera(evento: Event): void {
+    if (this.filtrosAbiertos() && !this.zonaFiltros()?.nativeElement.contains(evento.target as Node)) {
+      this.filtrosAbiertos.set(false);
+    }
+  }
+
+  // La × de una etiqueta saca solo ese filtro.
+  protected quitarFiltro(clave: ClaveFiltro): void {
+    const definicion = definicionesActivas(this.filtros()).find((d) => d.clave === clave);
+    if (definicion) {
+      this.navegar({ filtros: definicion.quitar(this.filtros()), pagina: 0 });
+    }
+  }
+
+  // "Limpiar" y "Quitar filtros": sacan los filtros del desplegable y dejan la búsqueda como está.
+  protected quitarFiltrosActivos(): void {
+    this.navegar({ filtros: sinFiltrosDelDesplegable(this.filtros()), pagina: 0 });
   }
 
   protected limpiarFiltros(): void {

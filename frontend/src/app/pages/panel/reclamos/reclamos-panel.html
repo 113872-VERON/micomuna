@@ -18,31 +18,67 @@
 }
 
 <div class="filtros" role="search" aria-label="Filtrar reclamos">
-  <div class="f-estado">
-    <label for="filtro-estado">Estado</label>
-    <select id="filtro-estado" (change)="cambiarFiltro('estado', $event)">
-      <option value="" [selected]="!filtros().estado">Todos{{ resumen() ? ' ' + resumen()!.total : '' }}</option>
-      @for (e of estados; track e) {
-        <option [value]="e" [selected]="filtros().estado === e">{{ nombres[e] }}{{ resumen() ? ' ' + cantidadDeEstado(e) : '' }}</option>
-      }
-    </select>
-  </div>
   <div class="f-buscar">
     <label for="filtro-buscar">Buscar por número o dirección</label>
+    <span class="material-symbols-outlined lupa" aria-hidden="true">search</span>
     <input id="filtro-buscar" type="search" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" placeholder="Por ejemplo 42 o San Martín"
       [attr.maxlength]="maxBuscar" [value]="busqueda()" [attr.aria-describedby]="busquedaCorta() ? 'ayuda-buscar' : null" (input)="escribirBusqueda($event)" (keydown.enter)="buscar()" />
     @if (busquedaCorta(); as t) {
       <p id="ayuda-buscar" class="ayuda-c">{{ t }}</p>
     }
   </div>
-  <div class="f-tipo">
-    <label for="filtro-tipo">Tipo</label>
-    <select id="filtro-tipo" (change)="cambiarFiltro('tipo', $event)">
-      <option value="" [selected]="!filtros().tipo">Todos los tipos</option>
-      @for (t of tipos(); track t.codigo) {
-        <option [value]="t.codigo" [selected]="filtros().tipo === t.codigo">{{ t.nombre }}</option>
+  <!-- En escritorio: botón "Filtros" y desplegable. En el celular el botón no se ve y los campos quedan sueltos en la grilla, como siempre. -->
+  <div class="f-filtros" #zonaFiltros>
+    <button type="button" id="boton-filtros" class="boton-filtros" aria-controls="panel-filtros" [attr.aria-expanded]="filtrosAbiertos()" [attr.aria-label]="nombreBotonFiltros()" (click)="alternarFiltros()">
+      <span class="material-symbols-outlined" aria-hidden="true">tune</span>
+      Filtros
+      @if (cantidadActivos() > 0) {
+        <span class="insignia" aria-hidden="true">{{ cantidadActivos() }}</span>
       }
-    </select>
+      <span class="material-symbols-outlined flecha" aria-hidden="true">expand_more</span>
+    </button>
+    <div id="panel-filtros" class="desplegable panel-filtros" [class.abierto]="filtrosAbiertos()" role="group" aria-label="Filtros">
+      <header class="cabecera"><h2>Filtros</h2></header>
+      <div class="campos">
+        <div class="f-estado">
+          <label for="filtro-estado">Estado</label>
+          <select id="filtro-estado" (change)="cambiarFiltro('estado', $event)">
+            <option value="" [selected]="!filtros().estado">Todos{{ resumen() ? ' ' + resumen()!.total : '' }}</option>
+            @for (e of estados; track e) {
+              <option [value]="e" [selected]="filtros().estado === e">{{ nombres[e] }}{{ resumen() ? ' ' + cantidadDeEstado(e) : '' }}</option>
+            }
+          </select>
+        </div>
+        <div class="f-tipo">
+          <label for="filtro-tipo">Tipo</label>
+          <select id="filtro-tipo" (change)="cambiarFiltro('tipo', $event)">
+            <option value="" [selected]="!filtros().tipo">Todos los tipos</option>
+            @for (t of tipos(); track t.codigo) {
+              <option [value]="t.codigo" [selected]="filtros().tipo === t.codigo">{{ t.nombre }}</option>
+            }
+          </select>
+        </div>
+        <div class="f-agente">
+          <label for="filtro-agente">Agente</label>
+          <select id="filtro-agente" (change)="cambiarFiltro('agente', $event)">
+            <option value="" [selected]="filtros().agente === null">Todos los agentes</option>
+            @for (a of agentes(); track a.id) {
+              <option [value]="a.id" [selected]="filtros().agente === a.id">{{ a.nombre }}</option>
+            }
+          </select>
+        </div>
+        <div class="f-ubicacion">
+          <label class="casilla-filtro" for="filtro-ubicacion">
+            <input id="filtro-ubicacion" type="checkbox" [checked]="filtros().ubicacionAConfirmar" (change)="cambiarUbicacion($event)" />
+            Ubicación a confirmar
+          </label>
+        </div>
+      </div>
+      <div class="pie-panel">
+        <button type="button" class="btn texto chico" [disabled]="cantidadActivos() === 0" (click)="quitarFiltrosActivos()">Limpiar</button>
+        <button type="button" class="btn pri chico" (click)="cerrarFiltros(true)">Listo</button>
+      </div>
+    </div>
   </div>
   <div class="f-orden">
     <label for="filtro-orden">Ordenar por</label>
@@ -52,20 +88,25 @@
       <option value="prioridad" [selected]="orden() === 'prioridad'">Prioridad (alta primero)</option>
     </select>
   </div>
-  <div class="f-agente">
-    <label for="filtro-agente">Agente</label>
-    <select id="filtro-agente" (change)="cambiarFiltro('agente', $event)">
-      <option value="" [selected]="filtros().agente === null">Todos los agentes</option>
-      @for (a of agentes(); track a.id) {
-        <option [value]="a.id" [selected]="filtros().agente === a.id">{{ a.nombre }}</option>
+  <!-- Los filtros puestos como etiquetas (solo escritorio) y la cantidad de reclamos; en el celular queda solo la cantidad. -->
+  <div class="f-etiquetas">
+    <div class="etiquetas-activas">
+      @if (etiquetas().length > 0) {
+        <ul class="lista-etiquetas" aria-label="Filtros activos">
+          @for (e of etiquetas(); track e.clave) {
+            <li class="etiqueta" animate.leave="etiqueta-sale">
+              <span>{{ e.texto }}</span>
+              <button type="button" [attr.aria-label]="'Quitar el filtro ' + e.texto" (click)="quitarFiltro(e.clave)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+              </button>
+            </li>
+          }
+        </ul>
       }
-    </select>
-  </div>
-  <div class="f-ubicacion">
-    <label class="casilla-filtro" for="filtro-ubicacion">
-      <input id="filtro-ubicacion" type="checkbox" [checked]="filtros().ubicacionAConfirmar" (change)="cambiarUbicacion($event)" />
-      Ubicación a confirmar
-    </label>
+      @if (cantidadActivos() > 1) {
+        <button type="button" class="btn texto chico quitar-todos" (click)="quitarFiltrosActivos()">Quitar filtros</button>
+      }
+    </div>
     @if (datos(); as d) {
       <p class="cantidad">{{ d.total === 1 ? '1 reclamo' : d.total + ' reclamos' }}</p>
     }

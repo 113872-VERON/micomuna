@@ -109,6 +109,64 @@ export function hayFiltros(f: FiltrosPanel): boolean {
   return !!(f.estado || f.tipo || f.agente !== null || f.buscar.trim() || f.ubicacionAConfirmar);
 }
 
+// ---- Filtros del desplegable "Filtros" ----
+// Cada filtro del desplegable se define acá una sola vez: cuándo está activo, cómo se llama su etiqueta y cómo se lo quita.
+// La insignia del botón, las etiquetas de abajo y "Quitar filtros" salen de esta lista: para sumar un filtro nuevo se agrega
+// una definición (y su campo en el desplegable). La búsqueda y el orden no son filtros del desplegable: no cuentan.
+export type ClaveFiltro = 'estado' | 'tipo' | 'agente' | 'ubicacionAConfirmar';
+
+// Cómo se muestra el valor de un filtro (el nombre del estado, del tipo o del agente viene de la pantalla).
+export interface NombresFiltro {
+  estado: (estado: EstadoReclamo) => string;
+  tipo: (codigo: string) => string;
+  agente: (id: number) => string;
+}
+
+export interface DefinicionFiltro {
+  clave: ClaveFiltro;
+  activo: (f: FiltrosPanel) => boolean;
+  etiqueta: (f: FiltrosPanel, nombres: NombresFiltro) => string;
+  quitar: (f: FiltrosPanel) => FiltrosPanel;
+}
+
+// En el orden en que aparecen las etiquetas.
+export const DEFINICIONES_FILTROS: readonly DefinicionFiltro[] = [
+  {
+    clave: 'estado',
+    activo: (f) => f.estado !== null,
+    etiqueta: (f, n) => `Estado: ${n.estado(f.estado as EstadoReclamo)}`,
+    quitar: (f) => ({ ...f, estado: null }),
+  },
+  {
+    clave: 'tipo',
+    activo: (f) => f.tipo !== null,
+    etiqueta: (f, n) => `Tipo: ${n.tipo(f.tipo as string)}`,
+    quitar: (f) => ({ ...f, tipo: null }),
+  },
+  {
+    clave: 'agente',
+    activo: (f) => f.agente !== null,
+    etiqueta: (f, n) => `Agente: ${n.agente(f.agente as number)}`,
+    quitar: (f) => ({ ...f, agente: null }),
+  },
+  {
+    clave: 'ubicacionAConfirmar',
+    activo: (f) => f.ubicacionAConfirmar,
+    etiqueta: () => 'Ubicación a confirmar',
+    quitar: (f) => ({ ...f, ubicacionAConfirmar: false }),
+  },
+];
+
+// Los filtros del desplegable que están puestos (la búsqueda no entra).
+export function definicionesActivas(f: FiltrosPanel): readonly DefinicionFiltro[] {
+  return DEFINICIONES_FILTROS.filter((d) => d.activo(f));
+}
+
+// Quita todos los filtros del desplegable y deja la búsqueda como estaba.
+export function sinFiltrosDelDesplegable(f: FiltrosPanel): FiltrosPanel {
+  return DEFINICIONES_FILTROS.reduce((acc, d) => d.quitar(acc), f);
+}
+
 // Lo que no es "fecha" ni "prioridad" (ausente o inventado) es el orden predeterminado: por N°.
 function ordenDe(valor: string | null): OrdenPanel {
   return valor === 'fecha' || valor === 'prioridad' ? valor : 'numero';

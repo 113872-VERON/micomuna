@@ -459,6 +459,160 @@ describe('Panel de reclamos', () => {
     });
   });
 
+  describe('desplegable de filtros y etiquetas', () => {
+    const botonFiltros = () => el().querySelector('#boton-filtros') as HTMLButtonElement;
+    const panelFiltros = () => el().querySelector('#panel-filtros') as HTMLElement;
+    const etiquetas = () => Array.from(el().querySelectorAll('.lista-etiquetas .etiqueta span')).map((e) => e.textContent?.trim());
+    const quitar = (nombre: string) => el().querySelector<HTMLButtonElement>(`.etiqueta button[aria-label="Quitar el filtro ${nombre}"]`)!;
+    // Contesta lo que pide la pantalla después de cambiar un filtro (el resumen solo si hace falta).
+    const responderTodo = () => {
+      http.match((p) => p.url === '/api/panel/reclamos').forEach((m) => m.flush(pagina([])));
+      http.match((p) => p.url === '/api/panel/reclamos/resumen').forEach((m) => m.flush(RESUMEN));
+      http.match((p) => p.url === '/api/panel/reclamos/mapa').forEach((m) => m.flush({ puntos: [], recortado: false }));
+    };
+
+    it('laInsigniaCuentaEstadoTipoAgenteYUbicacionPeroNoLaBusquedaNiElOrden', async () => {
+      await abrir('?estado=RECIBIDO&tipo=LUZ&agente=4&ubicacionAConfirmar=true&buscar=luz&orden=prioridad', {}, false);
+      expect(el().querySelector('#boton-filtros .insignia')?.textContent?.trim()).toBe('4');
+      expect(botonFiltros().getAttribute('aria-label')).toBe('Filtros, 4 activos');
+    });
+
+    it('conBusquedaYOrdenSolosNoHayInsigniaYElNombreDiceNingunoActivo', async () => {
+      await abrir('?buscar=luz&orden=fecha');
+      expect(el().querySelector('#boton-filtros .insignia')).toBeNull();
+      expect(botonFiltros().getAttribute('aria-label')).toBe('Filtros, ninguno activo');
+      expect(el().querySelector('.lista-etiquetas')).toBeNull();
+    });
+
+    it('conUnFiltroElNombreDiceUnoActivo', async () => {
+      await abrir('?estado=RECIBIDO');
+      expect(botonFiltros().getAttribute('aria-label')).toBe('Filtros, 1 activo');
+    });
+
+    it('elBotonAbreYCierraElPanelYLoDeclaraParaLosLectores', async () => {
+      await abrir();
+      expect(botonFiltros().getAttribute('aria-controls')).toBe('panel-filtros');
+      expect(botonFiltros().getAttribute('aria-expanded')).toBe('false');
+      expect(panelFiltros().classList.contains('abierto')).toBe(false);
+
+      botonFiltros().click();
+      await esperar();
+      expect(botonFiltros().getAttribute('aria-expanded')).toBe('true');
+      expect(panelFiltros().classList.contains('abierto')).toBe(true);
+      expect(document.activeElement?.id).toBe('filtro-estado');
+
+      boton('Listo').click();
+      await esperar();
+      expect(botonFiltros().getAttribute('aria-expanded')).toBe('false');
+      expect(panelFiltros().classList.contains('abierto')).toBe(false);
+      expect(document.activeElement).toBe(botonFiltros());
+    });
+
+    it('conEscapeSeCierraYElFocoVuelveAlBoton', async () => {
+      await abrir();
+      botonFiltros().click();
+      await esperar();
+
+      (el().querySelector('#filtro-tipo') as HTMLElement).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await esperar();
+
+      expect(panelFiltros().classList.contains('abierto')).toBe(false);
+      expect(botonFiltros().getAttribute('aria-expanded')).toBe('false');
+      expect(document.activeElement).toBe(botonFiltros());
+    });
+
+    it('unClicAfueraLoCierraPeroUnoAdentroNo', async () => {
+      await abrir();
+      botonFiltros().click();
+      await esperar();
+
+      (el().querySelector('#filtro-tipo') as HTMLElement).click();
+      await esperar();
+      expect(panelFiltros().classList.contains('abierto')).toBe(true);
+
+      document.body.click();
+      await esperar();
+      expect(panelFiltros().classList.contains('abierto')).toBe(false);
+    });
+
+    it('cambiarUnFiltroAdentroActualizaLaUrlYElPanelSigueAbierto', async () => {
+      await abrir();
+      botonFiltros().click();
+      await esperar();
+
+      await cambiarSelect('filtro-tipo', 'LUZ');
+
+      expect(url()).toBe(`${BASE}?tipo=LUZ`);
+      expect(panelFiltros().classList.contains('abierto')).toBe(true);
+      responderTodo();
+    });
+
+    it('cadaFiltroPuestoApareceComoEtiqueta', async () => {
+      await abrir('?estado=RECIBIDO&tipo=BACHE&agente=4&ubicacionAConfirmar=true', {}, false);
+      expect(etiquetas()).toEqual(['Estado: Recibido', 'Tipo: Bache o calle rota', 'Agente: Marcos Díaz', 'Ubicación a confirmar']);
+    });
+
+    it('lasEtiquetasNoIncluyenLaBusquedaNiElOrden', async () => {
+      await abrir('?buscar=luz&orden=prioridad&tipo=LUZ');
+      expect(etiquetas()).toEqual(['Tipo: Luz quemada']);
+    });
+
+    it('losEnlacesDeLaCampanitaLlegaranComoEtiquetas', async () => {
+      await abrir('?estado=RECIBIDO&vista=lista', {}, false);
+      expect(etiquetas()).toEqual(['Estado: Recibido']);
+    });
+
+    it('elEnlaceDeUbicacionAConfirmarDeLaCampanitaLlegaComoEtiqueta', async () => {
+      await abrir('?ubicacionAConfirmar=true&vista=lista', {}, false);
+      expect(etiquetas()).toEqual(['Ubicación a confirmar']);
+    });
+
+    it('laXSacaSoloEseFiltroYDejaLosDemas', async () => {
+      await abrir('?estado=RECIBIDO&tipo=BACHE&agente=4');
+
+      quitar('Estado: Recibido').click();
+      await esperar();
+
+      expect(url()).toBe(`${BASE}?tipo=BACHE&agente=4`);
+      responderTodo();
+    });
+
+    it('conUnSoloFiltroNoHayQuitarFiltros', async () => {
+      await abrir('?estado=RECIBIDO');
+      expect(boton('Quitar filtros')).toBeUndefined();
+    });
+
+    it('quitarFiltrosSacaTodosLosFiltrosPeroDejaLaBusqueda', async () => {
+      await abrir('?estado=RECIBIDO&tipo=BACHE&buscar=luz&orden=prioridad');
+
+      boton('Quitar filtros').click();
+      await esperar();
+
+      expect(url()).toBe(`${BASE}?buscar=luz&orden=prioridad`);
+      responderTodo();
+    });
+
+    it('limpiarDelPanelSacaLosFiltrosYEstaApagadoSiNoHay', async () => {
+      await abrir();
+      expect(boton('Limpiar').disabled).toBe(true);
+    });
+
+    it('limpiarDelPanelSacaLosFiltros', async () => {
+      await abrir('?tipo=LUZ&agente=9');
+
+      boton('Limpiar').click();
+      await esperar();
+
+      expect(url()).toBe(BASE);
+      responderTodo();
+    });
+
+    it('laCantidadSeVeEnLaFilaDeEtiquetasConYSinFiltros', async () => {
+      await abrir('?tipo=LUZ', { reclamos: [fila(1)], total: 1 });
+      expect(el().querySelector('.f-etiquetas .cantidad')?.textContent?.trim()).toBe('1 reclamo');
+    });
+  });
+
   describe('aviso de reclamos sin asignar', () => {
     it('diceCuantosEsperanYDesdeCuandoElMasAntiguo', async () => {
       await abrir();
@@ -598,14 +752,12 @@ describe('Panel de reclamos', () => {
       expect(orden).toEqual(['Mostrar', 'Anterior', 'Página 1 de 3', 'Siguiente']);
     });
 
-    it('laCantidadDeReclamosVaDebajoDeLaCasillaUbicacionAConfirmarYNoEnLaPaginacion', async () => {
+    it('laCantidadDeReclamosVaEnLaFilaDeEtiquetasYNoEnLaPaginacion', async () => {
       await abrir('', { reclamos: [fila(1)], total: 67 });
 
-      const zona = el().querySelector('.f-ubicacion') as HTMLElement;
-      const casilla = zona.querySelector('.casilla-filtro') as HTMLElement;
-      const cantidad = zona.querySelector('.cantidad') as HTMLElement;
+      const cantidad = el().querySelector('.f-etiquetas .cantidad') as HTMLElement;
       expect(cantidad.textContent?.trim()).toBe('67 reclamos');
-      expect(casilla.compareDocumentPosition(cantidad) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(el().querySelector('.f-ubicacion .cantidad')).toBeNull();
       expect(el().querySelector('nav.paginas .cantidad')).toBeNull();
     });
 
