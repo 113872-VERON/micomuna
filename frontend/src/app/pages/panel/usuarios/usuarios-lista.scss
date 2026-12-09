@@ -73,7 +73,8 @@
 
 // Escritorio: la búsqueda y los dos selectores en una sola fila, y "Ordenar por" no hace falta.
 @media (min-width: 1024px) {
-  .filtros { grid-template-columns: minmax(260px, 2.4fr) minmax(220px, 1fr) minmax(230px, 1fr); max-width: 1040px; }
+  // Los selectores toman el ancho de su opción más larga (con la cantidad), así nunca se corta el texto.
+  .filtros { grid-template-columns: minmax(260px, 1fr) max-content max-content; max-width: 1100px; }
   .f-orden.solo-celular { display: none; }
   .lupa { display: block; }
   .f-buscar input { padding-left: 46px; }
