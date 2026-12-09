@@ -42,10 +42,31 @@
       <div class="campos">
         <div class="f-estado">
           <label for="filtro-estado">Estado</label>
+          <!-- En escritorio, botones de selección única con la cantidad de cada estado; en el celular sigue el desplegable de siempre. -->
+          <div id="grupo-estado" class="grupo-estado" role="radiogroup" aria-label="Estado" (keydown)="teclaEnEstados($event)">
+            @for (o of opcionesEstado(); track $index) {
+              <button type="button" role="radio" class="opcion-estado" [id]="'estado-opcion-' + $index" [class.elegida]="o.elegida" [attr.aria-checked]="o.elegida" [attr.tabindex]="o.elegida ? 0 : -1"
+                [style.--e-fondo]="o.fondo" [style.--e-texto]="o.texto" (click)="elegirEstado(o.valor)">
+                {{ o.nombre }}
+                @if (o.cantidad !== null) {
+                  <span class="cuenta">{{ o.cantidad }}</span>
+                }
+              </button>
+            }
+          </div>
           <select id="filtro-estado" (change)="cambiarFiltro('estado', $event)">
             <option value="" [selected]="!filtros().estado">Todos{{ resumen() ? ' ' + resumen()!.total : '' }}</option>
             @for (e of estados; track e) {
               <option [value]="e" [selected]="filtros().estado === e">{{ nombres[e] }}{{ resumen() ? ' ' + cantidadDeEstado(e) : '' }}</option>
+            }
+          </select>
+        </div>
+        <div class="f-prioridad">
+          <label for="filtro-prioridad">Prioridad</label>
+          <select id="filtro-prioridad" (change)="cambiarFiltro('prioridad', $event)">
+            <option value="" [selected]="!filtros().prioridad">Todas las prioridades</option>
+            @for (p of prioridades; track p.valor) {
+              <option [value]="p.valor" [selected]="filtros().prioridad === p.valor">{{ p.nombre }}</option>
             }
           </select>
         </div>
@@ -80,13 +101,20 @@
       </div>
     </div>
   </div>
-  <div class="f-orden">
+  <!-- "Ordenar por" es para las tarjetas y el celular: en escritorio, la tabla se ordena desde sus títulos (mismo orden y dirección). -->
+  <div class="f-orden" [class.solo-celular]="vista() === 'lista'">
     <label for="filtro-orden">Ordenar por</label>
-    <select id="filtro-orden" (change)="cambiarOrden($event)">
-      <option value="numero" [selected]="orden() === 'numero'">N° (más nuevos primero)</option>
-      <option value="fecha" [selected]="orden() === 'fecha'">Fecha (más nuevos primero)</option>
-      <option value="prioridad" [selected]="orden() === 'prioridad'">Prioridad (alta primero)</option>
-    </select>
+    <div class="campos-orden">
+      <select id="filtro-orden" (change)="cambiarOrden($event)">
+        @for (o of ordenes; track o.valor) {
+          <option [value]="o.valor" [selected]="orden() === o.valor">{{ o.nombre }}</option>
+        }
+      </select>
+      <button type="button" id="direccion-orden" class="direccion-orden" [attr.aria-label]="'Invertir el orden. Ahora: ' + textoDireccionActual()" (click)="invertirOrden()">
+        <span class="material-symbols-outlined flecha-orden" [class.asc]="direccion() === 'asc'" aria-hidden="true">arrow_downward</span>
+        {{ textoDireccionActual() }}
+      </button>
+    </div>
   </div>
   <!-- Los filtros puestos como etiquetas (solo escritorio) y la cantidad de reclamos; en el celular queda solo la cantidad. -->
   <div class="f-etiquetas">
@@ -158,18 +186,31 @@
                 <th scope="col" class="c-check">
                   <input type="checkbox" [checked]="todosElegidos()" [indeterminate]="algunosElegidos()" aria-label="Elegir todos los reclamos de esta página" (change)="alternarTodos()" />
                 </th>
-                <th scope="col">N.º</th>
-                <th scope="col">Tipo</th>
+                <th scope="col" [attr.aria-sort]="ariaSort('numero')">
+                  <button type="button" class="orden-col" [class.activo]="orden() === 'numero'" (click)="ordenarPor('numero')">N°<span class="material-symbols-outlined flecha-orden" [class.asc]="flechaAsc('numero')" aria-hidden="true">arrow_downward</span></button>
+                </th>
+                <th scope="col" [attr.aria-sort]="ariaSort('tipo')">
+                  <button type="button" class="orden-col" [class.activo]="orden() === 'tipo'" (click)="ordenarPor('tipo')">Tipo<span class="material-symbols-outlined flecha-orden" [class.asc]="flechaAsc('tipo')" aria-hidden="true">arrow_downward</span></button>
+                </th>
                 <th scope="col">Dirección</th>
-                <th scope="col">Estado</th>
-                <th scope="col">Prioridad</th>
-                <th scope="col">Agente</th>
-                <th scope="col">Fecha</th>
+                <th scope="col" [attr.aria-sort]="ariaSort('estado')">
+                  <button type="button" class="orden-col" [class.activo]="orden() === 'estado'" (click)="ordenarPor('estado')">Estado<span class="material-symbols-outlined flecha-orden" [class.asc]="flechaAsc('estado')" aria-hidden="true">arrow_downward</span></button>
+                </th>
+                <th scope="col" [attr.aria-sort]="ariaSort('prioridad')">
+                  <button type="button" class="orden-col" [class.activo]="orden() === 'prioridad'" (click)="ordenarPor('prioridad')">Prioridad<span class="material-symbols-outlined flecha-orden" [class.asc]="flechaAsc('prioridad')" aria-hidden="true">arrow_downward</span></button>
+                </th>
+                <th scope="col" [attr.aria-sort]="ariaSort('agente')">
+                  <button type="button" class="orden-col" [class.activo]="orden() === 'agente'" (click)="ordenarPor('agente')">Agente<span class="material-symbols-outlined flecha-orden" [class.asc]="flechaAsc('agente')" aria-hidden="true">arrow_downward</span></button>
+                </th>
+                <th scope="col" [attr.aria-sort]="ariaSort('fecha')">
+                  <button type="button" class="orden-col" [class.activo]="orden() === 'fecha'" (click)="ordenarPor('fecha')">Fecha<span class="material-symbols-outlined flecha-orden" [class.asc]="flechaAsc('fecha')" aria-hidden="true">arrow_downward</span></button>
+                </th>
                 <th scope="col">Acciones</th>
               </tr>
             </thead>
             <tbody>
-              @for (r of reclamos(); track r.numero) {
+              @for (f of filas(); track f.clave) {
+                @let r = f.reclamo;
                 <tr class="entra" [style.--i]="$index" [id]="'fila-' + r.numero" [class.activa]="filaActiva() === r.numero" [class.elegida]="estaElegido(r.numero)">
                   <td class="c-check">
                     <input type="checkbox" [checked]="estaElegido(r.numero)" [attr.aria-label]="'Elegir el reclamo N° ' + r.numero" (change)="alternar(r.numero)" />
@@ -177,7 +218,7 @@
                   <td class="c-num"><b>{{ r.numero }}</b></td>
                   <td class="c-tipo"><span class="tipo"><app-icono-tipo [codigo]="r.tipo" [tamano]="22" />{{ r.tipoNombre }}</span></td>
                   <td class="c-dir">
-                    {{ r.direccion || 'Sin dirección' }}
+                    <div class="dir-texto" [attr.title]="r.direccion || null">{{ r.direccion || 'Sin dirección' }}</div>
                     @if (r.ubicacionAConfirmar) {
                       <app-etiqueta-ubicacion />
                     }
@@ -186,7 +227,7 @@
                     }
                   </td>
                   <td><app-chip-estado [estado]="r.estado" /></td>
-                  <td><app-chip-prioridad [prioridad]="r.prioridad" /></td>
+                  <td class="c-prio"><app-chip-prioridad [prioridad]="r.prioridad" /></td>
                   <td class="c-agente">{{ r.agente?.nombre || 'Sin asignar' }}</td>
                   <td class="c-fecha">{{ r.creadoEn | date: 'd/M/yyyy' }}</td>
                   <td>
@@ -211,11 +252,12 @@
         </div>
       } @else {
         <ul class="filas">
-          @for (r of reclamos(); track r.numero) {
+          @for (f of filas(); track f.clave) {
+            @let r = f.reclamo;
             <li class="entra" [style.--i]="$index" [id]="'fila-' + r.numero" [class.activa]="filaActiva() === r.numero" [attr.aria-current]="filaActiva() === r.numero ? 'true' : null">
               <div class="fila-datos">
                 <div class="fila-arriba">
-                  <b class="num">N.º {{ r.numero }}</b>
+                  <b class="num">N° {{ r.numero }}</b>
                   <app-chip-estado [estado]="r.estado" />
                   <app-chip-prioridad [prioridad]="r.prioridad" />
                 </div>

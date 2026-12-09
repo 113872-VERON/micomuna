@@ -19,6 +19,7 @@ import com.micomuna.dtos.PuntoReclamoDto;
 import com.micomuna.dtos.ReclamoPanelDto;
 import com.micomuna.entities.Reclamo;
 import com.micomuna.enums.EstadoReclamo;
+import com.micomuna.enums.DireccionOrden;
 import com.micomuna.enums.OrdenPanel;
 import com.micomuna.enums.PrioridadIa;
 import com.micomuna.models.FiltrosDelPanel;
@@ -41,6 +42,10 @@ public class PanelReclamosRepository {
 	@PersistenceContext
 	private EntityManager em;
 
+	// Minúsculas y sin tildes en las vocales (translate es de Oracle); los literales son fijos.
+	private static final String SIN_TILDES = "function('translate', lower(%s), '" + FiltrosDelPanel.CON_TILDES + "', '"
+			+ FiltrosDelPanel.SIN_TILDES + "')";
+
 	private record Donde(String jpql, Map<String, Object> parametros) {
 	}
 
@@ -59,6 +64,15 @@ public class PanelReclamosRepository {
 		if (f.agente() != null) {
 			jpql.append(" and r.agente.id = :agente");
 			parametros.put("agente", f.agente());
+		}
+		if (f.prioridad() != null) {
+			// Prioridad efectiva (la del personal o, si no, la de la IA); NINGUNA es "sin prioridad". Fragmentos fijos.
+			if (f.prioridad().prioridad() == null) {
+				jpql.append(" and ").append(Prioridades.EFECTIVA).append(" is null");
+			} else {
+				jpql.append(" and ").append(Prioridades.EFECTIVA).append(" = :prioridad");
+				parametros.put("prioridad", f.prioridad().prioridad());
+			}
 		}
 		if (f.sinPunto()) {
 			// MC-101: ubicación a confirmar = sin punto (fragmento fijo, sin valores del usuario).
@@ -103,7 +117,8 @@ public class PanelReclamosRepository {
 
 	// Una sola consulta para la página: trae el agente, el original y la cantidad de duplicados como columnas
 	// (subconsulta de conteo), sin una consulta extra por fila.
-	public List<ReclamoPanelDto> listar(Long comunaId, FiltrosDelPanel filtros, OrdenPanel orden, int pagina, int tamanio) {
+	public List<ReclamoPanelDto> listar(Long comunaId, FiltrosDelPanel filtros, OrdenPanel orden, DireccionOrden direccion,
+			int pagina, int tamanio) {
 		Donde donde = donde(comunaId, filtros, true);
 		Query consulta = em.createQuery("""
 				select r.numero, t.codigo, t.nombre, r.estado, r.descripcion, r.direccion, r.referencia, r.creadoEn,
@@ -113,11 +128,7 @@ public class PanelReclamosRepository {
 						and d.motivoDescarte = com.micomuna.enums.MotivoDescarte.DUPLICADO),
 					r.prioridad, """ + Prioridades.SUGERIDA + ", r.latitud " + """
 				from Reclamo r join r.tipo t left join r.agente a left join r.reclamoOriginal o
-				""" + donde.jpql() + (orden == OrdenPanel.PRIORIDAD
-						? " order by " + Prioridades.ORDEN_POR_PRIORIDAD + ", r.creadoEn, r.id"
-						: orden == OrdenPanel.FECHA
-								? " order by r.creadoEn desc, r.id desc"
-								: " order by r.numero desc, r.id desc"), Object[].class);
+				""" + donde.jpql() + " order by " + ordenar(orden, direccion), Object[].class);
 		enlazar(consulta, donde);
 		consulta.setFirstResult(pagina * tamanio);
 		consulta.setMaxResults(tamanio);
@@ -130,6 +141,25 @@ public class PanelReclamosRepository {
 					((Number) c[11]).intValue(), PrioridadReclamoDto.de((PrioridadIa) c[12], (PrioridadIa) c[13]), c[14] == null));
 		}
 		return filas;
+	}
+
+	// El "order by" de la lista, armado solo con fragmentos fijos (la dirección sale de un enum, nunca del texto del usuario).
+	// Siempre se desempata por número descendente (el número es único dentro de la comuna). Los sin prioridad y los sin
+	// agente van siempre al final, con cualquier dirección. Tipo y agente se ordenan por el nombre sin tildes ni mayúsculas.
+	private static String ordenar(OrdenPanel orden, DireccionOrden direccion) {
+		String dir = direccion.jpql();
+		return switch (orden) {
+			case NUMERO -> "r.numero " + dir;
+			case FECHA -> "r.creadoEn " + dir + ", r.numero desc";
+			case TIPO -> SIN_TILDES.formatted("t.nombre") + " " + dir + ", r.numero desc";
+			case ESTADO -> "case r.estado when com.micomuna.enums.EstadoReclamo.RECIBIDO then 1"
+					+ " when com.micomuna.enums.EstadoReclamo.ASIGNADO then 2"
+					+ " when com.micomuna.enums.EstadoReclamo.EN_REPARACION then 3"
+					+ " when com.micomuna.enums.EstadoReclamo.RESUELTO then 4 else 5 end " + dir + ", r.numero desc";
+			case PRIORIDAD -> Prioridades.SIN_PRIORIDAD_AL_FINAL + ", " + Prioridades.RANGO + " " + dir + ", r.numero desc";
+			case AGENTE -> "case when a.id is null then 1 else 0 end, " + SIN_TILDES.formatted("a.nombre") + " " + dir
+					+ ", r.numero desc";
+		};
 	}
 
 	public long contar(Long comunaId, FiltrosDelPanel filtros) {

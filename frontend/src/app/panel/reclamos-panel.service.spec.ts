@@ -27,7 +27,7 @@ describe('ReclamosPanelService', () => {
   });
 
   it('listaConLosFiltrosLaPaginaYElTamanio', () => {
-    servicio.listar({ estado: 'ASIGNADO', tipo: 'BACHE', agente: 4, buscar: 'san', ubicacionAConfirmar: false }, 2, 25).subscribe();
+    servicio.listar({ estado: 'ASIGNADO', prioridad: null, tipo: 'BACHE', agente: 4, buscar: 'san', ubicacionAConfirmar: false }, 2, 25).subscribe();
     const p = http.expectOne((r) => r.url === '/api/panel/reclamos');
     expect(p.request.method).toBe('GET');
     expect(p.request.params.get('estado')).toBe('ASIGNADO');
@@ -64,7 +64,7 @@ describe('ReclamosPanelService', () => {
   });
 
   it('elResumenNoLlevaElFiltroDeEstado', () => {
-    servicio.resumen({ estado: 'RESUELTO', tipo: 'LUZ', agente: null, buscar: '', ubicacionAConfirmar: false }).subscribe();
+    servicio.resumen({ estado: 'RESUELTO', prioridad: null, tipo: 'LUZ', agente: null, buscar: '', ubicacionAConfirmar: false }).subscribe();
     const p = http.expectOne((r) => r.url === '/api/panel/reclamos/resumen');
     expect(p.request.params.keys()).toEqual(['tipo']);
     p.flush({});
@@ -138,6 +138,38 @@ describe('ReclamosPanelService, prioridad (MC-27)', () => {
     const p = http.expectOne((r) => r.url === '/api/panel/reclamos');
     expect(p.request.params.has('orden')).toBe(false);
     p.flush({ reclamos: [], pagina: 0, tamanio: 25, total: 0 });
+  });
+
+  it('laDireccionAscendenteViajaYLaDescendenteSeOmite', () => {
+    servicio.listar(SIN_FILTROS, 0, 25, 'tipo', 'asc').subscribe();
+    const p = http.expectOne((r) => r.url === '/api/panel/reclamos');
+    expect(p.request.params.get('orden')).toBe('tipo');
+    expect(p.request.params.get('direccion')).toBe('asc');
+    p.flush({ reclamos: [], pagina: 0, tamanio: 25, total: 0 });
+
+    servicio.listar(SIN_FILTROS, 0, 25, 'agente', 'desc').subscribe();
+    const q = http.expectOne((r) => r.url === '/api/panel/reclamos');
+    expect(q.request.params.get('orden')).toBe('agente');
+    expect(q.request.params.has('direccion')).toBe(false);
+    q.flush({ reclamos: [], pagina: 0, tamanio: 25, total: 0 });
+  });
+
+  it('elOrdenPorNumeroAscendenteSoloMandaLaDireccion', () => {
+    servicio.listar(SIN_FILTROS, 0, 25, 'numero', 'asc').subscribe();
+    const p = http.expectOne((r) => r.url === '/api/panel/reclamos');
+    expect(p.request.params.has('orden')).toBe(false);
+    expect(p.request.params.get('direccion')).toBe('asc');
+    p.flush({ reclamos: [], pagina: 0, tamanio: 25, total: 0 });
+  });
+
+  it('laPrioridadViajaALaListaAlResumenYAlMapa', () => {
+    const f = { ...SIN_FILTROS, prioridad: 'NINGUNA' as const };
+    servicio.listar(f, 0, 25).subscribe();
+    expect(http.expectOne((r) => r.url === '/api/panel/reclamos').request.params.get('prioridad')).toBe('NINGUNA');
+    servicio.resumen(f).subscribe();
+    expect(http.expectOne((r) => r.url === '/api/panel/reclamos/resumen').request.params.get('prioridad')).toBe('NINGUNA');
+    servicio.mapa(f).subscribe();
+    expect(http.expectOne((r) => r.url === '/api/panel/reclamos/mapa').request.params.get('prioridad')).toBe('NINGUNA');
   });
 
   it('elOrdenPorFechaViajaComoParametro', () => {

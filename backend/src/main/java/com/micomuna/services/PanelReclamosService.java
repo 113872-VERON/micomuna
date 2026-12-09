@@ -28,7 +28,9 @@ import com.micomuna.entities.Reclamo;
 import com.micomuna.entities.ReclamoFoto;
 import com.micomuna.entities.SugerenciaIa;
 import com.micomuna.entities.Usuario;
+import com.micomuna.enums.DireccionOrden;
 import com.micomuna.enums.EstadoReclamo;
+import com.micomuna.enums.FiltroPrioridad;
 import com.micomuna.enums.EstadoSugerenciaIa;
 import com.micomuna.enums.EstadoSugerenciaPanel;
 import com.micomuna.enums.OrdenPanel;
@@ -71,12 +73,20 @@ public class PanelReclamosService {
 	// (VALIDACION). Un agente de otra comuna no da error: simplemente no encuentra nada.
 	// "buscar": solo dígitos = ese número de reclamo; si no, texto en dirección y referencia.
 	@Transactional(readOnly = true)
-	public FiltrosDelPanel filtros(EstadoReclamo estado, String tipo, Long agente, String buscar, boolean sinPunto) {
+	public FiltrosDelPanel filtros(EstadoReclamo estado, String tipo, Long agente, String prioridad, String buscar,
+			boolean sinPunto) {
 		String codigoDeTipo = null;
 		if (tipo != null && !tipo.isBlank()) {
 			codigoDeTipo = tipos.findByCodigo(tipo.strip())
 					.orElseThrow(() -> new PeticionInvalidaException("VALIDACION", "Ese tipo de problema no existe."))
 					.getCodigo();
+		}
+		FiltroPrioridad filtroPrioridad = null;
+		if (prioridad != null && !prioridad.isBlank()) {
+			filtroPrioridad = FiltroPrioridad.interpretar(prioridad);
+			if (filtroPrioridad == null) {
+				throw new PeticionInvalidaException("VALIDACION", "La prioridad tiene que ser ALTA, MEDIA, BAJA o NINGUNA.");
+			}
 		}
 		Integer numero = null;
 		String texto = null;
@@ -96,17 +106,25 @@ public class PanelReclamosService {
 				texto = FiltrosDelPanel.normalizar(buscado);
 			}
 		}
-		return new FiltrosDelPanel(estado, codigoDeTipo, agente, numero, texto, numeroImposible, sinPunto);
+		return new FiltrosDelPanel(estado, codigoDeTipo, agente, filtroPrioridad, numero, texto, numeroImposible,
+				sinPunto);
 	}
 
 	@Transactional(readOnly = true)
-	public PaginaReclamosPanelDto listar(FiltrosDelPanel filtros, String orden, int pagina, int tamanio) {
+	public PaginaReclamosPanelDto listar(FiltrosDelPanel filtros, String orden, String direccion, int pagina,
+			int tamanio) {
 		OrdenPanel ordenInterpretado = OrdenPanel.interpretar(orden);
 		if (ordenInterpretado == null) {
-			throw new PeticionInvalidaException("VALIDACION", "El orden tiene que ser numero, fecha o prioridad.");
+			throw new PeticionInvalidaException("VALIDACION",
+					"El orden tiene que ser numero, tipo, estado, prioridad, agente o fecha.");
+		}
+		DireccionOrden direccionInterpretada = DireccionOrden.interpretar(direccion);
+		if (direccionInterpretada == null) {
+			throw new PeticionInvalidaException("VALIDACION", "La dirección tiene que ser asc o desc.");
 		}
 		Long comuna = comunaActual.id();
-		List<ReclamoPanelDto> filas = panel.listar(comuna, filtros, ordenInterpretado, pagina, tamanio);
+		List<ReclamoPanelDto> filas = panel.listar(comuna, filtros, ordenInterpretado, direccionInterpretada, pagina,
+				tamanio);
 		return new PaginaReclamosPanelDto(filas, pagina, tamanio, panel.contar(comuna, filtros));
 	}
 

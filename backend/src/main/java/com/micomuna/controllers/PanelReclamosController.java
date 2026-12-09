@@ -89,15 +89,18 @@ public class PanelReclamosController {
 	@Operation(operationId = "listarReclamosDelPanel", summary = "Reclamos de la comuna, con filtros")
 	@GetMapping("/reclamos")
 	public PaginaReclamosPanelDto listar(
-			@Parameter(description = "numero (predeterminado), fecha o prioridad", schema = @Schema(allowableValues = { "numero", "fecha", "prioridad" }, defaultValue = "numero")) @RequestParam(defaultValue = "numero") String orden,
+			@Parameter(description = "numero (predeterminado), tipo, estado, prioridad, agente o fecha", schema = @Schema(allowableValues = { "numero", "tipo", "estado", "prioridad", "agente", "fecha" }, defaultValue = "numero")) @RequestParam(defaultValue = "numero") String orden,
+			@Parameter(description = "asc o desc (predeterminado)", schema = @Schema(allowableValues = { "asc", "desc" }, defaultValue = "desc")) @RequestParam(defaultValue = "desc") String direccion,
 			@RequestParam(required = false) EstadoReclamo estado,
 			@RequestParam(required = false) String tipo,
 			@RequestParam(required = false) Long agente,
+			@Parameter(description = "ALTA, MEDIA, BAJA o NINGUNA (sin prioridad), sobre la prioridad efectiva", schema = @Schema(allowableValues = { "ALTA", "MEDIA", "BAJA", "NINGUNA" })) @RequestParam(required = false) String prioridad,
 			@RequestParam(required = false) String buscar,
 			@Parameter(description = "true: solo los reclamos sin punto en el mapa. false o ausente: no filtra") @RequestParam(defaultValue = "false") boolean ubicacionAConfirmar,
 			@RequestParam(defaultValue = "0") @Min(0) @Max(1000) int pagina,
 			@RequestParam(defaultValue = "25") @Min(1) @Max(100) int tamanio) {
-		return panel.listar(panel.filtros(estado, tipo, agente, buscar, ubicacionAConfirmar), orden, pagina, tamanio);
+		return panel.listar(panel.filtros(estado, tipo, agente, prioridad, buscar, ubicacionAConfirmar), orden, direccion, pagina,
+				tamanio);
 	}
 
 	@Operation(operationId = "mapaDeReclamosDelPanel", summary = "Puntos del mapa")
@@ -106,9 +109,10 @@ public class PanelReclamosController {
 			@RequestParam(required = false) EstadoReclamo estado,
 			@RequestParam(required = false) String tipo,
 			@RequestParam(required = false) Long agente,
+			@Parameter(description = "ALTA, MEDIA, BAJA o NINGUNA (sin prioridad), sobre la prioridad efectiva", schema = @Schema(allowableValues = { "ALTA", "MEDIA", "BAJA", "NINGUNA" })) @RequestParam(required = false) String prioridad,
 			@RequestParam(required = false) String buscar) {
 		// El mapa no se filtra por ubicación: sus puntos son los que tienen punto y sinUbicar cuenta los que no.
-		return panel.mapa(panel.filtros(estado, tipo, agente, buscar, false));
+		return panel.mapa(panel.filtros(estado, tipo, agente, prioridad, buscar, false));
 	}
 
 	@Operation(operationId = "resumenDelPanel", summary = "Cantidades por estado y reclamos sin asignar")
@@ -116,9 +120,10 @@ public class PanelReclamosController {
 	public ResumenPanelDto resumen(
 			@RequestParam(required = false) String tipo,
 			@RequestParam(required = false) Long agente,
+			@Parameter(description = "ALTA, MEDIA, BAJA o NINGUNA (sin prioridad), sobre la prioridad efectiva", schema = @Schema(allowableValues = { "ALTA", "MEDIA", "BAJA", "NINGUNA" })) @RequestParam(required = false) String prioridad,
 			@RequestParam(required = false) String buscar,
 			@Parameter(description = "true: solo los reclamos sin punto en el mapa. false o ausente: no filtra") @RequestParam(defaultValue = "false") boolean ubicacionAConfirmar) {
-		return panel.resumen(panel.filtros(null, tipo, agente, buscar, ubicacionAConfirmar));
+		return panel.resumen(panel.filtros(null, tipo, agente, prioridad, buscar, ubicacionAConfirmar));
 	}
 
 	@Operation(operationId = "detalleDeReclamoDelPanel", summary = "Detalle de un reclamo para el personal")

@@ -15,10 +15,13 @@ public final class Prioridades {
 
 	public static final String EFECTIVA = "coalesce(r.prioridad, " + SUGERIDA + ")";
 
-	// Alta, Media, Baja y al final sin prioridad.
-	public static final String ORDEN_POR_PRIORIDAD = "case when " + EFECTIVA + " = com.micomuna.enums.PrioridadIa.ALTA then 1 when "
-			+ EFECTIVA + " = com.micomuna.enums.PrioridadIa.MEDIA then 2 when " + EFECTIVA
-			+ " = com.micomuna.enums.PrioridadIa.BAJA then 3 else 4 end";
+	// Para ordenar: 0 si tiene prioridad y 1 si no. Va primero en el "order by" para que los sin prioridad queden siempre al
+	// final, sea cual sea la dirección.
+	public static final String SIN_PRIORIDAD_AL_FINAL = "case when " + EFECTIVA + " is null then 1 else 0 end";
+
+	// Para ordenar: Alta 3, Media 2, Baja 1 (con "desc" va Alta, Media, Baja; con "asc", Baja, Media, Alta).
+	public static final String RANGO = "case when " + EFECTIVA + " = com.micomuna.enums.PrioridadIa.ALTA then 3 when "
+			+ EFECTIVA + " = com.micomuna.enums.PrioridadIa.MEDIA then 2 else 1 end";
 
 	private Prioridades() {
 	}

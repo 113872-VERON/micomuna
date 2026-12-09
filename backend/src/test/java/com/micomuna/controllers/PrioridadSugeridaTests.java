@@ -484,7 +484,7 @@ class PrioridadSugeridaTests {
 
 	// ---- Lista del panel: orden por prioridad
 
-	// Orden por prioridad efectiva: ALTA, MEDIA, BAJA y sin prioridad; a igual, el más viejo primero.
+	// Orden por prioridad efectiva (desc por defecto): ALTA, MEDIA, BAJA y sin prioridad; a igual, el número más alto primero.
 	// 1 sin nada; 2 IA BAJA; 3 PERSONAL ALTA; 4 IA ALTA; 5 PERSONAL MEDIA; 6 PERSONAL BAJA (la IA decía ALTA); 7 IA ALTA;
 	// 8 una HECHA ALTA vieja y después ERROR (la vigente manda: sin prioridad).
 	private void armarMezcla() {
@@ -503,20 +503,20 @@ class PrioridadSugeridaTests {
 	}
 
 	@Test
-	void ordenarPorPrioridadMezclaPersonalIaYNingunaYAIgualPrioridadElMasViejoPrimero() throws Exception {
+	void ordenarPorPrioridadMezclaPersonalIaYNingunaYAIgualPrioridadElNumeroMasAltoPrimero() throws Exception {
 		armarMezcla();
 
 		listar("?orden=prioridad").andExpect(status().isOk())
 				.andExpect(jsonPath("$.total").value(8))
-				.andExpect(jsonPath("$.reclamos[*].numero", contains(3, 4, 7, 5, 2, 6, 1, 8)))
-				.andExpect(jsonPath("$.reclamos[0].prioridad.origen").value("PERSONAL"))
+				.andExpect(jsonPath("$.reclamos[*].numero", contains(7, 4, 3, 5, 6, 2, 8, 1)))
+				.andExpect(jsonPath("$.reclamos[0].prioridad.origen").value("IA"))
 				.andExpect(jsonPath("$.reclamos[0].prioridad.valor").value("ALTA"))
-				.andExpect(jsonPath("$.reclamos[1].prioridad.origen").value("IA"))
-				.andExpect(jsonPath("$.reclamos[1].prioridad.valor").value("ALTA"))
+				.andExpect(jsonPath("$.reclamos[2].prioridad.origen").value("PERSONAL"))
+				.andExpect(jsonPath("$.reclamos[2].prioridad.valor").value("ALTA"))
 				.andExpect(jsonPath("$.reclamos[4].prioridad.valor").value("BAJA"))
-				.andExpect(jsonPath("$.reclamos[4].prioridad.origen").value("IA"))
+				.andExpect(jsonPath("$.reclamos[4].prioridad.origen").value("PERSONAL"))
 				.andExpect(jsonPath("$.reclamos[5].prioridad.valor").value("BAJA"))
-				.andExpect(jsonPath("$.reclamos[5].prioridad.origen").value("PERSONAL"))
+				.andExpect(jsonPath("$.reclamos[5].prioridad.origen").value("IA"))
 				.andExpect(jsonPath("$.reclamos[6].prioridad.valor").value(nullValue()))
 				.andExpect(jsonPath("$.reclamos[6].prioridad.origen").value("NINGUNA"))
 				.andExpect(jsonPath("$.reclamos[7].prioridad.origen").value("NINGUNA"));
@@ -551,22 +551,22 @@ class PrioridadSugeridaTests {
 				.andExpect(jsonPath("$.reclamos[*].numero", contains(8, 7, 6, 5, 4, 3, 2, 1)));
 		listar("?orden=fecha").andExpect(status().isOk())
 				.andExpect(jsonPath("$.reclamos[*].numero", contains(1, 7, 6, 5, 4, 3, 2, 8)));
-		// La prioridad conserva su desempate: a igual prioridad, el más viejo por fecha primero (ahora el 8 antes que el 1).
+		// La prioridad desempata por número (no por fecha): a igual prioridad, el número más alto primero.
 		listar("?orden=prioridad").andExpect(status().isOk())
-				.andExpect(jsonPath("$.reclamos[*].numero", contains(3, 4, 7, 5, 2, 6, 8, 1)));
+				.andExpect(jsonPath("$.reclamos[*].numero", contains(7, 4, 3, 5, 6, 2, 8, 1)));
 	}
 
 	@Test
 	void elOrdenPorPrioridadRespetaFiltrosYPaginacion() throws Exception {
 		armarMezcla();
 
-		// Paginación: la página 1 de a 3 son el cuarto, quinto y sexto del orden completo.
+		// Paginación: la página 1 de a 3 son el cuarto, quinto y sexto del orden completo (7, 4, 3, 5, 6, 2, 8, 1).
 		listar("?orden=prioridad&tamanio=3&pagina=1").andExpect(status().isOk())
 				.andExpect(jsonPath("$.total").value(8))
 				.andExpect(jsonPath("$.pagina").value(1))
-				.andExpect(jsonPath("$.reclamos[*].numero", contains(5, 2, 6)));
+				.andExpect(jsonPath("$.reclamos[*].numero", contains(5, 6, 2)));
 		listar("?orden=prioridad&tamanio=3&pagina=2").andExpect(status().isOk())
-				.andExpect(jsonPath("$.reclamos[*].numero", contains(1, 8)));
+				.andExpect(jsonPath("$.reclamos[*].numero", contains(8, 1)));
 
 		// Filtros: por agente y por estado.
 		cambiar(reclamos.findByComunaIdAndNumero(comunaA.getId(), 4).orElseThrow(), CambioDeEstado.asignar(agenteA.getId()));
@@ -577,17 +577,16 @@ class PrioridadSugeridaTests {
 				.andExpect(jsonPath("$.reclamos[*].numero", contains(4, 5, 2)));
 		listar("?orden=prioridad&estado=RECIBIDO&buscar=Falsa").andExpect(status().isOk())
 				.andExpect(jsonPath("$.total").value(5))
-				.andExpect(jsonPath("$.reclamos[*].numero", contains(3, 7, 6, 1, 8)));
+				.andExpect(jsonPath("$.reclamos[*].numero", contains(7, 3, 6, 8, 1)));
 		listar("?orden=prioridad&estado=ASIGNADO&tamanio=2").andExpect(status().isOk())
 				.andExpect(jsonPath("$.total").value(3))
 				.andExpect(jsonPath("$.reclamos[*].numero", contains(4, 5)));
 	}
 
 	@Test
-	void unOrdenQueNoEsNumeroFechaNiPrioridadDa400Validacion() throws Exception {
+	void unOrdenQueNoEstaEnLaListaDa400Validacion() throws Exception {
 		reclamo(1);
 
-		listar("?orden=tipo").andExpect(status().isBadRequest()).andExpect(jsonPath("$.codigo").value("VALIDACION"));
 		listar("?orden=urgente").andExpect(status().isBadRequest()).andExpect(jsonPath("$.codigo").value("VALIDACION"));
 	}
 

@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { FiltrosPanel, OrdenPanel, aParamsDeApi } from '../reclamos/filtros-panel';
+import { DireccionPanel, FiltrosPanel, OrdenPanel, aParamsDeApi } from '../reclamos/filtros-panel';
 import {
   AgenteConCargaDto,
   CambioDeEstadoEnLoteRequest,
@@ -22,9 +22,11 @@ const BASE = '/api/panel';
 export class ReclamosPanelService {
   private readonly http = inject(HttpClient);
 
-  // Sin "orden" el servidor ordena por N°: solo viaja el orden por fecha o por prioridad.
-  listar(filtros: FiltrosPanel, pagina: number, tamanio: number, orden: OrdenPanel = 'numero'): Observable<PaginaReclamosPanelDto> {
-    return this.http.get<PaginaReclamosPanelDto>(`${BASE}/reclamos`, { params: { ...aParamsDeApi(filtros), ...(orden !== 'numero' ? { orden } : {}), pagina, tamanio } });
+  // Los valores predeterminados no viajan: sin "orden" el servidor ordena por N° y sin "direccion" va de mayor a menor.
+  listar(filtros: FiltrosPanel, pagina: number, tamanio: number, orden: OrdenPanel = 'numero', direccion: DireccionPanel = 'desc'): Observable<PaginaReclamosPanelDto> {
+    return this.http.get<PaginaReclamosPanelDto>(`${BASE}/reclamos`, {
+      params: { ...aParamsDeApi(filtros), ...(orden !== 'numero' ? { orden } : {}), ...(direccion !== 'desc' ? { direccion } : {}), pagina, tamanio },
+    });
   }
 
   mapa(filtros: FiltrosPanel): Observable<MapaReclamosDto> {

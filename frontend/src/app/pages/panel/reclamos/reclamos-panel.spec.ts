@@ -499,7 +499,7 @@ describe('Panel de reclamos', () => {
       await esperar();
       expect(botonFiltros().getAttribute('aria-expanded')).toBe('true');
       expect(panelFiltros().classList.contains('abierto')).toBe(true);
-      expect(document.activeElement?.id).toBe('filtro-estado');
+      expect(document.activeElement?.id).toBe('estado-opcion-0');
 
       boton('Listo').click();
       await esperar();
@@ -658,7 +658,7 @@ describe('Panel de reclamos', () => {
       await abrir('', { reclamos: FILAS });
 
       const primera = el().querySelector('#fila-42') as HTMLElement;
-      expect(primera.textContent).toContain('N.º 42');
+      expect(primera.textContent).toContain('N° 42');
       expect(primera.textContent).toContain('Bache o calle rota');
       expect(primera.textContent).toContain('San Martín 450');
       expect(primera.textContent).toContain('Asignado');
@@ -910,16 +910,17 @@ describe('Panel de reclamos', () => {
   });
 
   describe('orden y prioridad (MC-27)', () => {
-    it('porDefectoOrdenaPorNumeroYNoMandaElParametro', async () => {
+    it('porDefectoOrdenaPorNumeroDeMayorAMenorYNoMandaNada', async () => {
       await abrir();
 
       const select = el().querySelector('#filtro-orden') as HTMLSelectElement;
       expect(select.value).toBe('numero');
-      expect(Array.from(select.options).map((o) => o.textContent?.trim())).toEqual(['N° (más nuevos primero)', 'Fecha (más nuevos primero)', 'Prioridad (alta primero)']);
+      expect(Array.from(select.options).map((o) => o.textContent?.trim())).toEqual(['N°', 'Tipo', 'Estado', 'Prioridad', 'Agente', 'Fecha']);
       expect(el().querySelector('label[for="filtro-orden"]')?.textContent).toBe('Ordenar por');
+      expect(el().querySelector('#direccion-orden')?.textContent?.replace('arrow_downward', '').trim()).toBe('Más nuevos primero');
     });
 
-    it('elegirPrioridadLoGuardaEnLaUrlVuelveALaPrimeraPaginaYPideElOrden', async () => {
+    it('elegirPrioridadEnElSelectLaGuardaEnLaUrlVuelveALaPrimeraPaginaYPideElOrden', async () => {
       await abrir('?pagina=2', { total: 60 });
 
       await cambiarSelect('filtro-orden', 'prioridad');
@@ -927,26 +928,29 @@ describe('Panel de reclamos', () => {
       expect(url()).toBe(`${BASE}?orden=prioridad`);
       const l = lista();
       expect(l.request.params.get('orden')).toBe('prioridad');
+      expect(l.request.params.has('direccion')).toBe(false);
       expect(l.request.params.get('pagina')).toBe('0');
       l.flush(pagina([fila(12)]));
       // El orden no cambia el resumen ni el mapa: no se vuelven a pedir (http.verify lo comprueba).
       http.expectNone((p) => p.url.endsWith("/mapa") || p.url.endsWith("/resumen"));
     });
 
-    it('abreConElOrdenDeLaUrlYRespetaLosFiltros', async () => {
-      await harness.navigateByUrl(`${BASE}?orden=prioridad&tipo=LUZ`);
+    it('abreConElOrdenYLaDireccionDeLaUrlYRespetaLosFiltros', async () => {
+      await harness.navigateByUrl(`${BASE}?orden=agente&direccion=asc&tipo=LUZ`);
       http.expectOne('/api/panel/agentes').flush([]);
       http.expectOne('/api/tipos-reclamo').flush([{ codigo: 'LUZ', nombre: 'Luz quemada', consejoFoto: '' }]);
       limiteConMapa();
       resumen().flush(RESUMEN);
       const l = lista();
-      expect(l.request.params.get('orden')).toBe('prioridad');
+      expect(l.request.params.get('orden')).toBe('agente');
+      expect(l.request.params.get('direccion')).toBe('asc');
       expect(l.request.params.get('tipo')).toBe('LUZ');
       l.flush(pagina([fila(12)]));
       mapa().flush({ puntos: [], recortado: false });
       harness.detectChanges();
 
-      expect((el().querySelector('#filtro-orden') as HTMLSelectElement).value).toBe('prioridad');
+      expect((el().querySelector('#filtro-orden') as HTMLSelectElement).value).toBe('agente');
+      expect(el().querySelector('#direccion-orden')?.textContent).toContain('De la A a la Z');
     });
 
     it('volverAlNumeroSacaElParametroDeLaUrl', async () => {
@@ -980,7 +984,7 @@ describe('Panel de reclamos', () => {
     it('enSoloListaLaTablaTieneLaColumnaPrioridad', async () => {
       await abrir('?vista=lista', { reclamos: [fila(1, { prioridad: { valor: 'MEDIA', origen: 'PERSONAL' } })] }, false);
 
-      const titulos = Array.from(el().querySelectorAll('th')).map((t) => t.textContent?.trim());
+      const titulos = Array.from(el().querySelectorAll('th')).map((t) => t.textContent?.replace('arrow_downward', '').trim());
       expect(titulos).toContain('Prioridad');
       expect(el().querySelector('#fila-1 td app-chip-prioridad')?.textContent?.trim()).toBe('Media');
     });
@@ -1283,4 +1287,379 @@ describe('comuna sin mapa (sin límite cargado)', () => {
       expect(el().querySelector('app-dialogo-cambiar-estado')).toBeNull();
     });
   });
+  // Contesta lo que pida la pantalla después de un cambio (lista, resumen y mapa, si se pidieron).
+  const responderTodo = () => {
+    http.match((p) => p.url === '/api/panel/reclamos').forEach((m) => m.flush(pagina([fila(12)])));
+    http.match((p) => p.url === '/api/panel/reclamos/resumen').forEach((m) => m.flush(RESUMEN));
+    http.match((p) => p.url === '/api/panel/reclamos/mapa').forEach((m) => m.flush({ puntos: [], recortado: false }));
+  };
+
+  describe('títulos ordenables de la tabla', () => {
+    const titulo = (nombre: string) =>
+      Array.from(el().querySelectorAll('th')).find((t) => t.textContent?.replace('arrow_downward', '').trim() === nombre) as HTMLTableCellElement;
+    const botonTitulo = (nombre: string) => titulo(nombre).querySelector('button') as HTMLButtonElement;
+
+    // [título, orden, dirección del primer toque, URL que queda]. N° ya está ordenando por defecto: su primer toque lo invierte.
+    const CASOS: [string, string, string | null, string][] = [
+      ['N°', 'numero', 'asc', `${BASE}?vista=lista&direccion=asc`],
+      ['Tipo', 'tipo', 'asc', `${BASE}?vista=lista&orden=tipo&direccion=asc`],
+      ['Estado', 'estado', 'asc', `${BASE}?vista=lista&orden=estado&direccion=asc`],
+      ['Prioridad', 'prioridad', null, `${BASE}?vista=lista&orden=prioridad`],
+      ['Agente', 'agente', 'asc', `${BASE}?vista=lista&orden=agente&direccion=asc`],
+      ['Fecha', 'fecha', null, `${BASE}?vista=lista&orden=fecha`],
+    ];
+
+    it('seisTitulosSonBotonesYDireccionYAccionesNo', async () => {
+      await abrir('?vista=lista', {}, false);
+
+      for (const [nombre] of CASOS) {
+        expect(botonTitulo(nombre), nombre).not.toBeNull();
+      }
+      expect(titulo('Dirección').querySelector('button')).toBeNull();
+      expect(titulo('Acciones').querySelector('button')).toBeNull();
+      expect(titulo('Dirección').hasAttribute('aria-sort')).toBe(false);
+      expect(titulo('Acciones').hasAttribute('aria-sort')).toBe(false);
+    });
+
+    it('porDefectoElNumeroVaDeMayorAMenorYLosDemasSinOrden', async () => {
+      await abrir('?vista=lista', {}, false);
+
+      expect(titulo('N°').getAttribute('aria-sort')).toBe('descending');
+      for (const nombre of ['Tipo', 'Estado', 'Prioridad', 'Agente', 'Fecha']) {
+        expect(titulo(nombre).getAttribute('aria-sort'), nombre).toBe('none');
+      }
+    });
+
+    for (const [nombre, orden, direccion, urlEsperada] of CASOS) {
+      it(`elPrimerToqueEn_${orden}_ordena${direccion ? 'AscendenteYLoManda' : 'DescendenteYNoMandaDireccion'}`, async () => {
+        await abrir('?vista=lista', {}, false);
+
+        botonTitulo(nombre).click();
+        await esperar();
+
+        expect(url()).toBe(urlEsperada);
+        const l = lista();
+        if (orden === 'numero') {
+          expect(l.request.params.has('orden')).toBe(false);
+        } else {
+          expect(l.request.params.get('orden')).toBe(orden);
+        }
+        expect(l.request.params.get('direccion')).toBe(direccion);
+        expect(l.request.params.get('pagina')).toBe('0');
+        l.flush(pagina([fila(12)]));
+        await esperar();
+        expect(titulo(nombre).getAttribute('aria-sort')).toBe(direccion === 'asc' ? 'ascending' : 'descending');
+        // El orden anterior ya no figura como ordenado.
+        if (orden !== 'numero') {
+          expect(titulo('N°').getAttribute('aria-sort')).toBe('none');
+        }
+      });
+    }
+
+    it('elSegundoToqueInvierteLaDireccion', async () => {
+      await abrir('?vista=lista&orden=tipo&direccion=asc', {}, false);
+      expect(titulo('Tipo').getAttribute('aria-sort')).toBe('ascending');
+
+      botonTitulo('Tipo').click();
+      await esperar();
+      expect(url()).toBe(`${BASE}?vista=lista&orden=tipo`);
+      const l = lista();
+      expect(l.request.params.get('orden')).toBe('tipo');
+      expect(l.request.params.has('direccion')).toBe(false);
+      l.flush(pagina([fila(12)]));
+      await esperar();
+      expect(titulo('Tipo').getAttribute('aria-sort')).toBe('descending');
+
+      botonTitulo('Tipo').click();
+      await esperar();
+      expect(url()).toBe(`${BASE}?vista=lista&orden=tipo&direccion=asc`);
+      lista().flush(pagina([fila(12)]));
+    });
+
+    it('laFlechaDeLaColumnaActivaGiraAlInvertirYLaInactivaYaMiraHaciaDondeVa', async () => {
+      await abrir('?vista=lista&orden=prioridad', {}, false);
+      const flecha = (nombre: string) => titulo(nombre).querySelector('.flecha-orden') as HTMLElement;
+
+      expect(flecha('Prioridad').classList.contains('asc')).toBe(false);
+      expect(flecha('Tipo').classList.contains('asc')).toBe(true);
+      expect(flecha('Fecha').classList.contains('asc')).toBe(false);
+
+      botonTitulo('Prioridad').click();
+      await esperar();
+      expect(flecha('Prioridad').classList.contains('asc')).toBe(true);
+      lista().flush(pagina([fila(12)]));
+    });
+
+    it('alCambiarElOrdenVuelveALaPaginaUnoYLasFilasSeVuelvenACrearParaQueEntrenConElDesvanecido', async () => {
+      await abrir('?vista=lista&pagina=3', { reclamos: [fila(1), fila(2)], total: 100 }, false);
+      const antes = el().querySelector('#fila-1');
+      expect(antes).not.toBeNull();
+
+      botonTitulo('Fecha').click();
+      await esperar();
+
+      expect(url()).toBe(`${BASE}?vista=lista&orden=fecha`);
+      const l = lista();
+      expect(l.request.params.get('pagina')).toBe('0');
+      l.flush(pagina([fila(2), fila(1)], 100));
+      await esperar();
+
+      const despues = el().querySelector('#fila-1');
+      expect(despues).not.toBeNull();
+      expect(despues).not.toBe(antes);
+      expect(despues?.classList.contains('entra')).toBe(true);
+    });
+
+    it('recargarSinCambiarElOrdenNoRecreaLasFilas', async () => {
+      await abrir('?vista=lista', { reclamos: [fila(1)] }, false);
+      const antes = el().querySelector('#fila-1');
+
+      boton('Solo lista').click();
+      await esperar();
+
+      expect(el().querySelector('#fila-1')).toBe(antes);
+    });
+  });
+
+  describe('"Ordenar por" de las tarjetas', () => {
+    const select = () => el().querySelector('#filtro-orden') as HTMLSelectElement;
+    const direccion = () => el().querySelector('#direccion-orden') as HTMLButtonElement;
+    const textoDireccion = () => direccion().textContent?.replace('arrow_downward', '').trim();
+    const titulo = (nombre: string) =>
+      Array.from(el().querySelectorAll('th')).find((t) => t.textContent?.replace('arrow_downward', '').trim() === nombre) as HTMLTableCellElement;
+
+    it('estaEnLaVistaDeTarjetasYEnSoloListaQuedaSoloParaElCelular', async () => {
+      await abrir();
+      expect(el().querySelector('.f-orden')?.classList.contains('solo-celular')).toBe(false);
+      expect(el().querySelector('table')).toBeNull();
+
+      boton('Solo lista').click();
+      await esperar();
+      expect(el().querySelector('.f-orden')?.classList.contains('solo-celular')).toBe(true);
+      expect(select()).not.toBeNull();
+    });
+
+    it('elBotonInvierteLaDireccionYLoDiceConPalabras', async () => {
+      await abrir('?orden=fecha');
+      expect(textoDireccion()).toBe('Más nuevos primero');
+      expect(direccion().getAttribute('aria-label')).toBe('Invertir el orden. Ahora: Más nuevos primero');
+
+      direccion().click();
+      await esperar();
+
+      expect(url()).toBe(`${BASE}?orden=fecha&direccion=asc`);
+      expect(lista().request.params.get('direccion')).toBe('asc');
+      responderTodo();
+      await esperar();
+      expect(textoDireccion()).toBe('Más viejos primero');
+      expect(direccion().querySelector('.flecha-orden')?.classList.contains('asc')).toBe(true);
+    });
+
+    it('elegirUnaOpcionNuevaUsaSuDireccionInicial', async () => {
+      await abrir('?orden=fecha&direccion=asc');
+
+      await cambiarSelect('filtro-orden', 'tipo');
+
+      expect(url()).toBe(`${BASE}?orden=tipo&direccion=asc`);
+      expect(textoDireccion()).toBe('De la A a la Z');
+      expect(lista().request.params.get('direccion')).toBe('asc');
+      responderTodo();
+    });
+
+    it('lasTarjetasYLaTablaComparten', async () => {
+      await abrir('?vista=lista&orden=agente&direccion=asc', {}, false);
+
+      expect(select().value).toBe('agente');
+      expect(textoDireccion()).toBe('De la A a la Z');
+      expect(titulo('Agente').getAttribute('aria-sort')).toBe('ascending');
+
+      // Cambiar desde la tabla se ve en "Ordenar por".
+      titulo('Fecha').querySelector('button')!.click();
+      await esperar();
+      lista().flush(pagina([fila(12)]));
+      await esperar();
+      expect(select().value).toBe('fecha');
+      expect(textoDireccion()).toBe('Más nuevos primero');
+
+      // Y cambiar desde "Ordenar por" se ve en la tabla.
+      direccion().click();
+      await esperar();
+      lista().flush(pagina([fila(12)]));
+      await esperar();
+      expect(titulo('Fecha').getAttribute('aria-sort')).toBe('ascending');
+    });
+  });
+
+  describe('filtro por prioridad', () => {
+    it('tieneLasCuatroOpcionesYAlElegirUnaVaALaUrlALaListaAlResumenYAlMapa', async () => {
+      await abrir('?pagina=3');
+      const opciones = Array.from(el().querySelectorAll('#filtro-prioridad option')).map((o) => o.textContent?.trim());
+      expect(opciones).toEqual(['Todas las prioridades', 'Alta', 'Media', 'Baja', 'Sin prioridad']);
+
+      await cambiarSelect('filtro-prioridad', 'NINGUNA');
+
+      expect(url()).toBe(`${BASE}?prioridad=NINGUNA`);
+      const l = lista();
+      expect(l.request.params.get('prioridad')).toBe('NINGUNA');
+      expect(l.request.params.get('pagina')).toBe('0');
+      expect(resumen().request.params.get('prioridad')).toBe('NINGUNA');
+      expect(mapa().request.params.get('prioridad')).toBe('NINGUNA');
+      l.flush(pagina([]));
+      responderTodo();
+    });
+
+    it('cuentaEnLaInsigniaTieneSuEtiquetaYLaXLaSaca', async () => {
+      await abrir('?prioridad=ALTA&tipo=LUZ');
+
+      expect(el().querySelector('#boton-filtros .insignia')?.textContent?.trim()).toBe('2');
+      const etiquetas = Array.from(el().querySelectorAll('.lista-etiquetas .etiqueta span')).map((e) => e.textContent?.trim());
+      expect(etiquetas).toEqual(['Prioridad: Alta', 'Tipo: Luz quemada']);
+      expect((el().querySelector('#filtro-prioridad') as HTMLSelectElement).value).toBe('ALTA');
+
+      el().querySelector<HTMLButtonElement>('.etiqueta button[aria-label="Quitar el filtro Prioridad: Alta"]')!.click();
+      await esperar();
+
+      expect(url()).toBe(`${BASE}?tipo=LUZ`);
+      responderTodo();
+    });
+
+    it('sinPrioridadSeLlamaAsiEnLaEtiqueta', async () => {
+      await abrir('?prioridad=NINGUNA');
+      const etiquetas = Array.from(el().querySelectorAll('.lista-etiquetas .etiqueta span')).map((e) => e.textContent?.trim());
+      expect(etiquetas).toEqual(['Prioridad: Sin prioridad']);
+    });
+  });
+
+  describe('grupo de estados con insignias', () => {
+    const grupo = () => el().querySelector('#grupo-estado') as HTMLElement;
+    const radios = () => Array.from(grupo().querySelectorAll<HTMLButtonElement>('[role="radio"]'));
+    const nombresRadios = () => radios().map((r) => r.textContent?.replace(/\s+/g, ' ').trim());
+    const tecla = (radio: HTMLElement, key: string) => radio.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+
+    it('muestraCadaEstadoConSuCantidadEnUnaInsigniaYEsUnGrupoDeOpciones', async () => {
+      await abrir();
+
+      expect(grupo().getAttribute('role')).toBe('radiogroup');
+      expect(grupo().getAttribute('aria-label')).toBe('Estado');
+      expect(nombresRadios()).toEqual(['Todos 26', 'Recibido 6', 'Asignado 5', 'En reparación 8', 'Resuelto 5', 'Descartado 2']);
+      expect(radios().every((r) => r.querySelector('.cuenta') !== null)).toBe(true);
+    });
+
+    it('sinFiltroEstaElegidoTodosYSoloEseEsTabulable', async () => {
+      await abrir();
+
+      expect(radios().map((r) => r.getAttribute('aria-checked'))).toEqual(['true', 'false', 'false', 'false', 'false', 'false']);
+      expect(radios().map((r) => r.getAttribute('tabindex'))).toEqual(['0', '-1', '-1', '-1', '-1', '-1']);
+    });
+
+    it('conUnEstadoEnLaUrlEsEseElElegidoYSeResaltaConElColorDeSuEtiqueta', async () => {
+      await abrir('?estado=EN_REPARACION');
+
+      const elegido = radios()[3];
+      expect(elegido.getAttribute('aria-checked')).toBe('true');
+      expect(elegido.classList.contains('elegida')).toBe(true);
+      expect(elegido.getAttribute('tabindex')).toBe('0');
+      // Los mismos colores que la etiqueta de estado (guía de diseño, sección 6).
+      expect(elegido.style.getPropertyValue('--e-fondo').toLowerCase()).toBe('#fcebcf');
+      expect(elegido.style.getPropertyValue('--e-texto').toLowerCase()).toBe('#7a4300');
+      expect(radios().filter((r) => r.classList.contains('elegida')).length).toBe(1);
+    });
+
+    it('unClicElegiUnEstadoLoPoneEnLaUrlYVuelveALaPrimeraPagina', async () => {
+      await abrir('?pagina=3');
+
+      radios()[2].click();
+      await esperar();
+
+      expect(url()).toBe(`${BASE}?estado=ASIGNADO`);
+      const l = lista();
+      expect(l.request.params.get('estado')).toBe('ASIGNADO');
+      expect(l.request.params.get('pagina')).toBe('0');
+      responderTodo();
+      await esperar();
+      expect(radios()[2].getAttribute('aria-checked')).toBe('true');
+      expect(radios()[0].getAttribute('aria-checked')).toBe('false');
+    });
+
+    it('elegirTodosSacaElFiltro', async () => {
+      await abrir('?estado=RESUELTO');
+
+      radios()[0].click();
+      await esperar();
+
+      expect(url()).toBe(BASE);
+      responderTodo();
+    });
+
+    it('elegirElQueYaEstaPuestoNoPideNada', async () => {
+      await abrir('?estado=RESUELTO');
+
+      radios()[4].click();
+      await esperar();
+
+      expect(url()).toBe(`${BASE}?estado=RESUELTO`);
+      http.expectNone((p) => p.url === '/api/panel/reclamos');
+    });
+
+    it('conElTecladoLasFlechasMuevenLaSeleccionYElFocoYInicioYFinVanALosExtremos', async () => {
+      await abrir();
+      radios()[0].focus();
+
+      tecla(radios()[0], 'ArrowRight');
+      await esperar();
+      expect(url()).toBe(`${BASE}?estado=RECIBIDO`);
+      expect(document.activeElement).toBe(radios()[1]);
+      responderTodo();
+      await esperar();
+      expect(radios()[1].getAttribute('tabindex')).toBe('0');
+
+      tecla(radios()[1], 'ArrowDown');
+      await esperar();
+      expect(url()).toBe(`${BASE}?estado=ASIGNADO`);
+      expect(document.activeElement).toBe(radios()[2]);
+      responderTodo();
+      await esperar();
+
+      tecla(radios()[2], 'End');
+      await esperar();
+      expect(url()).toBe(`${BASE}?estado=DESCARTADO`);
+      expect(document.activeElement).toBe(radios()[5]);
+      responderTodo();
+      await esperar();
+
+      // Al pasar del último vuelve al primero (Todos).
+      tecla(radios()[5], 'ArrowRight');
+      await esperar();
+      expect(url()).toBe(BASE);
+      responderTodo();
+      await esperar();
+
+      tecla(radios()[0], 'ArrowLeft');
+      await esperar();
+      expect(url()).toBe(`${BASE}?estado=DESCARTADO`);
+      responderTodo();
+      await esperar();
+
+      tecla(radios()[5], 'Home');
+      await esperar();
+      expect(url()).toBe(BASE);
+      responderTodo();
+    });
+
+    it('otrasTeclasNoHacenNada', async () => {
+      await abrir();
+      const evento = new KeyboardEvent('keydown', { key: 'a', bubbles: true, cancelable: true });
+      radios()[0].dispatchEvent(evento);
+      await esperar();
+
+      expect(evento.defaultPrevented).toBe(false);
+      expect(url()).toBe(BASE);
+    });
+
+    it('elDesplegableDeEstadoSigueParaElCelularYEstaSincronizado', async () => {
+      await abrir('?estado=ASIGNADO');
+      expect((el().querySelector('#filtro-estado') as HTMLSelectElement).value).toBe('ASIGNADO');
+    });
+  });
+
 });
