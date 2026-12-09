@@ -1,21 +1,30 @@
-<h1>Métricas</h1>
-
-<form class="filtro" (submit)="aplicar($event)" novalidate aria-label="Período de las métricas">
+<header class="cab">
+  <h1>Métricas</h1>
   <div class="campo">
-    <label for="desde">Desde</label>
-    <input id="desde" type="date" [value]="desdeEscrita()" [attr.aria-invalid]="errorFechas() ? 'true' : null" [attr.aria-describedby]="errorFechas() ? 'error-fechas' : null" (input)="escribirDesde($event)" />
+    <label for="periodo">Período</label>
+    <select id="periodo" (change)="elegir($event)">
+      @for (o of opciones; track o.valor) {
+        <option [value]="o.valor" [selected]="opcion() === o.valor">{{ o.nombre }}</option>
+      }
+    </select>
   </div>
-  <div class="campo">
-    <label for="hasta">Hasta</label>
-    <input id="hasta" type="date" [value]="hastaEscrita()" [attr.aria-invalid]="errorFechas() ? 'true' : null" [attr.aria-describedby]="errorFechas() ? 'error-fechas' : null" (input)="escribirHasta($event)" />
-  </div>
-  <button type="submit" class="btn pri">Ver métricas</button>
-  <div class="atajos" role="group" aria-label="Períodos rápidos">
-    @for (a of atajos; track a.dias) {
-      <button type="button" class="btn sec" [attr.aria-pressed]="atajoActivo(a.dias)" [class.on]="atajoActivo(a.dias)" (click)="usarAtajo(a.dias)">{{ a.nombre }}</button>
-    }
-  </div>
-</form>
+  @if (opcion() === 'personalizado') {
+    <form class="filtro" (submit)="aplicar($event)" novalidate aria-label="Período personalizado">
+      <div class="campo">
+        <label for="desde">Desde</label>
+        <input id="desde" type="date" [value]="desdeEscrita()" [attr.aria-invalid]="errorFechas() ? 'true' : null" [attr.aria-describedby]="errorFechas() ? 'error-fechas' : null" (input)="escribirDesde($event)" />
+      </div>
+      <div class="campo">
+        <label for="hasta">Hasta</label>
+        <input id="hasta" type="date" [value]="hastaEscrita()" [attr.aria-invalid]="errorFechas() ? 'true' : null" [attr.aria-describedby]="errorFechas() ? 'error-fechas' : null" (input)="escribirHasta($event)" />
+      </div>
+      <button type="submit" class="btn pri">Ver métricas</button>
+    </form>
+  }
+  @if (datos(); as d) {
+    <p class="nota" aria-live="polite">{{ nota() }}</p>
+  }
+</header>
 
 @if (errorFechas(); as m) {
   <p id="error-fechas" class="msg-error" role="alert">{{ m }}</p>
@@ -37,81 +46,128 @@
 }
 
 @if (datos(); as d) {
-  <p class="periodo" aria-live="polite">{{ periodo() }}</p>
+  <div class="grilla">
+    <dl class="kpis">
+      @for (k of indicadores(); track k.clave) {
+        <div class="kpi" [attr.data-clave]="k.clave">
+          <dt class="rot">
+            {{ k.rotulo }}
+            @if (k.ayuda) {
+              <app-ayuda-info [tema]="k.rotulo" [texto]="ayudaMediana" />
+            }
+          </dt>
+          <dd class="num" [class.sin-datos]="!k.unidad && k.valor === 'Sin datos'">{{ k.valor }}@if (k.unidad) { <small>{{ k.unidad }}</small> }</dd>
+          <dd class="cmp">
+            <span class="cambio" [class]="k.cmp.sentido">
+              @if (k.cmp.palabra) { <span class="solo-lectores">{{ k.cmp.palabra }}: </span> }
+              @if (k.cmp.flecha) { <span aria-hidden="true">{{ k.cmp.flecha }}</span> }
+              {{ k.cmp.cambio }}
+            </span>
+            @if (k.cmp.detalle) { <span class="detalle">{{ k.cmp.detalle }}</span> }
+          </dd>
+        </div>
+      }
+    </dl>
 
-  <dl class="numeros">
-    <div class="numero">
-      <dt class="rotulo">Reclamos del período</dt>
-      <dd class="valor">{{ numero(d.reclamosDelPeriodo) }}</dd>
-      <dd class="explicacion">Los que se crearon en estas fechas, en cualquier estado.</dd>
-    </div>
-    <div class="numero">
-      <dt class="rotulo">Resueltos</dt>
-      <dd class="valor">{{ numero(d.resueltos) }}</dd>
-      <dd class="explicacion">Los que se resolvieron en estas fechas, aunque se hayan creado antes.</dd>
-    </div>
-    <div class="numero">
-      <dt class="rotulo">Tiempo promedio de resolución</dt>
-      <dd class="valor" [class.chico]="d.tiempoPromedioResolucionHoras === null">{{ tiempo() }}</dd>
-      <dd class="explicacion">Desde que se creó el reclamo hasta que se resolvió, entre los resueltos.</dd>
-    </div>
-    <div class="numero">
-      <dt class="rotulo">Sin asignar (de estas fechas)</dt>
-      <dd class="valor">{{ numero(d.sinAsignar) }}</dd>
-      <dd class="explicacion">De los reclamos de estas fechas, los que siguen en Recibido, sin agente.</dd>
-    </div>
-  </dl>
-
-  @if (vacio()) {
-    <section class="vacio">
-      <h2>No hubo reclamos en este período</h2>
-      <p>Probá con otras fechas o con un período más largo.</p>
+    <section class="card c6" aria-labelledby="t-pend">
+      <h2 id="t-pend">Pendientes hoy</h2>
+      <p class="bajada">
+        @if (pendientesTotal() === 0) {
+          No hay reclamos abiertos.
+        } @else {
+          {{ pendientesTotal() === 1 ? '1 reclamo abierto' : numero(pendientesTotal()) + ' reclamos abiertos' }}, sin contar resueltos ni descartados.
+        }
+      </p>
+      <div class="apilada" aria-hidden="true">
+        @for (s of segmentos(); track s.clave) {
+          @if (s.cantidad > 0) {
+            <div [class]="'seg ' + s.clave" [style.flex-grow]="s.cantidad" [attr.data-tip]="s.tip"></div>
+          }
+        }
+      </div>
+      <ul class="leyenda">
+        @for (s of segmentos(); track s.clave) {
+          <li><i [class]="s.clave" aria-hidden="true"></i>{{ s.nombre }} <b>{{ numero(s.cantidad) }}</b></li>
+        }
+      </ul>
     </section>
-  } @else {
-    <div class="graficos">
-      <section class="grafico" aria-labelledby="t-tipo">
-        <h2 id="t-tipo">Reclamos por tipo</h2>
-        <ul class="barras" aria-hidden="true">
-          @for (t of d.porTipo; track t.tipo) {
-            <li>
-              <span class="nombre">{{ t.tipoNombre }}</span>
-              <span class="pista"><span class="barra" [style.width.%]="ancho(t.cantidad, maximoTipo())"></span></span>
-              <span class="cant">{{ numero(t.cantidad) }}</span>
-            </li>
-          }
-        </ul>
-        <table class="solo-lectores">
-          <caption>Reclamos por tipo</caption>
-          <thead><tr><th scope="col">Tipo</th><th scope="col">Reclamos</th></tr></thead>
-          <tbody>
-            @for (t of d.porTipo; track t.tipo) {
-              <tr><th scope="row">{{ t.tipoNombre }}</th><td>{{ t.cantidad }}</td></tr>
-            }
-          </tbody>
-        </table>
-      </section>
 
-      <section class="grafico" aria-labelledby="t-semana">
-        <h2 id="t-semana">Reclamos por semana</h2>
-        <ul class="barras" aria-hidden="true">
-          @for (s of d.porSemana; track s.desde) {
-            <li>
-              <span class="nombre">{{ semana(s.desde, s.hasta) }}</span>
-              <span class="pista"><span class="barra" [style.width.%]="ancho(s.cantidad, maximoSemana())"></span></span>
-              <span class="cant">{{ numero(s.cantidad) }}</span>
-            </li>
-          }
-        </ul>
-        <table class="solo-lectores">
-          <caption>Reclamos por semana</caption>
-          <thead><tr><th scope="col">Semana</th><th scope="col">Reclamos</th></tr></thead>
+    <section class="card c6" aria-labelledby="t-ant">
+      <h2 id="t-ant">Antigüedad de los pendientes</h2>
+      <p class="bajada">Cuántos días lleva abierto cada reclamo.</p>
+      <app-columnas [columnas]="antiguedad()" titulo="Antigüedad de los pendientes" columnaNombre="Antigüedad" columnaValor="Reclamos" />
+      @if (masAntiguo(); as m) {
+        <p class="alerta">El más viejo es el <a [routerLink]="['/', slug(), 'panel', 'reclamos', m.numero]">N° {{ m.numero }}</a>: {{ m.frase }}.</p>
+      }
+    </section>
+
+    <section class="card c7" aria-labelledby="t-tipo">
+      <h2 id="t-tipo">Cuánto tardamos en resolver, por tipo</h2>
+      <p class="bajada">Mediana en días, desde que entra hasta que se resuelve. Resueltos del período.</p>
+      <app-barras-horizontales [filas]="resolucionPorTipo()" titulo="Mediana de días de resolución por tipo" columnaNombre="Tipo" columnaValor="Mediana" />
+    </section>
+
+    <section class="card c5" aria-labelledby="t-desc">
+      <h2 id="t-desc">Descartados por motivo</h2>
+      <p class="bajada">{{ textoDescartes() }}</p>
+      @if (totalDescartes() > 0) {
+        <app-barras-horizontales [filas]="descartes()" titulo="Descartados por motivo" columnaNombre="Motivo" columnaValor="Descartados" />
+      }
+    </section>
+
+    <section class="card c7" aria-labelledby="t-ag">
+      <h2 id="t-ag">Agentes</h2>
+      <p class="bajada">Trabajo en curso hoy y lo que resolvió cada uno en el período.</p>
+      @if (agentes().length === 0) {
+        <p class="aviso-vacio">Todavía no hay agentes en la comuna.</p>
+      } @else {
+        <table class="agentes">
+          <caption class="solo-lectores">Agentes: trabajo en curso y resueltos</caption>
+          <thead><tr><th scope="col">Agente</th><th scope="col">En curso hoy</th><th scope="col">Resueltos en el período</th><th scope="col">Reparación (mediana)</th></tr></thead>
           <tbody>
-            @for (s of d.porSemana; track s.desde) {
-              <tr><th scope="row">{{ semana(s.desde, s.hasta) }}</th><td>{{ s.cantidad }}</td></tr>
+            @for (a of agentes(); track a.id) {
+              <tr>
+                <th scope="row">{{ a.nombre }}</th>
+                <td [attr.data-tip]="a.nombre + ': ' + a.enCurso + ' en curso hoy'">{{ numero(a.enCurso) }}<span class="mini" aria-hidden="true" [style.width.px]="a.ancho * 0.9"></span></td>
+                <td>{{ numero(a.resueltos) }}</td>
+                <td>{{ a.reparacion }}</td>
+              </tr>
             }
           </tbody>
         </table>
+      }
+    </section>
+
+    <section class="card c5" aria-labelledby="t-ia">
+      <h2 id="t-ia">Cómo ayudó la IA <app-ayuda-info tema="la IA" texto="La IA solo sugiere: el tipo y la prioridad los decide la comuna." /></h2>
+      <p class="bajada">La IA solo sugiere; esto mide cuánto coincidió con lo que decidió el personal.</p>
+      @for (p of proporciones(); track p.rotulo) {
+        <div class="prop">
+          <div class="t"><span>{{ p.rotulo }}</span><b>{{ p.porcentaje === null ? 'Sin datos' : p.porcentaje + ' %' }}</b></div>
+          <div class="pista" aria-hidden="true" [attr.data-tip]="p.tip"><div class="lleno" [style.width.%]="p.porcentaje ?? 0"></div></div>
+          <p class="det">{{ p.detalle }}</p>
+        </div>
+      }
+    </section>
+
+    @if (vacio()) {
+      <section class="card c12 vacio">
+        <h2>No hubo reclamos en este período</h2>
+        <p>Probá con otras fechas o con un período más largo.</p>
       </section>
-    </div>
-  }
+    } @else {
+      <section class="card c6" aria-labelledby="t-sem">
+        <h2 id="t-sem">Recibidos por semana</h2>
+        <app-columnas [columnas]="porSemana()" titulo="Reclamos recibidos por semana" columnaNombre="Semana" columnaValor="Reclamos" />
+      </section>
+      <section class="card c6" aria-labelledby="t-cant">
+        <h2 id="t-cant">Recibidos por tipo</h2>
+        <app-barras-horizontales [filas]="porTipo()" titulo="Reclamos recibidos por tipo" columnaNombre="Tipo" columnaValor="Reclamos" />
+      </section>
+    }
+  </div>
+}
+
+@if (tip(); as t) {
+  <div class="tooltip" aria-hidden="true" [style.left.px]="t.x" [style.top.px]="t.y">{{ t.texto }}</div>
 }

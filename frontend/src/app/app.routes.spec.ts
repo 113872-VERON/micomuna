@@ -161,12 +161,12 @@ describe('Rutas de la aplicación', () => {
         await harness.navigateByUrl('/sin-permiso');
         entrar(rol);
         const navegacion = harness.navigateByUrl('/salsipuedes-cordoba/panel/metricas');
-        await vi.waitFor(() => { http.match('/api/comunas/salsipuedes-cordoba').forEach((c) => c.flush(comuna)); http.expectOne('/api/panel/metricas').flush({ desde: '2026-10-05', hasta: '2026-11-03', dias: 30, reclamosDelPeriodo: 0, resueltos: 0, tiempoPromedioResolucionHoras: null, sinAsignar: 0, porTipo: [], porSemana: [] }); });
+        await vi.waitFor(() => { http.match('/api/comunas/salsipuedes-cordoba').forEach((c) => c.flush(comuna)); http.expectOne('/api/panel/metricas').flush({ desde: '2026-10-05', hasta: '2026-11-03', dias: 30, reclamosDelPeriodo: 0, resueltos: 0, tiempoPromedioResolucionHoras: null, sinAsignar: 0, porTipo: [], porSemana: [], tasaResolucion: null, medianaDiasHastaAsignar: null, medianaDiasHastaResolver: null, anterior: { desde: '2026-09-05', hasta: '2026-10-04', reclamosDelPeriodo: 0, resueltos: 0, tasaResolucion: null, medianaDiasHastaAsignar: null, medianaDiasHastaResolver: null }, pendientes: { porEstado: { RECIBIDO: 0, ASIGNADO: 0, EN_REPARACION: 0 }, porAntiguedad: [], masAntiguo: null }, resolucionPorTipo: [], descartesPorMotivo: [], porAgente: [], ia: { tipo: { aceptados: 0, corregidos: 0 }, prioridad: { iguales: 0, distintas: 0 }, duplicados: { vinculados: 0, nuevos: 0 } } }); });
         await navegacion;
         harness.detectChanges();
 
         expect(TestBed.inject(Router).url).toBe('/salsipuedes-cordoba/panel/metricas');
-        expect((harness.fixture.nativeElement as HTMLElement).textContent).toContain('Mostrando del 5/10/2026 al 3/11/2026 (30 días)');
+        expect((harness.fixture.nativeElement as HTMLElement).textContent).toContain('Del 5/10 al 3/11/2026, comparado con los 30 días anteriores (5/9 al 4/10)');
       }
     });
 

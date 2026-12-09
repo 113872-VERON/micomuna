@@ -196,6 +196,54 @@ export interface CantidadPorSemanaDto {
   cantidad: number;
 }
 
+// MC-102: el período anterior del mismo largo. El contrato todavía puede nombrar la cantidad de recibidos como
+// `reclamosDelPeriodo` (igual que en la raíz) o como `recibidos`; la pantalla acepta los dos.
+export interface ResumenPeriodoDto {
+  desde: string;
+  hasta: string;
+  reclamosDelPeriodo?: number;
+  recibidos?: number;
+  resueltos: number;
+  tasaResolucion: number | null;
+  medianaDiasHastaAsignar: number | null;
+  medianaDiasHastaResolver: number | null;
+}
+
+export type TramoAntiguedad = '0-2' | '3-7' | '8-30' | 'MAS_30';
+
+export interface PendientesDto {
+  porEstado: { RECIBIDO: number; ASIGNADO: number; EN_REPARACION: number };
+  porAntiguedad: { tramo: TramoAntiguedad; cantidad: number }[];
+  masAntiguo: { numero: number; estado: string; dias: number } | null;
+}
+
+export interface ResolucionPorTipoDto {
+  tipo: string;
+  tipoNombre: string;
+  resueltos: number;
+  medianaDias: number | null;
+}
+
+export interface DescartePorMotivoDto {
+  motivo: string;
+  motivoNombre: string;
+  cantidad: number;
+}
+
+export interface MetricasAgenteDto {
+  id: number;
+  nombre: string;
+  enCurso: number;
+  resueltos: number;
+  medianaDiasReparacion: number | null;
+}
+
+export interface PrecisionIaDto {
+  tipo: { aceptados: number; corregidos: number };
+  prioridad: { iguales: number; distintas: number };
+  duplicados: { vinculados: number; nuevos: number };
+}
+
 export interface MetricasDto {
   desde: string;
   hasta: string;
@@ -206,4 +254,14 @@ export interface MetricasDto {
   sinAsignar: number;
   porTipo: CantidadPorTipoDto[];
   porSemana: CantidadPorSemanaDto[];
+  // MC-102
+  tasaResolucion: number | null;
+  medianaDiasHastaAsignar: number | null;
+  medianaDiasHastaResolver: number | null;
+  anterior: ResumenPeriodoDto;
+  pendientes: PendientesDto;
+  resolucionPorTipo: ResolucionPorTipoDto[];
+  descartesPorMotivo: DescartePorMotivoDto[];
+  porAgente: MetricasAgenteDto[];
+  ia: PrecisionIaDto;
 }
