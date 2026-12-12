@@ -9,6 +9,7 @@ import { ComunaDto } from '../../../auth/modelos';
 import { MapaUbicacion, VistaMapa } from '../../../mapas/mapa-ubicacion/mapa-ubicacion';
 import { Coordenadas } from '../../../reclamos/modelos';
 import { ReclamoPanelDetalleDto } from '../../../reclamos/modelos-panel';
+import { VisorAmpliado } from '../../../compartido/visor-ampliado/visor-ampliado';
 import { DetallePanel } from './detalle-panel';
 
 // Leaflet no se monta en las pruebas: este mapa falso tiene las mismas entradas y salidas.
@@ -17,6 +18,7 @@ class MapaFalso {
   readonly vista = input.required<VistaMapa>();
   readonly limite = input<unknown>(null);
   readonly interactivo = input(true);
+  readonly anclado = input(false);
   readonly altura = input('300px');
   readonly etiqueta = input('Mapa');
   readonly falla = output<void>();
@@ -68,6 +70,7 @@ describe('DetallePanel', () => {
     vi.spyOn(URL, 'createObjectURL').mockImplementation(() => `blob:foto-${++n}`);
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation((u) => void liberadas.push(u));
     TestBed.overrideComponent(DetallePanel, { remove: { imports: [MapaUbicacion] }, add: { imports: [MapaFalso] } });
+    TestBed.overrideComponent(VisorAmpliado, { remove: { imports: [MapaUbicacion] }, add: { imports: [MapaFalso] } });
     TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
     http = TestBed.inject(HttpTestingController);
     TestBed.inject(AuthService).guardarSesion({
@@ -224,6 +227,101 @@ describe('DetallePanel', () => {
     const mapa = f.debugElement.query(By.directive(MapaFalso)).componentInstance as MapaFalso;
     expect(mapa.interactivo()).toBe(false);
     expect(mapa.vista().centro).toEqual({ latitud: -31.12, longitud: -64.3 });
+  });
+
+  describe('vistaAmpliada', () => {
+    const visor = (f: ComponentFixture<unknown>) => el(f).querySelector<HTMLElement>('dialog.visor');
+    const tocar = (f: ComponentFixture<unknown>, nombre: string) => {
+      const b = el(f).querySelector<HTMLButtonElement>(`button[aria-label="${nombre}"]`)!;
+      b.click();
+      f.detectChanges();
+      return b;
+    };
+    const conDosFotos = () => {
+      const f = crear('42', reclamo({ fotos: [{ id: 101, origen: 'VECINO', orden: 1 }, { id: 102, origen: 'VECINO', orden: 2 }] }));
+      fotos().forEach((p) => p.flush(new Blob(['x'], { type: 'image/jpeg' })));
+      f.detectChanges();
+      return f;
+    };
+    const tecla = (f: ComponentFixture<unknown>, key: string) => {
+      visor(f)!.dispatchEvent(new KeyboardEvent('keydown', { key }));
+      f.detectChanges();
+    };
+
+    it('tocarUnaFotoLaAmpliaSinBajarlaDeNuevo', () => {
+      const f = conDosFotos();
+      tocar(f, 'Ampliar: foto 2 que subió el vecino');
+
+      expect(visor(f)!.querySelector('h2')?.textContent).toBe('Foto 2 que subió el vecino');
+      expect(visor(f)!.querySelector('img')?.getAttribute('src')).toBe(el(f).querySelectorAll('.fotos img')[1].getAttribute('src'));
+      expect(visor(f)!.textContent).toContain('2 de 2');
+      expect(fotos()).toEqual([]);
+    });
+
+    it('seRecorrenLasFotosConLosBotonesYConLasFlechas', () => {
+      const f = conDosFotos();
+      tocar(f, 'Ampliar: foto 1 que subió el vecino');
+      tocar(f, 'Foto siguiente');
+      expect(visor(f)!.querySelector('h2')?.textContent).toContain('Foto 2');
+      tecla(f, 'ArrowRight');
+      expect(visor(f)!.querySelector('h2')?.textContent).toContain('Foto 1');
+      tecla(f, 'ArrowLeft');
+      expect(visor(f)!.querySelector('h2')?.textContent).toContain('Foto 2');
+    });
+
+    it('conUnaSolaFotoNoHayFlechas', () => {
+      const f = crear('42', reclamo({ fotos: [{ id: 101, origen: 'VECINO', orden: 1 }] }));
+      fotos().forEach((p) => p.flush(new Blob(['x'], { type: 'image/jpeg' })));
+      f.detectChanges();
+      tocar(f, 'Ampliar: foto 1 que subió el vecino');
+
+      expect(visor(f)!.querySelector('.lado')).toBeNull();
+      expect(visor(f)!.textContent).not.toContain('1 de 1');
+    });
+
+    it('escapeCierraEnElMomentoYDevuelveElFoco', () => {
+      const f = conDosFotos();
+      const miniatura = tocar(f, 'Ampliar: foto 1 que subió el vecino');
+      visor(f)!.dispatchEvent(new Event('cancel', { cancelable: true }));
+      f.detectChanges();
+
+      expect(visor(f)).toBeNull();
+      expect(document.activeElement).toBe(miniatura);
+    });
+
+    it('laXYElFondoCierranDespuesDeLaSalida', () => {
+      vi.useFakeTimers();
+      try {
+        const f = conDosFotos();
+        for (const cerrar of [() => tocar(f, 'Cerrar'), () => visor(f)!.querySelector<HTMLElement>('.marco')!.click()]) {
+          tocar(f, 'Ampliar: foto 1 que subió el vecino');
+          cerrar();
+          f.detectChanges();
+          expect(visor(f)!.classList).toContain('cerrando');
+          vi.advanceTimersByTime(200);
+          f.detectChanges();
+          expect(visor(f)).toBeNull();
+        }
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('elMapaSeAmpliaInteractivoConElPinEnElPunto', () => {
+      const f = crear();
+      tocar(f, 'Ampliar el mapa');
+
+      const grande = f.debugElement.queryAll(By.directive(MapaFalso)).map((m) => m.componentInstance as MapaFalso).find((m) => m.anclado())!;
+      expect(grande.interactivo()).toBe(true);
+      expect(grande.vista().centro).toEqual({ latitud: -31.12, longitud: -64.3 });
+      expect(visor(f)!.textContent).toContain('San Martín 450');
+
+      grande.falla.emit();
+      f.detectChanges();
+      expect(visor(f)!.querySelector('[role="alert"]')?.textContent).toContain('No pudimos mostrar el mapa');
+      // El mapa chico sigue en su lugar.
+      expect(el(f).querySelector('.mapa-chico')).not.toBeNull();
+    });
   });
 
   it('sinCoordenadasNoHayMapaPeroSigueLaDireccion', () => {

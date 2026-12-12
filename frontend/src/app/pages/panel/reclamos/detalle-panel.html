@@ -78,7 +78,10 @@
           <ul class="fotos">
             @for (f of fotosDelVecino(); track f.id; let primera = $first) {
               <li [class.grande]="primera">
-                <app-foto-reclamo class="foto" origen="panel" [numero]="r.numero" [idFoto]="f.id" [alt]="'Foto ' + f.orden + ' que subió el vecino'" />
+                <button type="button" class="ampliar" [attr.aria-label]="'Ampliar: foto ' + f.orden + ' que subió el vecino'" (click)="ampliarFoto(fotosDelVecino(), $index, $event)">
+                  <app-foto-reclamo class="foto" origen="panel" [numero]="r.numero" [idFoto]="f.id" [alt]="'Foto ' + f.orden + ' que subió el vecino'" />
+                  <span class="lupa" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" /></svg></span>
+                </button>
               </li>
             }
           </ul>
@@ -86,8 +89,9 @@
           <p class="ayuda-c">El vecino no subió fotos.</p>
         }
         @if (vistaMapa(); as vista) {
-          <div class="mapa">
+          <div class="mapa-chico">
             <app-mapa-ubicacion [vista]="vista" [interactivo]="false" altura="300px" etiqueta="Mapa con el lugar del reclamo" (falla)="sinMapa.set(true)" />
+            <button type="button" class="ampliar sobre-mapa" aria-label="Ampliar el mapa" (click)="ampliarMapa($event)"><span class="lupa" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" /></svg></span></button>
           </div>
         }
         </div>
@@ -111,7 +115,12 @@
           <h2 id="t-trabajo-fotos">Fotos del trabajo</h2>
           <ul class="fotos">
             @for (f of fotosDelTrabajo(); track f.id) {
-              <li><app-foto-reclamo class="foto" origen="panel" [numero]="r.numero" [idFoto]="f.id" [alt]="'Foto ' + f.orden + ' del trabajo'" /></li>
+              <li>
+                <button type="button" class="ampliar" [attr.aria-label]="'Ampliar: foto ' + f.orden + ' del trabajo'" (click)="ampliarFoto(fotosDelTrabajo(), $index, $event)">
+                  <app-foto-reclamo class="foto" origen="panel" [numero]="r.numero" [idFoto]="f.id" [alt]="'Foto ' + f.orden + ' del trabajo'" />
+                  <span class="lupa" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" /></svg></span>
+                </button>
+              </li>
             }
           </ul>
         </section>
@@ -389,6 +398,9 @@
   }
 }
 
+@if (ampliado(); as a) {
+  <app-visor-ampliado origen="panel" [numero]="a.numero" [fotos]="a.fotos" [inicial]="a.inicial" [mapa]="a.mapa" [direccion]="a.direccion" [desde]="a.desde" (cerrar)="ampliado.set(null)" />
+}
 @if (dialogo() === 'estado') {
   <app-dialogo-cambiar-estado [reclamos]="elegido()" [agentes]="agentes()" [agentesFallo]="errorAgentes()" [slug]="slug()" (reintentarAgentes)="recargarAgentes()" (cerrar)="cerrarDialogo()" (aplicado)="alAplicar()" />
 }

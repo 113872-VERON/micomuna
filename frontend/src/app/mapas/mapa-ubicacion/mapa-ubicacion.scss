@@ -49,4 +49,13 @@
   pointer-events: none;
 }
 
+// Clavado en el punto: lo dibuja Leaflet, con el mismo aspecto. El mapa llena el lugar que le den.
+:host ::ng-deep .pin-anclado {
+  color: var(--p);
+  line-height: 0;
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.3));
+  svg { width: 48px; height: 58px; }
+}
+.llena { box-sizing: border-box; height: 100%; }
+
 .fijo .pin svg { width: 30px; height: 36px; }

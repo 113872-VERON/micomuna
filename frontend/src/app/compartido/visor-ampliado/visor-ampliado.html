@@ -1,0 +1,42 @@
+<dialog #dialogo class="visor" [class.cerrando]="cerrando()" [attr.aria-labelledby]="idTitulo" data-fondo (cancel)="cancelar($event)" (click)="clic($event)" (keydown)="teclado($event)">
+  <header class="barra" data-fondo>
+    <div class="textos">
+      <h2 [id]="idTitulo" tabindex="-1">{{ titulo() }}</h2>
+      @if (mapa()) {
+        @if (direccion(); as d) {
+          <p>{{ d }}</p>
+        }
+      } @else if (fotos().length > 1) {
+        <p aria-live="polite">{{ indice() + 1 }} de {{ fotos().length }}</p>
+      }
+    </div>
+    <button type="button" class="redondo" aria-label="Cerrar" (click)="cerrarConSalida()">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+    </button>
+  </header>
+
+  <div class="marco" data-fondo [style.transform-origin]="origenDelZoom()">
+    @if (mapa(); as vista) {
+      @if (sinMapa()) {
+        <p class="aviso" role="alert">No pudimos mostrar el mapa. Revisá tu conexión e intentá de nuevo.</p>
+      } @else if (abierto()) {
+        <app-mapa-ubicacion class="mapa-grande" [vista]="vista" [anclado]="true" altura="100%" etiqueta="Mapa ampliado con el lugar del reclamo. Se mueve con el dedo, el mouse o las flechas del teclado." (falla)="sinMapa.set(true)" />
+      }
+    } @else if (url(); as src) {
+      <img [src]="src" [alt]="foto()?.alt ?? ''" />
+    } @else if (fallo()) {
+      <p class="aviso" role="alert">No se pudo cargar la foto.</p>
+    } @else {
+      <p class="aviso" role="status">Cargando la foto…</p>
+    }
+  </div>
+
+  @if (!mapa() && fotos().length > 1) {
+    <button type="button" class="redondo lado anterior" aria-label="Foto anterior" (click)="mover(-1)">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+    </button>
+    <button type="button" class="redondo lado siguiente" aria-label="Foto siguiente" (click)="mover(1)">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+    </button>
+  }
+</dialog>

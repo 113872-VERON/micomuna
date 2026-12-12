@@ -6,6 +6,7 @@ import { mensajeDeError } from '../../../auth/errores';
 import { ComunaDto } from '../../../auth/modelos';
 import { ChipEstado } from '../../../compartido/estado-reclamo/chip-estado';
 import { FotoReclamo } from '../../../compartido/foto-reclamo/foto-reclamo';
+import { FotoAmpliable, VisorAmpliado } from '../../../compartido/visor-ampliado/visor-ampliado';
 import { IconoTipo } from '../../../compartido/icono-tipo/icono-tipo';
 import { TextoRecortable } from '../../../compartido/texto-recortable/texto-recortable';
 import { EtiquetaUbicacion } from '../../../compartido/ubicacion-a-confirmar/etiqueta-ubicacion';
@@ -96,7 +97,7 @@ function mensajeDeNoEsDuplicado(e: unknown, codigo: string | undefined): string 
 // usuarios se muestra como texto plano. Desde acá también se asigna o reasigna el agente (MC-19), con la carga de cada uno.
 @Component({
   selector: 'app-detalle-panel',
-  imports: [DatePipe, RouterLink, ChipEstado, FotoReclamo, IconoTipo, MapaUbicacion, EtiquetaUbicacion, DialogoCambiarEstado, DialogoDescartar, SinAgentes, ControlPrioridad, TextoRecortable, AyudaInfo],
+  imports: [DatePipe, RouterLink, ChipEstado, FotoReclamo, IconoTipo, MapaUbicacion, EtiquetaUbicacion, DialogoCambiarEstado, DialogoDescartar, SinAgentes, ControlPrioridad, TextoRecortable, AyudaInfo, VisorAmpliado],
   providers: [FotosDeReclamos],
   templateUrl: './detalle-panel.html',
   styleUrl: './detalle-panel.scss',
@@ -416,6 +417,25 @@ export class DetallePanel {
     const r = this.reclamo();
     return r && r.latitud !== null && r.longitud !== null && !this.sinMapa() ? { centro: { latitud: r.latitud, longitud: r.longitud }, zoom: 16 } : null;
   });
+  // ---- Vista ampliada de una foto o del mapa ----
+  protected readonly ampliado = signal<{ numero: number; fotos: readonly FotoAmpliable[]; inicial: number; mapa: VistaMapa | null; direccion: string | null; desde: HTMLElement } | null>(null);
+
+  protected ampliarFoto(fotos: readonly { id: number; orden: number; origen: string }[], inicial: number, evento: Event): void {
+    const ampliables = fotos.map((f) => ({ id: f.id, alt: `Foto ${f.orden} ${f.origen === 'TRABAJO' ? 'del trabajo' : 'que subió el vecino'}` }));
+    this.abrirAmpliado({ fotos: ampliables, inicial, mapa: null }, evento);
+  }
+
+  protected ampliarMapa(evento: Event): void {
+    this.abrirAmpliado({ fotos: [], inicial: 0, mapa: this.vistaMapa() }, evento);
+  }
+
+  private abrirAmpliado(que: { fotos: readonly FotoAmpliable[]; inicial: number; mapa: VistaMapa | null }, evento: Event): void {
+    const r = this.reclamo();
+    if (r) {
+      this.ampliado.set({ ...que, numero: r.numero, direccion: r.direccion, desde: evento.currentTarget as HTMLElement });
+    }
+  }
+
   protected readonly sinDescarte = computed(() => {
     const estado = this.reclamo()?.estado ?? 'RECIBIDO';
     if (sePuedeDescartar(estado)) {
