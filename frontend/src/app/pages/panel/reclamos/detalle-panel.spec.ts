@@ -1302,6 +1302,10 @@ describe('DetallePanel', () => {
       f.detectChanges();
 
       expect(filasHistorial(f).length).toBe(13);
+      // La lista completa se desplaza en su tarjeta: se llega con el teclado.
+      const lista = el(f).querySelector('#lista-historial')!;
+      expect(lista.classList).toContain('completo');
+      expect(lista.getAttribute('tabindex')).toBe('0');
       expect(boton(f, 'Ver menos').getAttribute('aria-expanded')).toBe('true');
       expect(boton(f, 'Ver historial completo (13)')).toBeUndefined();
     });

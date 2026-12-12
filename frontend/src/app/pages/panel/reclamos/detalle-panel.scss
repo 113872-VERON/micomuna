@@ -1,7 +1,7 @@
 :host { display: flex; flex-direction: column; gap: 24px; font-size: 16px; --salida: cubic-bezier(0.23, 1, 0.32, 1); }
 
 .volver {
-  align-self: flex-start; min-height: 48px; margin-left: -6px; padding: 0 12px 0 4px; display: inline-flex; align-items: center; gap: 4px;
+  flex: none; min-height: 48px; margin-left: -6px; padding: 0 12px 0 4px; display: inline-flex; align-items: center; gap: 4px;
   border-radius: 14px; color: var(--tinta); font-weight: 700; text-decoration: none; touch-action: manipulation;
   transition: background-color 150ms var(--salida), transform 160ms var(--salida);
   svg { flex: none; }
@@ -12,6 +12,12 @@
 
 .titulo { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; h1 { overflow-wrap: anywhere; } }
 .titulo .acciones { margin-left: auto; }
+// Una raya separa "Volver" del reclamo. En angosto "Volver" va en su propio renglón y la raya sobra.
+.titulo h1 { padding-left: 18px; border-left: 2px solid #c9d1d9; }
+@media (max-width: 900px) {
+  .titulo .volver { margin-right: calc(100% - 260px); }
+  .titulo h1 { padding-left: 0; border-left: 0; }
+}
 
 // Tres zonas, cada una una columna: el reclamo (lo que pasó), las decisiones de la comuna y el contexto (duplicados e historial).
 // En angosto van en una columna en ese orden; de 1024 a 1399 px el contexto baja bajo el reclamo y las decisiones quedan a la derecha.
@@ -88,6 +94,12 @@ a { color: var(--p); font-weight: 700; }
 
 .historial { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 .historial li { display: flex; flex-direction: column; gap: 2px; padding-left: 12px; border-left: 4px solid var(--p); min-width: 0; }
+// Con muchos movimientos la página no se estira: la lista se desplaza en su tarjeta y "Ver menos" queda a mano. En el
+// celular se desplaza la página (un desplazamiento adentro de otro es incómodo con el dedo).
+@media (min-width: 1024px) {
+  .historial.completo { max-height: min(62dvh, 620px); overflow-y: auto; overscroll-behavior: contain; padding-right: 10px; scrollbar-gutter: stable; }
+}
+.historial:focus-visible { outline: 3px solid var(--p); outline-offset: 4px; border-radius: 4px; }
 .h-arriba { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .h-fecha { font-size: 16px; color: var(--sub); }
 .h-quien { font-size: 16px; overflow-wrap: anywhere; }

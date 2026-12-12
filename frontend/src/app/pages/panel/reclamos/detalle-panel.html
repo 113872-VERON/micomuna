@@ -1,10 +1,10 @@
-<a class="volver" [routerLink]="['/', slug(), 'panel', 'reclamos']">
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
-  Volver a los reclamos
-</a>
-
-@if (reclamo(); as r) {
-  <header class="titulo">
+<!-- Todo en una línea: el espacio de arriba es para el reclamo. Sin reclamo (cargando o con error) queda solo el enlace. -->
+<header class="titulo">
+  <a class="volver" [routerLink]="['/', slug(), 'panel', 'reclamos']">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+    Volver a los reclamos
+  </a>
+  @if (reclamo(); as r) {
     <h1>Reclamo N° {{ r.numero }}</h1>
     <app-chip-estado [estado]="r.estado" />
     @if (aConfirmar()) {
@@ -14,9 +14,10 @@
       <button type="button" class="btn pri chico" (click)="dialogo.set('estado')">Cambiar estado</button>
       <button type="button" class="btn sec chico peligro" [disabled]="sinDescarte() !== null" [attr.title]="sinDescarte()" (click)="abrirDescarte()">Descartar</button>
     </div>
-  </header>
+  }
+</header>
 
-
+@if (reclamo(); as r) {
   <div class="columnas">
     <div class="col c-reclamo">
       <div class="bloque">
@@ -346,7 +347,7 @@
 
       <section class="bloque" aria-labelledby="t-historial">
         <h2 id="t-historial">Historial</h2>
-        <ol class="historial" id="lista-historial">
+        <ol #listaHistorial class="historial" id="lista-historial" [class.completo]="historialCompleto()" [attr.tabindex]="historialCompleto() ? 0 : null" [attr.aria-labelledby]="historialCompleto() ? 't-historial' : null">
           @for (c of historialVisible(); track $index) {
             @if (esCambioDeTipo(c)) {
               <li class="h-tipo">
@@ -370,7 +371,7 @@
           }
         </ol>
         @if (r.historial.length > HISTORIAL_VISIBLE) {
-          <button type="button" class="btn sec chico ver-mas" [attr.aria-expanded]="historialCompleto()" aria-controls="lista-historial" (click)="historialCompleto.set(!historialCompleto())">
+          <button type="button" class="btn sec chico ver-mas" [attr.aria-expanded]="historialCompleto()" aria-controls="lista-historial" (click)="alternarHistorial()">
             {{ historialCompleto() ? 'Ver menos' : 'Ver historial completo (' + r.historial.length + ')' }}
           </button>
         }

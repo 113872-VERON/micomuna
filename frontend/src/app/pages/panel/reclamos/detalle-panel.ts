@@ -325,6 +325,25 @@ export class DetallePanel {
     const h = this.reclamo()?.historial ?? [];
     return this.historialCompleto() ? h : h.slice(-this.HISTORIAL_VISIBLE);
   });
+  private readonly listaHistorial = viewChild<ElementRef<HTMLElement>>('listaHistorial');
+
+  // Completo, en escritorio se desplaza adentro de su tarjeta. Abre en lo último, que es lo que ya se estaba mirando:
+  // lo más viejo queda hacia arriba.
+  protected alternarHistorial(): void {
+    this.historialCompleto.update((v) => !v);
+    if (this.historialCompleto()) {
+      afterNextRender(
+        () => {
+          const lista = this.listaHistorial()?.nativeElement;
+          if (lista) {
+            lista.scrollTop = lista.scrollHeight;
+          }
+        },
+        { injector: this.injector },
+      );
+    }
+  }
+
   protected readonly marcandoNuevo = signal(false);
   protected readonly confirmandoNuevo = signal(false);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
