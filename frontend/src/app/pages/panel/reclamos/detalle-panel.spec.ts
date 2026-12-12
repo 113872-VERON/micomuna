@@ -861,9 +861,9 @@ describe('DetallePanel', () => {
     const tarjeta = (f: ComponentFixture<unknown>) => seccion(f, 'Sugerencia de la IA')!;
     const textoTarjeta = (f: ComponentFixture<unknown>) => tarjeta(f).textContent?.replace(/\s+/g, ' ').trim() ?? '';
     const botonesDeTarjeta = (f: ComponentFixture<unknown>) => Array.from(tarjeta(f).querySelectorAll('button:not(.info)')).map((b) => b.textContent?.trim());
-    const radio = (f: ComponentFixture<unknown>, valor: string) => tarjeta(f).querySelector(`dialog input[value="${valor}"]`) as HTMLInputElement;
+    const tarjetaDe = (f: ComponentFixture<unknown>, valor: string) => tarjeta(f).querySelector(`dialog .opcion[data-valor="${valor}"]`) as HTMLButtonElement;
     const opcionesDeTipo = (f: ComponentFixture<unknown>) =>
-      Array.from(tarjeta(f).querySelectorAll('dialog label.opcion')).map((l) => l.textContent?.replace(/\s+/g, ' ').trim());
+      Array.from(tarjeta(f).querySelectorAll('dialog .opcion')).map((l) => l.textContent?.replace(/\s+/g, ' ').trim());
     const decidida = (tipo: string, nombre: string, decision: 'ACEPTADA' | 'CORREGIDA') =>
       sugiere({ decision, tipoDecidido: tipo, tipoDecididoNombre: nombre, decididaPor: 'Marta Gil', decididaEn: '2026-11-25T10:05:00' });
 
@@ -928,8 +928,8 @@ describe('DetallePanel', () => {
 
       // Con la sugerencia sin decidir, el tipo que ya tiene se puede elegir: es lo mismo que "Mantener".
       expect(opcionesDeTipo(f)).toEqual(['Bache o calle rota Actual', 'Luz quemada Sugerido por la IA', 'Pérdida de agua']);
-      expect(radio(f, 'BACHE').disabled).toBe(false);
-      radio(f, 'AGUA').click();
+      expect(tarjetaDe(f, 'BACHE').disabled).toBe(false);
+      tarjetaDe(f, 'AGUA').click();
       f.detectChanges();
       boton(f, 'Guardar').click();
       const p = http.expectOne('/api/panel/reclamos/42/tipo');
@@ -951,8 +951,8 @@ describe('DetallePanel', () => {
       f.detectChanges();
 
       expect(tarjeta(f).querySelector('dialog h2')?.textContent).toBe('Cambiar tipo');
-      expect(radio(f, 'BACHE').disabled).toBe(true);
-      expect(radio(f, 'LUZ').disabled).toBe(false);
+      expect(tarjetaDe(f, 'BACHE').disabled).toBe(true);
+      expect(tarjetaDe(f, 'LUZ').disabled).toBe(false);
       boton(f, 'Cancelar').click();
       f.detectChanges();
       expect(tarjeta(f).querySelector('dialog')).toBeNull();
@@ -978,14 +978,14 @@ describe('DetallePanel', () => {
       f.detectChanges();
       http.expectOne('/api/tipos-reclamo').flush(TIPOS);
       f.detectChanges();
-      radio(f, 'AGUA').click();
+      tarjetaDe(f, 'AGUA').click();
       boton(f, 'Guardar').click();
       http.expectOne('/api/panel/reclamos/42/tipo').flush(null, { status: 500, statusText: 'Error' });
       f.detectChanges();
 
       expect(tarjeta(f).querySelectorAll('[role="alert"]').length).toBe(1);
       expect(tarjeta(f).querySelector('dialog [role="alert"]')).not.toBeNull();
-      expect(radio(f, 'AGUA').checked).toBe(true);
+      expect(tarjetaDe(f, 'AGUA').getAttribute('aria-pressed')).toBe('true');
     });
 
     it('sinAnalizarOfreceActualizarYCambiarTipo', () => {
@@ -1036,7 +1036,7 @@ describe('DetallePanel', () => {
     const tarjetaPrioridad = (f: ComponentFixture<unknown>) => seccion(f, 'Prioridad')!;
     const textoPrioridad = (f: ComponentFixture<unknown>) => tarjetaPrioridad(f).textContent?.replace(/\s+/g, ' ').trim() ?? '';
     const opcion = (f: ComponentFixture<unknown>, nombre: string) =>
-      Array.from(tarjetaPrioridad(f).querySelectorAll('label.opcion')).find((b) => b.textContent?.trim().startsWith(nombre))!.querySelector('input')!;
+      Array.from(tarjetaPrioridad(f).querySelectorAll<HTMLButtonElement>('button.opcion')).find((b) => b.textContent?.trim().startsWith(nombre))!;
     const elegirYGuardar = (f: ComponentFixture<unknown>, abrir: string, nombre: string) => {
       for (const b of [() => boton(f, abrir), () => opcion(f, nombre), () => boton(f, 'Guardar')]) {
         b().click();

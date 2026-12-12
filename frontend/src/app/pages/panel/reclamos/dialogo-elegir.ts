@@ -13,15 +13,13 @@ export interface OpcionParaElegir {
   deshabilitada?: boolean;
 }
 
-// La ventana para cambiar la prioridad o el tipo de un reclamo: una tarjeta por opción (de selección única), Guardar y
+// La ventana para cambiar la prioridad o el tipo de un reclamo: una tarjeta por opción (son botones, para recorrerlas con Tab y elegir con Enter o Espacio), Guardar y
 // Cancelar. Nada se guarda al elegir. Quien la usa hace el pedido al servidor y la saca de la pantalla al terminar.
 @Component({
   selector: 'app-dialogo-elegir',
   imports: [Dialogo, IconoTipo, IconoPrioridad],
   template: `
     <app-dialogo [titulo]="titulo()" [angosto]="true" [bloqueado]="guardando()" (cerrar)="cerrar.emit()">
-      <p class="quien">Reclamo N° {{ numero() }}</p>
-
       @if (errorCarga(); as m) {
         <div class="caja-error" role="alert">{{ m }}</div>
         <div class="acciones">
@@ -31,11 +29,10 @@ export interface OpcionParaElegir {
       } @else if (opciones().length === 0) {
         <p role="status">Cargando…</p>
       } @else {
-        <fieldset [disabled]="guardando()" [attr.aria-describedby]="falta() ? 'falta-elegir' : null">
+        <fieldset [attr.aria-describedby]="falta() ? 'falta-elegir' : null">
           <legend class="solo-lector">{{ leyenda() }}</legend>
           @for (o of opciones(); track o.valor) {
-            <label class="opcion" [attr.data-valor]="o.valor">
-              <input class="solo-lector" type="radio" name="opcion-elegida" [value]="o.valor" [checked]="elegida() === o.valor" [disabled]="o.deshabilitada ?? false" (change)="elegir(o.valor)" />
+            <button type="button" class="opcion" [class.actual]="o.deshabilitada" [attr.data-valor]="o.valor" [attr.aria-pressed]="elegida() === o.valor" [disabled]="guardando() || o.deshabilitada" (click)="elegir(o.valor)">
               @if (dibujo() === 'prioridad') {
                 <app-icono-prioridad [valor]="prioridadDe(o.valor)" [tamano]="28" />
               } @else {
@@ -46,7 +43,7 @@ export interface OpcionParaElegir {
                 &ngsp;<span class="nota">{{ o.nota }}</span>
               }
               <svg class="tilde" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-            </label>
+            </button>
           }
         </fieldset>
         @if (falta()) {
@@ -66,7 +63,6 @@ export interface OpcionParaElegir {
 })
 export class DialogoElegir {
   readonly titulo = input.required<string>();
-  readonly numero = input.required<number>();
   readonly leyenda = input.required<string>();
   readonly textoFalta = input.required<string>();
   readonly dibujo = input.required<'prioridad' | 'tipo'>();

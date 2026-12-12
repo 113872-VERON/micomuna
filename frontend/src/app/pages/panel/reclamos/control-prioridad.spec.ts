@@ -37,8 +37,8 @@ describe('ControlPrioridad', () => {
   }
   const el = (f: ComponentFixture<unknown>) => f.nativeElement as HTMLElement;
   const texto = (f: ComponentFixture<unknown>) => el(f).textContent?.replace(/\s+/g, ' ').trim() ?? '';
-  const opciones = (f: ComponentFixture<unknown>) => Array.from(el(f).querySelectorAll<HTMLLabelElement>('app-dialogo-elegir label.opcion'));
-  const opcion = (f: ComponentFixture<unknown>, nombre: string) => opciones(f).find((b) => b.textContent?.trim().startsWith(nombre))!.querySelector('input') as HTMLInputElement;
+  const opciones = (f: ComponentFixture<unknown>) => Array.from(el(f).querySelectorAll<HTMLButtonElement>('app-dialogo-elegir .opcion'));
+  const opcion = (f: ComponentFixture<unknown>, nombre: string) => opciones(f).find((b) => b.textContent?.trim().startsWith(nombre))!;
   const DETALLE = { numero: 42, prioridad: { valor: 'ALTA', origen: 'PERSONAL', fijadaPor: 'Marta Gil', fijadaEn: '2026-11-26T10:00:00' } } as unknown as ReclamoPanelDetalleDto;
   const DEL_PERSONAL: PrioridadPanelDto = { valor: 'MEDIA', origen: 'PERSONAL', fijadaPor: 'Marta Gil', fijadaEn: '2026-11-26T10:00:00' };
 
@@ -69,7 +69,7 @@ describe('ControlPrioridad', () => {
     tocar(f, boton(f, 'Elegir otra'));
 
     expect(opciones(f).map((b) => b.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['Alta Sugerida por la IA', 'Media', 'Baja']);
-    expect(el(f).querySelector('input:checked')).toBeNull();
+    expect(el(f).querySelector('.opcion[aria-pressed="true"]')).toBeNull();
   });
 
   it('quienLaFijoYCuandoVaEnLaAyudaNoEnLaTarjeta', () => {
@@ -96,13 +96,12 @@ describe('ControlPrioridad', () => {
     tocar(f, opcion(f, 'Baja'));
     tocar(f, opcion(f, 'Alta'));
 
-    expect(el(f).querySelector('dialog')?.textContent).toContain('Reclamo N° 42');
-    expect(opcion(f, 'Alta').checked).toBe(true);
-    expect(opcion(f, 'Baja').checked).toBe(false);
+    expect(opcion(f, 'Alta').getAttribute('aria-pressed')).toBe('true');
+    expect(opcion(f, 'Baja').getAttribute('aria-pressed')).toBe('false');
     http.expectNone(URL);
 
     tocar(f, boton(f, 'Guardar'));
-    expect(el(f).querySelector('fieldset')?.disabled).toBe(true);
+    expect(opciones(f).every((b) => b.disabled)).toBe(true);
     const p = http.expectOne(URL);
     expect(p.request.method).toBe('PUT');
     expect(p.request.body).toEqual({ prioridad: 'ALTA' });
@@ -123,7 +122,7 @@ describe('ControlPrioridad', () => {
     http.expectNone(URL);
     expect(el(f).querySelector('dialog')).toBeNull();
     tocar(f, boton(f, 'Cambiar prioridad'));
-    expect(el(f).querySelector('input:checked')).toBeNull();
+    expect(el(f).querySelector('.opcion[aria-pressed="true"]')).toBeNull();
   });
 
   it('guardarSinElegirLoAvisa', () => {
@@ -193,7 +192,7 @@ describe('ControlPrioridad', () => {
       expect(alerta(f)).toContain('Ocurrió un error inesperado');
       expect(desactualizados).toBe(0);
       // Se puede probar de nuevo sin volver a elegir.
-      expect(opcion(f, 'Baja').checked).toBe(true);
+      expect(opcion(f, 'Baja').getAttribute('aria-pressed')).toBe('true');
       expect(boton(f, 'Guardar').disabled).toBe(false);
     });
   });

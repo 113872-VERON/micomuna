@@ -11,7 +11,7 @@
   </div>
 }
 @if (eligiendo()) {
-  <app-dialogo-elegir [titulo]="actual().valor === null ? 'Fijar prioridad' : 'Cambiar prioridad'" [numero]="numero()" leyenda="Prioridad" textoFalta="Elegí una prioridad."
+  <app-dialogo-elegir [titulo]="actual().valor === null ? 'Fijar prioridad' : 'Cambiar prioridad'" leyenda="Prioridad" textoFalta="Elegí una prioridad."
     dibujo="prioridad" [opciones]="opciones()" [guardando]="guardando()" [error]="error()" (guardar)="guardarElegida($event)" (cerrar)="cerrar()" />
 } @else if (error(); as m) {
   <div id="error-prioridad" class="caja-error" role="alert">{{ m }}</div>

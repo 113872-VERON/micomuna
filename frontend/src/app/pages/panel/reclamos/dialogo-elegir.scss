@@ -1,28 +1,28 @@
 :host { display: contents; --salida: cubic-bezier(0.23, 1, 0.32, 1); }
 p { margin: 0; }
-.quien { margin-top: -8px; color: var(--sub); }
 
-// Una tarjeta por opción, de a tres. Se toca entera; el círculo del radio no se ve, pero sigue ahí para el teclado y los lectores.
+// Una tarjeta por opción, de a tres.
 fieldset { margin: 4px 0 0; padding: 0; border: 0; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .opcion {
   --color: var(--p); --fondo: var(--ayuda);
   position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 108px; box-sizing: border-box; margin: 0; padding: 18px 6px 10px;
-  border: 2px solid transparent; border-radius: 16px; background: #f1f4f7; text-align: center; cursor: pointer; touch-action: manipulation; user-select: none;
+  border: 2px solid transparent; border-radius: 16px; background: #f1f4f7; color: var(--tinta); font: inherit; text-align: center; cursor: pointer; touch-action: manipulation; user-select: none;
   transition: transform 120ms var(--salida), border-color 120ms ease, background-color 120ms ease;
   app-icono-tipo, app-icono-prioridad { flex: none; color: var(--color); }
-  &:active:not(:has(:disabled)) { transform: scale(0.97); }
+  &:active:not(:disabled) { transform: scale(0.97); }
   // La elegida se distingue por el borde y la tilde, además del color.
-  &:has(:checked) { border-color: var(--color); background: var(--fondo); .tilde { visibility: visible; } }
-  &:has(:focus-visible) { outline: 3px solid var(--p); outline-offset: 2px; }
-  // La que ya tiene: sin fondo, se lee como un dato. Va por el atributo, para que las demás no cambien mientras se guarda.
-  &:has(input[disabled]) { background: transparent; cursor: default; }
+  &[aria-pressed='true'] { border-color: var(--color); background: var(--fondo); .tilde { visibility: visible; } }
+  &:focus-visible { outline: 3px solid var(--p); outline-offset: 2px; }
+  &:disabled { cursor: default; }
+  // La que ya tiene: sin fondo, se lee como un dato y no como algo para tocar.
+  &.actual { background: transparent; }
 }
 // Los mismos colores que la insignia de prioridad.
 [data-valor='ALTA'] { --color: #8a1c1c; --fondo: #fbe3e3; }
 [data-valor='MEDIA'] { --color: #7a4300; --fondo: #fcebcf; }
 [data-valor='BAJA'] { --color: #0f3f6e; --fondo: #dcebfa; }
-@media (hover: hover) and (pointer: fine) { .opcion:hover:not(:has(:disabled)) { border-color: var(--color); } }
-@media (prefers-reduced-motion: reduce) { .opcion:active:not(:has(:disabled)) { transform: none; } }
+@media (hover: hover) and (pointer: fine) { .opcion:hover:not(:disabled) { border-color: var(--color); } }
+@media (prefers-reduced-motion: reduce) { .opcion:active:not(:disabled) { transform: none; } }
 .nombre { max-width: 100%; font-size: 17px; font-weight: 600; line-height: 1.2; text-wrap: balance; overflow-wrap: anywhere; }
 .nota { font-size: 15px; font-weight: 500; line-height: 1.2; text-wrap: balance; color: var(--sub); }
 .tilde { position: absolute; top: 6px; right: 6px; box-sizing: border-box; width: 20px; height: 20px; padding: 3px; border-radius: 50%; background: var(--color); color: #fff; visibility: hidden; }
