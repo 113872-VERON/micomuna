@@ -116,9 +116,9 @@ describe('NuevaComuna', () => {
 
   it('empiezaConElColorCeleste', () => {
     const f = crear();
-    const elegido = el(f).querySelector('input[name="color"]:checked') as HTMLInputElement;
-    expect(elegido.value).toBe('CELESTE');
-    expect(el(f).querySelectorAll('input[name="color"]').length).toBe(7);
+    const elegido = el(f).querySelector('button.muestra[aria-pressed="true"]') as HTMLButtonElement;
+    expect(elegido.dataset['color']).toBe('CELESTE');
+    expect(el(f).querySelectorAll('button.muestra').length).toBe(7);
   });
 
   it('creaLaComunaConLoMinimo', () => {
@@ -145,7 +145,7 @@ describe('NuevaComuna', () => {
     escribir(f, 'departamento', 'Colón');
     escribir(f, 'telefono', '+54 351 000-0000');
     escribir(f, 'whatsapp', '5493510000000');
-    (el(f).querySelector('input[name="color"][value="BOSQUE"]') as HTMLInputElement).click();
+    (el(f).querySelector('button.muestra[data-color="BOSQUE"]') as HTMLButtonElement).click();
     f.detectChanges();
     enviar(f);
 

@@ -51,7 +51,7 @@ export class EditarComuna implements OnInit {
   protected readonly enviando = signal(false);
   protected readonly error = signal<string | null>(null);
 
-  private readonly valores = toSignal(this.form.valueChanges.pipe(startWith(this.form.getRawValue())), {
+  protected readonly valores = toSignal(this.form.valueChanges.pipe(startWith(this.form.getRawValue())), {
     initialValue: this.form.getRawValue(),
   });
 

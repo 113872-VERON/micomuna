@@ -55,7 +55,7 @@ describe('EditarComuna', () => {
     expect(campo(f, 'departamento').value).toBe('Colón');
     expect(campo(f, 'telefono').value).toBe('5493543123456');
     expect(campo(f, 'whatsapp').value).toBe('5493543654321');
-    expect((el(f).querySelector('input[name="color"]:checked') as HTMLInputElement).value).toBe('CELESTE');
+    expect((el(f).querySelector('button.muestra[aria-pressed="true"]') as HTMLButtonElement).dataset['color']).toBe('CELESTE');
     expect(campo(f, 'slug').value).toBe('agua-de-oro-cordoba');
     expect(campo(f, 'slug').readOnly).toBe(true);
     expect(campo(f, 'provincia').value).toBe('Córdoba');
@@ -76,7 +76,7 @@ describe('EditarComuna', () => {
     const f = crear();
     const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     escribir(f, 'nombre', '  Agua de Oro Sur ');
-    (el(f).querySelector('input[name="color"][value="BOSQUE"]') as HTMLInputElement).click();
+    (el(f).querySelector('button.muestra[data-color="BOSQUE"]') as HTMLButtonElement).click();
     f.detectChanges();
     guardar(f);
 
