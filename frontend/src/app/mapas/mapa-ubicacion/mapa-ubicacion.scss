@@ -1,5 +1,7 @@
 :host { display: block; }
 
+// Con altura="100%" llena el lugar que le da la pantalla.
+.mapa.completo { height: 100%; box-sizing: border-box; }
 .mapa {
   position: relative;
   overflow: hidden;

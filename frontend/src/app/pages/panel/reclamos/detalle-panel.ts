@@ -314,12 +314,12 @@ export class DetallePanel {
   });
   // Con muchos candidatos o movimientos la pantalla se alarga: se muestran unos pocos y el resto con un botón.
   protected readonly CANDIDATOS_VISIBLES = 3;
-  protected readonly HISTORIAL_VISIBLE = 5;
+  protected readonly HISTORIAL_VISIBLE = 6;
   protected readonly candidatosTodos = signal(false);
   protected readonly historialCompleto = signal(false);
   protected readonly candidatosVisibles = computed(() => (this.candidatosTodos() ? this.candidatos() : this.candidatos().slice(0, this.CANDIDATOS_VISIBLES)));
   // El servidor lo manda del más viejo al más nuevo. Arranca por lo último que pasó, que es lo que más se consulta; cerrado
-  // se ven los primeros 5 del orden elegido.
+  // se ven los primeros HISTORIAL_VISIBLE del orden elegido.
   protected readonly historialNuevosPrimero = signal(true);
   protected readonly historialVisible = computed(() => {
     const h = this.reclamo()?.historial ?? [];
@@ -327,6 +327,22 @@ export class DetallePanel {
     return this.historialCompleto() ? ordenado : ordenado.slice(0, this.HISTORIAL_VISIBLE);
   });
   private readonly listaHistorial = viewChild<ElementRef<HTMLElement>>('listaHistorial');
+
+  // Alto que ocupa la lista cerrada (hasta el botón). Al abrirla se le deja ese mismo alto y se desplaza adentro: las tarjetas no
+  // cambian de tamaño y "Ver menos" queda en el lugar de "Ver historial completo".
+  protected readonly altoHistorial = signal<string | null>(null);
+
+  protected alternarHistorial(evento: Event): void {
+    const lista = this.listaHistorial()?.nativeElement;
+    const boton = evento.currentTarget as HTMLElement;
+    if (lista && !this.historialCompleto()) {
+      this.altoHistorial.set(`${Math.max(boton.getBoundingClientRect().top - lista.getBoundingClientRect().top - 8, 0)}px`);
+    }
+    this.historialCompleto.update((v) => !v);
+    if (lista) {
+      lista.scrollTop = 0;
+    }
+  }
 
   protected invertirHistorial(): void {
     this.historialNuevosPrimero.update((v) => !v);
@@ -599,15 +615,31 @@ export class DetallePanel {
     return !!c.observacion?.startsWith('Cambió la prioridad');
   }
 
+  // El personal confirmó la prioridad que había sugerido la IA: no cambió, pero queda quién y cuándo.
+  protected esPrioridadAceptada(c: CambioDeEstadoPanelDto): boolean {
+    return !!c.observacion?.startsWith('Aceptó la prioridad');
+  }
+
   // MC-75: la fila que deja el personal al ubicar en el mapa un reclamo sin punto.
   protected esUbicacion(c: CambioDeEstadoPanelDto): boolean {
     return !!c.observacion?.startsWith('Ubicó el reclamo');
   }
 
+  // Un color por clase de movimiento, para encontrarlos de un vistazo (el título ya dice cuál es).
+  protected claseDeCambio(c: CambioDeEstadoPanelDto): string {
+    if (this.esCambioDePrioridad(c) || this.esPrioridadAceptada(c)) return 'h-prioridad';
+    return this.esUbicacion(c) ? 'h-ubicacion' : 'h-tipo';
+  }
+
   protected tituloDeCambio(c: CambioDeEstadoPanelDto): string {
     if (this.esCambioDePrioridad(c)) return 'Cambio de prioridad';
+    if (this.esPrioridadAceptada(c)) return 'Prioridad aceptada';
     if (this.esUbicacion(c)) return 'Ubicación en el mapa';
     return 'Cambio de tipo';
+  }
+
+  protected quienCambio(c: CambioDeEstadoPanelDto): string {
+    return `${this.esUbicacion(c) ? 'Lo ubicó' : this.esPrioridadAceptada(c) ? 'La aceptó' : 'Lo cambió'} ${c.usuarioNombre || 'el sistema'}`;
   }
 
   protected reintentar(): void {

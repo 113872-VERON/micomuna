@@ -211,6 +211,18 @@ describe('DetallePanel', () => {
     expect(fotos()).toEqual([]);
   });
 
+  it('laMarcaDeLaMiniaturaAbreEsaFotoAmpliadaSinCambiarLaGrande', () => {
+    const f = crear('42', reclamo({ fotos: [{ id: 101, origen: 'VECINO', orden: 1 }, { id: 102, origen: 'VECINO', orden: 2 }] }));
+    fotos().forEach((p) => p.flush(new Blob(['x'], { type: 'image/jpeg' })));
+    f.detectChanges();
+
+    el(f).querySelectorAll<HTMLButtonElement>('.ampliar-mini')[1].click();
+    f.detectChanges();
+
+    expect(el(f).querySelector('dialog.visor h2')?.textContent).toBe('Foto 2 que subió el vecino');
+    expect(el(f).querySelector('.galeria > .ampliar')?.getAttribute('aria-label')).toBe('Ampliar: foto 1 que subió el vecino');
+  });
+
   it('conUnaSolaFotoNoHayMiniaturas', () => {
     const f = crear('42', reclamo({ fotos: [{ id: 101, origen: 'VECINO', orden: 1 }] }));
     fotos().forEach((p) => p.flush(new Blob(['x'], { type: 'image/jpeg' })));
@@ -706,7 +718,7 @@ describe('DetallePanel', () => {
     const largo = 'Avenida Presidente Doctor Don Arturo Umberto Illia y Libertador General San Martín '.repeat(5);
     const f = crear('42', reclamo({ numero: 42, direccion: largo, descripcion: 'x'.repeat(500), historial: Array.from({ length: 40 }, (_, i) => ({ estadoAnterior: null, estado: 'ASIGNADO' as const, fecha: '2026-11-04T10:30:00', usuarioNombre: `Persona ${i}`, observacion: 'o'.repeat(300) })) }));
 
-    expect(seccion(f, 'Historial')?.querySelectorAll('li').length).toBe(5);
+    expect(seccion(f, 'Historial')?.querySelectorAll('li').length).toBe(6);
     boton(f, 'Ver historial completo (40)').click();
     f.detectChanges();
     expect(seccion(f, 'Historial')?.querySelectorAll('li').length).toBe(40);
@@ -1162,6 +1174,19 @@ describe('DetallePanel', () => {
       const fila = Array.from(seccion(f, 'Historial')?.querySelectorAll('li') ?? [])[0];
       expect(fila.textContent?.replace(/\s+/g, ' ').trim()).toBe('Cambio de prioridad 26/11/2026 10:30 Lo cambió Marta Gil Cambió la prioridad de Media a Alta');
       expect(fila.querySelector('app-chip-estado')).toBeNull();
+      expect(fila.classList).toContain('h-prioridad');
+    });
+
+    it('aceptarLaPrioridadDeLaIaSeVeEnElHistorial', () => {
+      const f = crear('42', reclamo({
+        historial: [
+          { estadoAnterior: 'RECIBIDO', estado: 'RECIBIDO', fecha: '2026-11-26T10:30:00', usuarioNombre: 'Marta Gil', observacion: 'Aceptó la prioridad sugerida por la IA: Alta', agente: null, agenteAnterior: null },
+        ],
+      }));
+
+      const fila = seccion(f, 'Historial')!.querySelector('li')!;
+      expect(fila.textContent?.replace(/\s+/g, ' ').trim()).toBe('Prioridad aceptada 26/11/2026 10:30 La aceptó Marta Gil Aceptó la prioridad sugerida por la IA: Alta');
+      expect(fila.classList).toContain('h-prioridad');
     });
   });
 
@@ -1374,10 +1399,10 @@ describe('DetallePanel', () => {
     const filasHistorial = (f: ComponentFixture<unknown>) => Array.from(seccion(f, 'Historial')!.querySelectorAll('ol > li'));
     const cand = (n: number) => ({ numero: n, estado: 'RECIBIDO' as const, distanciaMetros: 10 + n, creadoEn: '2026-11-01T08:00:00', direccion: null, descripcion: `Descripción ${n} ` + 'x'.repeat(500) });
 
-    it('conMasDeCincoMovimientosMuestraLosUltimosCincoYUnBotonParaVerTodos', () => {
+    it('conMasDeSeisMovimientosMuestraLosUltimosSeisYUnBotonParaVerTodos', () => {
       const f = crear('42', reclamo({ historial: Array.from({ length: 13 }, (_, i) => movimiento(i)) }));
 
-      expect(filasHistorial(f).length).toBe(5);
+      expect(filasHistorial(f).length).toBe(6);
       expect(filasHistorial(f)[0].textContent).toContain('Persona 12');
       const b = boton(f, 'Ver historial completo (13)');
       expect(b.getAttribute('aria-expanded')).toBe('false');
@@ -1403,10 +1428,10 @@ describe('DetallePanel', () => {
       flecha.click();
       f.detectChanges();
 
-      // Cerrado, se ven los primeros cinco del orden elegido.
+      // Cerrado, se ven los primeros seis del orden elegido.
       expect(flecha.title).toContain('Más viejos primero.');
       expect(flecha.querySelector('.flecha-orden')?.classList.contains('asc')).toBe(true);
-      expect(filasHistorial(f).length).toBe(5);
+      expect(filasHistorial(f).length).toBe(6);
       expect(filasHistorial(f)[0].textContent).toContain('Persona 0');
       expect(filasHistorial(f)[4].textContent).toContain('Persona 4');
     });

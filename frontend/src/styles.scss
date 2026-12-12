@@ -230,6 +230,27 @@ body {
   }
   input:focus-visible, select:focus-visible { outline: none; border-color: var(--p); box-shadow: 0 0 0 4px color-mix(in srgb, var(--p) 30%, white); }
   select:disabled { background: #f5f7fa; color: var(--sub); border-color: #cbd2d9; }
+
+  // Una lista que puede ser larga (los agentes): se ven unas siete opciones y el resto se desplaza. Sigue siendo un <select> común,
+  // con su teclado. Donde el navegador no deja darle estilo a la lista, queda la del sistema, que también se desplaza sola.
+  @supports (appearance: base-select) {
+    @media (pointer: fine) {
+      select.lista-larga, select.lista-larga::picker(select) { appearance: base-select; }
+      select.lista-larga { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      select.lista-larga::picker-icon { flex: none; transition: rotate 150ms cubic-bezier(0.23, 1, 0.32, 1); }
+      select.lista-larga:open::picker-icon { rotate: 180deg; }
+      select.lista-larga::picker(select) {
+        max-height: min(320px, 60dvh); overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; margin-block: 6px; padding: 6px;
+        border: 1px solid #cbd2d9; border-radius: 12px; background: #fff; box-shadow: 0 8px 24px rgb(0 0 0 / 14%), 0 1px 3px rgb(0 0 0 / 10%);
+      }
+      select.lista-larga option {
+        min-height: 44px; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; display: flex; align-items: center; gap: 8px; white-space: normal; overflow-wrap: anywhere;
+        &:hover, &:focus-visible { background: var(--ayuda); outline: none; }
+        &:checked { font-weight: 700; }
+        &:disabled { color: var(--sub); background: none; }
+      }
+    }
+  }
   [aria-invalid='true'] { border-color: var(--error) !important; background: var(--error-fondo) !important; }
   .ayuda-c { margin-top: 6px; font-size: 15px; color: var(--sub); }
 

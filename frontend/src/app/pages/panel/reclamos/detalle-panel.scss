@@ -44,11 +44,16 @@
   }
 }
 .col { min-width: 0; display: flex; flex-direction: column; gap: 24px; }
-// Lado a lado, las columnas terminan a la misma altura: la última tarjeta de cada una se estira.
+// Lado a lado, las columnas terminan a la misma altura y su contenido también: en el reclamo se estiran las fotos y el mapa;
+// en las decisiones y en el historial, el último botón baja hasta el fondo.
 @media (min-width: 1024px) {
   .columnas { align-items: stretch; }
-  .col > :last-child { flex-grow: 1; }
+  .c-reclamo > .bloque:first-child, .col:not(.c-reclamo) > :last-child { flex-grow: 1; }
+  .sub.fotos-y-lugar, .sub.fotos-y-lugar > .lugar, .decisiones > .sub.ia { flex-grow: 1; }
+  .ver-mas { margin-top: auto; }
 }
+// Solo con tres columnas: con dos, las decisiones miden lo mismo que el reclamo y el historial juntos y el botón quedaría lejísimos.
+@media (min-width: 1400px) { .decisiones > .sub.ia > .botones { margin-top: auto; } }
 
 .bloque { display: flex; flex-direction: column; gap: 8px; padding: 18px 20px; background: #fff; border: 2px solid #c9d1d9; border-radius: 18px; min-width: 0; }
 // "El reclamo" y "Decisiones de la comuna" juntan varias secciones en una sola tarjeta, separadas por una línea fina.
@@ -78,14 +83,15 @@
 a { color: var(--p); font-weight: 700; }
 
 // Fotos y mapa lado a lado (si hay fotos); sin fotos, el mapa ocupa todo el ancho.
-.lugar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.lugar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: stretch; }
 @media (min-width: 600px) { .lugar.con-fotos { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .fotos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .fotos li { min-width: 0; }
 .foto { aspect-ratio: 4 / 3; border-radius: 14px; }
 // La foto elegida en grande y, debajo, todas las del vecino para elegir cuál ver. La elegida queda marcada.
 .galeria { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.galeria > .ampliar .foto { aspect-ratio: 3 / 2; max-height: 240px; }
+// La foto va suelta adentro del botón: es el botón el que marca el alto (3:2 como mínimo) y crece si sobra lugar.
+.galeria > .ampliar { flex: 1 0 auto; aspect-ratio: 3 / 2; .foto { position: absolute; inset: 0; aspect-ratio: auto; } }
 .miniaturas { gap: 8px; }
 .miniatura {
   display: block; width: 100%; padding: 2px; border: 3px solid transparent; border-radius: 12px; background: none; cursor: pointer; touch-action: manipulation;
@@ -95,12 +101,19 @@ a { color: var(--p); font-weight: 700; }
   &[aria-pressed='true'] { border-color: var(--p); }
   &:focus-visible { outline: 3px solid var(--p); outline-offset: 2px; }
 }
+// Cada miniatura tiene su propio botón de ampliar en la esquina: tocar la foto la pone en grande, tocar la marca la abre en la ventana.
+.miniaturas li { position: relative; }
+.ampliar-mini {
+  position: absolute; top: 0; right: 0; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--tinta); cursor: zoom-in; touch-action: manipulation;
+  &:focus-visible { outline: 3px solid var(--p); outline-offset: -2px; }
+}
+@media (hover: hover) and (pointer: fine) { .ampliar-mini:hover .lupa { transform: scale(1.1); } }
 @media (hover: hover) and (pointer: fine) { .miniatura:not([aria-pressed='true']):hover { border-color: #c9d1d9; } }
 @media (prefers-reduced-motion: reduce) { .miniatura:active { transform: none; } }
 .mapa { border-radius: 14px; overflow: hidden; border: 2px solid #c9d1d9; }
 
 // El mapa chico ya trae su borde: acá solo se ubica el botón encima.
-.mapa-chico { position: relative; }
+.mapa-chico { position: relative; min-height: 232px; app-mapa-ubicacion { position: absolute; inset: 0; } }
 // Tocar la foto o el mapa los amplía. La marca de la esquina lo avisa también en el celular, donde no hay hover.
 .ampliar {
   position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: 14px; background: none; color: var(--tinta); font: inherit;
@@ -116,17 +129,24 @@ a { color: var(--p); font-weight: 700; }
 }
 // En las miniaturas, una marca más chica: la de tamaño normal tapa la foto.
 .fotos .lupa { top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 7px; svg { width: 13px; height: 13px; } }
+.miniaturas .ampliar-mini .lupa { top: 8px; right: 8px; }
 @media (hover: hover) and (pointer: fine) { .ampliar:hover .lupa { transform: scale(1.1); } }
-@media (prefers-reduced-motion: reduce) { .ampliar:active, .ampliar:hover .lupa { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ampliar:active, .ampliar:hover .lupa, .ampliar-mini:hover .lupa { transform: none; } }
 
 .vinculados { margin: 0; padding-left: 20px; }
 
 .historial { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-.historial li { display: flex; flex-direction: column; gap: 2px; padding-left: 12px; border-left: 4px solid var(--p); min-width: 0; }
-// Con muchos movimientos la página no se estira: la lista se desplaza en su tarjeta y "Ver menos" queda a mano. En el
+.historial li {
+  --color: #0f766e;
+  display: flex; flex-direction: column; gap: 2px; padding-left: 12px; border-left: 5px solid var(--color); min-width: 0;
+  &.h-prioridad { --color: #b45309; }
+  &.h-tipo { --color: #7c3aed; }
+  &.h-ubicacion { --color: #475569; }
+}
+// Abierto, el historial ocupa el mismo alto que cerrado y se desplaza en su tarjeta (ver altoHistorial). En el
 // celular se desplaza la página (un desplazamiento adentro de otro es incómodo con el dedo).
 @media (min-width: 1024px) {
-  .historial.completo { max-height: min(62dvh, 620px); overflow-y: auto; overscroll-behavior: contain; padding-right: 10px; scrollbar-gutter: stable; }
+  .historial.completo { flex: none; box-sizing: border-box; height: var(--alto-historial); overflow-y: auto; overscroll-behavior: contain; padding-right: 10px; scrollbar-gutter: stable; }
 }
 // El título ordena la lista, con la misma flecha que los títulos de la tabla de reclamos: abajo, más nuevos primero.
 .orden-historial {

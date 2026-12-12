@@ -72,7 +72,7 @@
         </section>
       }
 
-      <section class="sub" aria-labelledby="t-fotos">
+      <section class="sub fotos-y-lugar" aria-labelledby="t-fotos">
         <h2 id="t-fotos">Fotos y lugar</h2>
         @if (ubicado()) {
           <p class="ok" role="status">Guardamos la ubicación del reclamo.</p>
@@ -91,6 +91,7 @@
                     <button type="button" class="miniatura" [attr.aria-label]="'Ver en grande: foto ' + f.orden" [attr.aria-pressed]="f.id === g.id" (click)="fotoElegida.set(f.id)">
                       <app-foto-reclamo class="foto" origen="panel" [numero]="r.numero" [idFoto]="f.id" alt="" />
                     </button>
+                    <button type="button" class="ampliar-mini" [attr.aria-label]="'Ampliar: foto ' + f.orden + ' que subió el vecino'" (click)="ampliarFoto(fotosDelVecino(), $index, $event)"><span class="lupa" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" /></svg></span></button>
                   </li>
                 }
               </ul>
@@ -101,7 +102,7 @@
         }
         @if (vistaMapa(); as vista) {
           <div class="mapa-chico">
-            <app-mapa-ubicacion [vista]="vista" [interactivo]="false" altura="232px" etiqueta="Mapa con el lugar del reclamo" (falla)="sinMapa.set(true)" />
+            <app-mapa-ubicacion [vista]="vista" [interactivo]="false" altura="100%" etiqueta="Mapa con el lugar del reclamo" (falla)="sinMapa.set(true)" />
             <button type="button" class="ampliar sobre-mapa" aria-label="Ampliar el mapa" (click)="ampliarMapa($event)"><span class="lupa" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" /></svg></span></button>
           </div>
         }
@@ -171,7 +172,7 @@
           } @else {
             <div class="asignar-fila">
             <div class="asignar-campo">
-              <select id="agente-asignar" aria-labelledby="t-asignar" [disabled]="aConfirmar()" [attr.aria-invalid]="errorAgenteElegido() ? 'true' : null"
+              <select id="agente-asignar" class="lista-larga" aria-labelledby="t-asignar" [disabled]="aConfirmar()" [attr.aria-invalid]="errorAgenteElegido() ? 'true' : null"
                 [attr.aria-describedby]="errorAgenteElegido() ? 'error-agente-asignar' : aConfirmar() ? 'aviso-ubicar' : null" (change)="elegirAgente($event)">
                 <option value="" [selected]="agenteElegido() === null">Elegí un agente</option>
                 @for (a of agentes(); track a.id) {
@@ -345,19 +346,19 @@
             Historial
           }
         </h2>
-        <ol #listaHistorial class="historial" id="lista-historial" [class.completo]="historialCompleto()" [attr.tabindex]="historialCompleto() ? 0 : null" [attr.aria-labelledby]="historialCompleto() ? 't-historial' : null">
+        <ol #listaHistorial class="historial" id="lista-historial" [class.completo]="historialCompleto()" [style.--alto-historial]="altoHistorial()" [attr.tabindex]="historialCompleto() ? 0 : null" [attr.aria-labelledby]="historialCompleto() ? 't-historial' : null">
           @for (c of historialVisible(); track $index) {
             @if (esCambioDeTipo(c)) {
-              <li class="h-tipo">
+              <li [class]="claseDeCambio(c)">
                 <div class="h-arriba">
                   <strong>{{ tituloDeCambio(c) }}</strong>&ngsp;<span class="h-fecha">{{ c.fecha | date: 'd/M/yyyy H:mm' }}</span>
-                </div>&ngsp;<span class="h-quien">{{ esUbicacion(c) ? 'Lo ubicó' : 'Lo cambió' }} {{ c.usuarioNombre || 'el sistema' }}</span>
+                </div>&ngsp;<span class="h-quien">{{ quienCambio(c) }}</span>
                 @if (c.observacion) {
                   &ngsp;<app-texto-recortable class="h-obs" [texto]="c.observacion" />
                 }
               </li>
             } @else {
-            <li>
+            <li class="h-estado">
               <div class="h-arriba">
                 <app-chip-estado [estado]="c.estado" />&ngsp;<span class="h-fecha">{{ c.fecha | date: 'd/M/yyyy H:mm' }}</span>
               </div>&ngsp;@if (textoDeAgente(c); as ag) {<span class="h-agente">{{ ag }}</span>&ngsp;}<span class="h-quien">{{ c.estadoAnterior === null ? 'Lo envió ' : 'Lo cambió ' }}{{ c.usuarioNombre || 'el sistema' }}</span>
@@ -369,7 +370,7 @@
           }
         </ol>
         @if (r.historial.length > HISTORIAL_VISIBLE) {
-          <button type="button" class="btn sec chico ver-mas" [attr.aria-expanded]="historialCompleto()" aria-controls="lista-historial" (click)="historialCompleto.set(!historialCompleto())">
+          <button type="button" class="btn sec chico ver-mas" [attr.aria-expanded]="historialCompleto()" aria-controls="lista-historial" (click)="alternarHistorial($event)">
             {{ historialCompleto() ? 'Ver menos' : 'Ver historial completo (' + r.historial.length + ')' }}
           </button>
         }

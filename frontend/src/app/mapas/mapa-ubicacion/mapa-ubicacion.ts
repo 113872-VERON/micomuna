@@ -73,6 +73,7 @@ export class MapaUbicacion {
   // Mientras la pantalla mueve el mapa por su cuenta, el fin del movimiento no es cosa del vecino.
   private programatico = false;
   private temporizador: ReturnType<typeof setTimeout> | undefined;
+  private observador: ResizeObserver | undefined;
 
   // El cartel "Arrastrá el mapa" se va apenas el vecino lo mueve.
   protected readonly sugerencia = signal(true);
@@ -91,6 +92,7 @@ export class MapaUbicacion {
     });
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(this.temporizador);
+      this.observador?.disconnect();
       this.mapa?.remove();
       this.mapa = null;
     });
@@ -131,6 +133,14 @@ export class MapaUbicacion {
       }
       mapa.on('dragstart', () => this.sugerencia.set(false));
       mapa.on('moveend', () => this.alDetenerse());
+      // El mapa de solo lectura se estira con su tarjeta: Leaflet tiene que enterarse para completar el dibujo y volver a centrar el punto.
+      if (!activo && typeof ResizeObserver !== 'undefined') {
+        this.observador = new ResizeObserver(() => {
+          mapa.invalidateSize({ animate: false });
+          this.mover(this.vista());
+        });
+        this.observador.observe(this.lienzo().nativeElement);
+      }
     } catch {
       this.falla.emit();
     }

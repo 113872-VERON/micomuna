@@ -1,4 +1,4 @@
-<div class="mapa" [class.fijo]="!interactivo()" [class.llena]="anclado()" role="group" [attr.aria-label]="etiqueta()">
+<div class="mapa" [class.completo]="altura() === '100%'" [class.fijo]="!interactivo()" [class.llena]="anclado()" role="group" [attr.aria-label]="etiqueta()">
   <div #lienzo class="lienzo" [style.height]="altura()"></div>
   @if (mostrarCartel()) {
     <div class="chip" aria-hidden="true">

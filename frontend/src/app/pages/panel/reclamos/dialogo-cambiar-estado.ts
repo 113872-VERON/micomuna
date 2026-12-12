@@ -42,7 +42,7 @@ import { SinAgentes } from './sin-agentes';
             @if (agentes().length === 0) {
               <app-sin-agentes [fallo]="agentesFallo()" [slug]="slug()" (reintentar)="reintentarAgentes.emit()" />
             } @else {
-              <select id="agente-nuevo" [attr.aria-invalid]="errorAgente() ? 'true' : null" [attr.aria-describedby]="errorAgente() ? 'error-agente' : null" (change)="elegirAgente($event)">
+              <select id="agente-nuevo" class="lista-larga" [attr.aria-invalid]="errorAgente() ? 'true' : null" [attr.aria-describedby]="errorAgente() ? 'error-agente' : null" (change)="elegirAgente($event)">
                 <option value="" [selected]="idAgente() === null">Elegí un agente</option>
                 @for (a of agentes(); track a.id) {
                   <option [value]="a.id" [selected]="idAgente() === a.id">{{ textoAgente(a) }}</option>
