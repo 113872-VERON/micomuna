@@ -421,14 +421,17 @@ describe('DetallePanel', () => {
 
     boton(f, 'Cambiar estado').click();
     f.detectChanges();
-    expect(el(f).querySelector('app-dialogo-cambiar-estado')?.textContent).toContain('Reclamo N° 42 (ahora: Asignado)');
+    expect(el(f).querySelector('app-dialogo-cambiar-estado .opcion.actual .nombre')?.textContent).toBe('Asignado');
+    // El número ya está en el título de la pantalla.
+    expect(el(f).querySelector('app-dialogo-cambiar-estado')?.textContent).not.toContain('N° 42');
     (Array.from(el(f).querySelectorAll('app-dialogo-cambiar-estado button')).find((b) => b.textContent?.trim() === 'Cancelar') as HTMLButtonElement).click();
     f.detectChanges();
     expect(el(f).querySelector('app-dialogo-cambiar-estado')).toBeNull();
 
     boton(f, 'Descartar').click();
     f.detectChanges();
-    expect(el(f).querySelector('app-dialogo-descartar')?.textContent).toContain('Reclamo N° 42');
+    expect(el(f).querySelector('app-dialogo-descartar')?.textContent).toContain('Motivo');
+    expect(el(f).querySelector('app-dialogo-descartar')?.textContent).not.toContain('N° 42');
   });
 
   describe('asignar a un agente', () => {
@@ -662,9 +665,9 @@ describe('DetallePanel', () => {
     boton(f, 'Cambiar estado').click();
     f.detectChanges();
     const ventana = el(f).querySelector('app-dialogo-cambiar-estado') as HTMLElement;
-    (Array.from(ventana.querySelectorAll('label.opcion')).find((l) => l.textContent?.trim() === 'En reparación')?.querySelector('input') as HTMLInputElement).click();
+    (Array.from(ventana.querySelectorAll('button.opcion')).find((b) => b.textContent?.trim() === 'En reparación') as HTMLButtonElement).click();
     f.detectChanges();
-    (Array.from(ventana.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Cambiar estado') as HTMLButtonElement).click();
+    (Array.from(ventana.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Guardar') as HTMLButtonElement).click();
 
     http.expectOne('/api/panel/reclamos/cambios-de-estado').flush({ aplicados: [42], omitidos: [] });
     f.detectChanges();

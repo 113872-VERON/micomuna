@@ -1,5 +1,6 @@
 import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { mensajeDeError } from '../../../auth/errores';
+import { AyudaInfo } from '../../../compartido/ayuda-info/ayuda-info';
 import { Dialogo } from '../../../compartido/dialogo/dialogo';
 import { MotivoDescarte } from '../../../reclamos/modelos';
 import { ESTADOS_CERRADOS, MAX_OBSERVACION, ReclamoElegido, ResultadoEnLoteDto, sePuedeDescartar } from '../../../reclamos/modelos-panel';
@@ -39,7 +40,7 @@ export function textoDeAplicables(elegidos: readonly ReclamoElegido[]): string |
 // Los resueltos, descartados y en reparación quedan afuera y la ventana lo explica antes de confirmar.
 @Component({
   selector: 'app-dialogo-descartar',
-  imports: [Dialogo, ResultadoLote],
+  imports: [AyudaInfo, Dialogo, ResultadoLote],
   template: `
     <app-dialogo titulo="Descartar" [bloqueado]="enviando()" (cerrar)="cerrar.emit()">
       @if (resultado(); as r) {
@@ -48,7 +49,9 @@ export function textoDeAplicables(elegidos: readonly ReclamoElegido[]): string |
           <button type="button" class="btn pri" (click)="cerrar.emit()">Cerrar</button>
         </div>
       } @else {
-        <p class="quien">{{ quien() }}</p>
+        @if (quien(); as q) {
+          <p class="quien">{{ q }}</p>
+        }
 
         @if (explicacion(); as t) {
           <div class="aviso alerta" role="status">{{ t }}</div>
@@ -83,11 +86,13 @@ export function textoDeAplicables(elegidos: readonly ReclamoElegido[]): string |
             <p id="sin-observacion" class="ayuda sin-obs">Con este motivo no se escribe observación: el vecino ve que otro vecino ya avisó y sigue el avance, sin datos del otro reclamo.</p>
           } @else {
           <div>
-            <label for="observacion">Observación</label>
+            <div class="rotulo">
+              <label for="observacion">Observación</label>
+              <app-ayuda-info tema="la observación" [texto]="ayudaObservacion" />
+            </div>
             <textarea id="observacion" rows="4" [attr.maxlength]="maximo" [value]="observacion()" [attr.aria-invalid]="errorObservacion() ? 'true' : null"
               [attr.aria-describedby]="'ayuda-observacion' + (errorObservacion() ? ' error-observacion' : '')" (input)="escribirObservacion($event)"></textarea>
             <p id="ayuda-observacion" class="ayuda">
-              El vecino lee este texto: no pongas datos de otras personas.
               <span class="contador" [class.lleno]="observacion().length >= maximo">{{ observacion().length }}/{{ maximo }}</span>
             </p>
             @if (errorObservacion(); as m) {
@@ -122,7 +127,8 @@ export function textoDeAplicables(elegidos: readonly ReclamoElegido[]): string |
     input[type='text'] { width: 100%; box-sizing: border-box; height: 52px; padding: 0 14px; border: 2px solid var(--borde); border-radius: 12px; font: inherit; font-size: 18px; color: var(--tinta); }
     textarea { width: 100%; box-sizing: border-box; padding: 10px 14px; border: 2px solid var(--borde); border-radius: 12px; font: inherit; font-size: 18px; color: var(--tinta); resize: vertical; }
     [aria-invalid='true'] { border-color: var(--error); background: var(--error-fondo); }
-    .ayuda { display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; font-size: 15px; color: var(--sub); }
+    .rotulo { display: flex; align-items: center; gap: 4px; margin-bottom: 6px; label { margin: 0; } }
+    .ayuda { display: flex; justify-content: flex-end; gap: 12px; margin-top: 6px; font-size: 15px; color: var(--sub); }
     .sin-obs { display: block; margin: 0; }
     .contador { flex: none; font-variant-numeric: tabular-nums; }
     .contador.lleno { font-weight: 700; color: var(--tinta); }
@@ -139,6 +145,8 @@ export function textoDeAplicables(elegidos: readonly ReclamoElegido[]): string |
 })
 export class DialogoDescartar implements OnInit {
   readonly reclamos = input.required<readonly ReclamoElegido[]>();
+  // En el detalle el número ya está en el título de la pantalla; en la lista hay que decir de cuál se trata.
+  readonly mostrarNumero = input(false);
   // Valores iniciales opcionales (MC-26): "Es duplicado de este" abre la ventana con DUPLICADO y el original ya cargados.
   readonly motivoInicial = input<MotivoDescarte | null>(null);
   readonly originalInicial = input<number | null>(null);
@@ -150,6 +158,7 @@ export class DialogoDescartar implements OnInit {
   protected readonly motivos = MOTIVOS;
   protected readonly textos = TEXTO_MOTIVO;
   protected readonly maximo = MAX_OBSERVACION;
+  protected readonly ayudaObservacion = 'El vecino va a leer esta observación. No incluyas nombres ni datos de otras personas.';
   protected readonly motivo = signal<MotivoDescarte | null>(null);
   protected readonly observacion = signal('');
   protected readonly original = signal('');
@@ -162,7 +171,10 @@ export class DialogoDescartar implements OnInit {
   protected readonly explicacion = computed(() => textoDeAplicables(this.reclamos()));
   protected readonly quien = computed(() => {
     const lista = this.reclamos();
-    return lista.length === 1 ? `Reclamo N° ${lista[0].numero}` : `${lista.length} reclamos seleccionados`;
+    if (lista.length === 1) {
+      return this.mostrarNumero() ? `Reclamo N° ${lista[0].numero}` : null;
+    }
+    return `${lista.length} reclamos seleccionados`;
   });
 
   protected readonly errorMotivo = computed(() => (this.intentado() && !this.motivo() ? 'Elegí un motivo.' : null));
