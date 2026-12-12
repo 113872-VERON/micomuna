@@ -4,7 +4,7 @@ import { Component, ElementRef, Injector, afterNextRender, computed, inject, inp
 import { mensajeDeError } from '../../../auth/errores';
 import { ReclamosPanelService } from '../../../panel/reclamos-panel.service';
 import { ReclamoPanelDetalleDto } from '../../../reclamos/modelos-panel';
-import { NOMBRE_PRIORIDAD, PrioridadPanelDto, SIN_PRIORIDAD, VALORES_DE_PRIORIDAD, ValorPrioridad, nombreDePrioridad } from '../../../reclamos/prioridad';
+import { NOMBRE_PRIORIDAD, PrioridadPanelDto, SIN_PRIORIDAD, VALORES_DE_PRIORIDAD, ValorPrioridad } from '../../../reclamos/prioridad';
 import { DialogoElegir, OpcionParaElegir } from './dialogo-elegir';
 
 export function mensajeDePrioridad(e: unknown, codigo: string | undefined): string {
@@ -65,7 +65,6 @@ export class ControlPrioridad {
   // La que sugirió la IA y nadie fijó todavía.
   protected readonly sugerida = computed(() => (this.actual().origen === 'IA' ? this.actual().valor : null));
 
-  protected readonly quien = computed(() => `Reclamo N° ${this.numero()} (ahora: ${nombreDePrioridad(this.actual().valor)})`);
   protected readonly opciones = computed<OpcionParaElegir[]>(() =>
     VALORES_DE_PRIORIDAD.map((v) => ({
       valor: v,

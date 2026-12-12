@@ -257,7 +257,7 @@
               </div>
             }
             @if (eligiendoTipo()) {
-              <app-dialogo-elegir titulo="Cambiar tipo" [quien]="'Reclamo N° ' + r.numero + ' (ahora: ' + r.tipoNombre + ')'" leyenda="Tipo de problema" textoFalta="Elegí un tipo." dibujo="tipo"
+              <app-dialogo-elegir titulo="Cambiar tipo" [numero]="r.numero" leyenda="Tipo de problema" textoFalta="Elegí un tipo." dibujo="tipo"
                 [opciones]="opcionesDeTipo()" [errorCarga]="errorTipos() ? 'No pudimos cargar los tipos.' : null" [guardando]="guardandoTipo()" [error]="errorTipo()"
                 (guardar)="guardarTipo($event)" (reintentar)="cargarTipos()" (cerrar)="cancelarElegirTipo()" />
             } @else if (errorTipo(); as m) {

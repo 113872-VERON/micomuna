@@ -1,27 +1,33 @@
 :host { display: contents; --salida: cubic-bezier(0.23, 1, 0.32, 1); }
 p { margin: 0; }
-.quien { color: var(--sub); overflow-wrap: anywhere; }
+.quien { margin-top: -8px; color: var(--sub); }
 
-fieldset { margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-// Toda la fila se toca, no solo el círculo. La elegida se distingue por el círculo, el borde y el fondo.
+// Una tarjeta por opción, de a tres. Se toca entera; el círculo del radio no se ve, pero sigue ahí para el teclado y los lectores.
+fieldset { margin: 4px 0 0; padding: 0; border: 0; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .opcion {
-  display: flex; align-items: center; gap: 12px; min-height: 52px; box-sizing: border-box; margin: 0; padding: 8px 14px;
-  border: 2px solid #c9d1d9; border-radius: 14px; background: #fff; cursor: pointer; touch-action: manipulation; user-select: none;
+  --color: var(--p); --fondo: var(--ayuda);
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 108px; box-sizing: border-box; margin: 0; padding: 18px 6px 10px;
+  border: 2px solid transparent; border-radius: 16px; background: #f1f4f7; text-align: center; cursor: pointer; touch-action: manipulation; user-select: none;
   transition: transform 120ms var(--salida), border-color 120ms ease, background-color 120ms ease;
-  input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--p); cursor: inherit; }
-  input:focus-visible { outline: none; }
-  app-chip-prioridad { flex: none; }
-  app-icono-tipo { flex: none; color: var(--p); }
-  &:active:not(:has(:disabled)) { transform: scale(0.98); }
-  &:has(:checked) { border-color: var(--p); background: var(--ayuda); }
+  app-icono-tipo, app-icono-prioridad { flex: none; color: var(--color); }
+  &:active:not(:has(:disabled)) { transform: scale(0.97); }
+  // La elegida se distingue por el borde y la tilde, además del color.
+  &:has(:checked) { border-color: var(--color); background: var(--fondo); .tilde { visibility: visible; } }
   &:has(:focus-visible) { outline: 3px solid var(--p); outline-offset: 2px; }
-  &:has(:disabled) { border-style: dashed; cursor: default; }
+  // La que ya tiene: sin fondo, se lee como un dato. Va por el atributo, para que las demás no cambien mientras se guarda.
+  &:has(input[disabled]) { background: transparent; cursor: default; }
 }
-@media (hover: hover) and (pointer: fine) { .opcion:hover:not(:has(:disabled)) { border-color: var(--p); } }
+// Los mismos colores que la insignia de prioridad.
+[data-valor='ALTA'] { --color: #8a1c1c; --fondo: #fbe3e3; }
+[data-valor='MEDIA'] { --color: #7a4300; --fondo: #fcebcf; }
+[data-valor='BAJA'] { --color: #0f3f6e; --fondo: #dcebfa; }
+@media (hover: hover) and (pointer: fine) { .opcion:hover:not(:has(:disabled)) { border-color: var(--color); } }
 @media (prefers-reduced-motion: reduce) { .opcion:active:not(:has(:disabled)) { transform: none; } }
-.nombre { flex: 1 1 auto; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
-.nota { margin-left: auto; font-size: 15px; line-height: 1.2; text-align: right; text-wrap: balance; color: var(--sub); }
+.nombre { max-width: 100%; font-size: 17px; font-weight: 600; line-height: 1.2; text-wrap: balance; overflow-wrap: anywhere; }
+.nota { font-size: 15px; font-weight: 500; line-height: 1.2; text-wrap: balance; color: var(--sub); }
+.tilde { position: absolute; top: 6px; right: 6px; box-sizing: border-box; width: 20px; height: 20px; padding: 3px; border-radius: 50%; background: var(--color); color: #fff; visibility: hidden; }
+@media (max-width: 420px) { fieldset { gap: 8px; } .nombre { font-size: 16px; } .nota { font-size: 14px; } }
 
 .msg-error { color: var(--error); font-weight: 500; font-size: 16px; }
 .caja-error { padding: 12px 14px; border: 3px solid var(--error); border-radius: 14px; background: var(--error-fondo); overflow-wrap: anywhere; }
-.acciones { display: flex; gap: 10px; margin-top: 4px; .btn { flex: 1 1 0; } }
+.acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 4px; .btn { min-height: 48px; } .texto { text-decoration: none; } }

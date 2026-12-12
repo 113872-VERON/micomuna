@@ -96,7 +96,7 @@ describe('ControlPrioridad', () => {
     tocar(f, opcion(f, 'Baja'));
     tocar(f, opcion(f, 'Alta'));
 
-    expect(el(f).querySelector('dialog')?.textContent).toContain('Reclamo N° 42 (ahora: Media)');
+    expect(el(f).querySelector('dialog')?.textContent).toContain('Reclamo N° 42');
     expect(opcion(f, 'Alta').checked).toBe(true);
     expect(opcion(f, 'Baja').checked).toBe(false);
     http.expectNone(URL);

@@ -1,32 +1,32 @@
 import { Component, computed, input, output, signal } from '@angular/core';
 import { Dialogo } from '../../../compartido/dialogo/dialogo';
 import { IconoTipo } from '../../../compartido/icono-tipo/icono-tipo';
-import { ChipPrioridad } from '../../../compartido/prioridad/chip-prioridad';
+import { IconoPrioridad } from '../../../compartido/prioridad/icono-prioridad';
 import { ValorPrioridad } from '../../../reclamos/prioridad';
 
 export interface OpcionParaElegir {
   valor: string;
   nombre: string;
-  // "Actual" o "Sugerida por la IA": a la derecha, para no tener que recordar lo que había en la pantalla de atrás.
+  // "Actual" o "Sugerida por la IA": debajo del nombre, para no tener que recordar lo que había en la pantalla de atrás.
   nota?: string;
   // La que el reclamo ya tiene se ve, pero no se puede elegir (el servidor la rechaza).
   deshabilitada?: boolean;
 }
 
-// La ventana para cambiar la prioridad o el tipo de un reclamo: una lista de opciones de selección única, Guardar y
+// La ventana para cambiar la prioridad o el tipo de un reclamo: una tarjeta por opción (de selección única), Guardar y
 // Cancelar. Nada se guarda al elegir. Quien la usa hace el pedido al servidor y la saca de la pantalla al terminar.
 @Component({
   selector: 'app-dialogo-elegir',
-  imports: [Dialogo, IconoTipo, ChipPrioridad],
+  imports: [Dialogo, IconoTipo, IconoPrioridad],
   template: `
     <app-dialogo [titulo]="titulo()" [angosto]="true" [bloqueado]="guardando()" (cerrar)="cerrar.emit()">
-      <p class="quien">{{ quien() }}</p>
+      <p class="quien">Reclamo N° {{ numero() }}</p>
 
       @if (errorCarga(); as m) {
         <div class="caja-error" role="alert">{{ m }}</div>
         <div class="acciones">
+          <button type="button" class="btn texto" (click)="cerrar.emit()">Cancelar</button>
           <button type="button" class="btn pri" (click)="reintentar.emit()">Reintentar</button>
-          <button type="button" class="btn sec" (click)="cerrar.emit()">Cancelar</button>
         </div>
       } @else if (opciones().length === 0) {
         <p role="status">Cargando…</p>
@@ -34,17 +34,18 @@ export interface OpcionParaElegir {
         <fieldset [disabled]="guardando()" [attr.aria-describedby]="falta() ? 'falta-elegir' : null">
           <legend class="solo-lector">{{ leyenda() }}</legend>
           @for (o of opciones(); track o.valor) {
-            <label class="opcion">
-              <input type="radio" name="opcion-elegida" [value]="o.valor" [checked]="elegida() === o.valor" [disabled]="o.deshabilitada ?? false" (change)="elegir(o.valor)" />
+            <label class="opcion" [attr.data-valor]="o.valor">
+              <input class="solo-lector" type="radio" name="opcion-elegida" [value]="o.valor" [checked]="elegida() === o.valor" [disabled]="o.deshabilitada ?? false" (change)="elegir(o.valor)" />
               @if (dibujo() === 'prioridad') {
-                <app-chip-prioridad [prioridad]="{ valor: prioridadDe(o.valor), origen: 'PERSONAL' }" />
+                <app-icono-prioridad [valor]="prioridadDe(o.valor)" [tamano]="28" />
               } @else {
-                <app-icono-tipo [codigo]="o.valor" [tamano]="24" />
-                <span class="nombre">{{ o.nombre }}</span>
+                <app-icono-tipo [codigo]="o.valor" [tamano]="28" />
               }
+              <span class="nombre">{{ o.nombre }}</span>
               @if (o.nota) {
                 &ngsp;<span class="nota">{{ o.nota }}</span>
               }
+              <svg class="tilde" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
             </label>
           }
         </fieldset>
@@ -55,8 +56,8 @@ export interface OpcionParaElegir {
           <div class="caja-error" role="alert">{{ m }}</div>
         }
         <div class="acciones">
+          <button type="button" class="btn texto" [disabled]="guardando()" (click)="cerrar.emit()">Cancelar</button>
           <button type="button" class="btn pri" [disabled]="guardando()" (click)="confirmar()">{{ guardando() ? 'Guardando…' : 'Guardar' }}</button>
-          <button type="button" class="btn sec" [disabled]="guardando()" (click)="cerrar.emit()">Cancelar</button>
         </div>
       }
     </app-dialogo>
@@ -65,8 +66,7 @@ export interface OpcionParaElegir {
 })
 export class DialogoElegir {
   readonly titulo = input.required<string>();
-  // "Reclamo N° 42 (ahora: Media)", como en "Cambiar estado".
-  readonly quien = input.required<string>();
+  readonly numero = input.required<number>();
   readonly leyenda = input.required<string>();
   readonly textoFalta = input.required<string>();
   readonly dibujo = input.required<'prioridad' | 'tipo'>();
