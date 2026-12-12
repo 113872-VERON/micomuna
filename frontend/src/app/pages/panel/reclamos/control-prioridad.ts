@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { DatePipe } from '@angular/common';
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { formatDate } from '@angular/common';
+import { Component, ElementRef, Injector, afterNextRender, computed, inject, input, output, signal } from '@angular/core';
 import { mensajeDeError } from '../../../auth/errores';
 import { ReclamosPanelService } from '../../../panel/reclamos-panel.service';
 import { ReclamoPanelDetalleDto } from '../../../reclamos/modelos-panel';
@@ -20,23 +20,25 @@ export function mensajeDePrioridad(e: unknown, codigo: string | undefined): stri
 }
 
 // Lo que explica el ícono "i" al lado del título "Prioridad", según de dónde viene la prioridad. Lo que el usuario
-// necesita ver sí o sí (quién la fijó y cuándo) queda visible en la tarjeta, no acá.
+// necesita ver sí o sí es la insignia. Quién la fijó y cuándo va acá: el historial registra los cambios, pero no cuando se confirma
+// la que sugirió la IA (la prioridad queda igual).
 export function ayudaDePrioridad(prioridad: PrioridadPanelDto | null | undefined): string {
-  switch ((prioridad ?? SIN_PRIORIDAD).origen) {
+  const actual: PrioridadPanelDto = prioridad ?? SIN_PRIORIDAD;
+  switch (actual.origen) {
     case 'PERSONAL':
-      return 'La prioridad la fijó el personal de la comuna. Si elegís otra abajo, la cambiás.';
+      return `La fijó ${actual.fijadaPor || 'el personal'}${actual.fijadaEn ? ' el ' + formatDate(actual.fijadaEn, 'd/M/yyyy H:mm', 'en-US') : ''}.`;
     case 'IA':
-      return 'Es la prioridad que sugirió la IA y todavía nadie la fijó. Si la elegís abajo, la confirmás.';
+      return 'Es la prioridad que sugirió la IA y todavía nadie la fijó. Si la aceptás, queda fijada.';
     default:
       return 'Todavía no tiene prioridad: la IA no sugirió una y nadie la fijó.';
   }
 }
 
 // El control para fijar la prioridad del reclamo (MC-27); la insignia con la actual va al lado del título, en la pantalla. La IA solo sugiere: mientras nadie la fija se usa la
-// sugerida, y elegirla la confirma. Con el reclamo cerrado se ve, sin poder cambiarla.
+// sugerida, y aceptarla la confirma. Cambiarla lleva dos pasos, igual que el tipo: elegir y Guardar, así un toque sin querer no
+// cambia nada. Con el reclamo cerrado se ve, sin poder cambiarla.
 @Component({
   selector: 'app-control-prioridad',
-  imports: [DatePipe],
   templateUrl: './control-prioridad.html',
   styleUrl: './control-prioridad.scss',
 })
@@ -53,42 +55,85 @@ export class ControlPrioridad {
 
   protected readonly valores = VALORES_DE_PRIORIDAD;
   protected readonly nombres = NOMBRE_PRIORIDAD;
-  protected readonly guardando = signal<ValorPrioridad | null>(null);
+  protected readonly eligiendo = signal(false);
+  protected readonly elegida = signal<ValorPrioridad | null>(null);
+  protected readonly faltaElegir = signal(false);
+  protected readonly guardando = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly confirmado = signal<string | null>(null);
 
   protected readonly actual = computed(() => this.prioridad() ?? SIN_PRIORIDAD);
-  protected readonly origen = computed(() => this.actual().origen);
+  // La que sugirió la IA y nadie fijó todavía.
+  protected readonly sugerida = computed(() => (this.actual().origen === 'IA' ? this.actual().valor : null));
 
-  // Si fijó el personal, esa opción ya está elegida (mandarla de nuevo da 409). Si es la sugerida, elegirla la confirma.
-  protected estaElegida(v: ValorPrioridad): boolean {
-    return this.origen() === 'PERSONAL' && this.actual().valor === v;
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+
+  // La que ya fijó el personal no se puede volver a elegir (mandarla de nuevo da 409).
+  protected esLaFijada(v: ValorPrioridad): boolean {
+    return this.actual().origen === 'PERSONAL' && this.actual().valor === v;
   }
 
   protected esLaSugerida(v: ValorPrioridad): boolean {
-    return this.origen() === 'IA' && this.actual().valor === v;
+    return this.sugerida() === v;
+  }
+
+  protected abrir(): void {
+    this.elegida.set(null);
+    this.faltaElegir.set(false);
+    this.error.set(null);
+    this.confirmado.set(null);
+    this.eligiendo.set(true);
+    this.enfocar('.opcion:not(:disabled)');
+  }
+
+  protected cancelar(): void {
+    this.eligiendo.set(false);
+    this.error.set(null);
+    this.enfocar('.abrir');
+  }
+
+  protected elegir(v: ValorPrioridad): void {
+    this.elegida.set(v);
+    this.faltaElegir.set(false);
+  }
+
+  protected guardarElegida(): void {
+    const v = this.elegida();
+    if (v) {
+      this.fijar(v);
+    } else {
+      this.faltaElegir.set(true);
+    }
+  }
+
+  // El botón que se tocó desaparece: el foco pasa a lo que quedó en su lugar.
+  private enfocar(selector: string): void {
+    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus(), { injector: this.injector });
   }
 
   protected fijar(v: ValorPrioridad): void {
-    if (this.guardando() || this.cerrado() || this.estaElegida(v)) {
+    if (this.guardando() || this.cerrado() || this.esLaFijada(v)) {
       return;
     }
     const confirmaLaSugerida = this.esLaSugerida(v);
-    this.guardando.set(v);
+    this.guardando.set(true);
     this.error.set(null);
     this.confirmado.set(null);
     this.api.cambiarPrioridad(this.numero(), v).subscribe({
       next: (nuevo) => {
-        this.guardando.set(null);
+        this.guardando.set(false);
         this.confirmado.set(confirmaLaSugerida ? `Confirmaste la prioridad ${NOMBRE_PRIORIDAD[v].toLowerCase()} que sugirió la IA.` : `Prioridad fijada: ${NOMBRE_PRIORIDAD[v].toLowerCase()}.`);
+        this.eligiendo.set(false);
         this.actualizado.emit(nuevo);
       },
       error: (e: unknown) => {
-        this.guardando.set(null);
+        this.guardando.set(false);
         const codigo = e instanceof HttpErrorResponse ? (e.error?.codigo as string | undefined) : undefined;
         this.error.set(mensajeDePrioridad(e, codigo));
         // Si el reclamo cambió del lado del servidor, se vuelve a mirar para no mostrar datos viejos.
         if (codigo === 'RECLAMO_CERRADO' || codigo === 'CONFLICTO' || codigo === 'MISMA_PRIORIDAD') {
+          this.eligiendo.set(false);
           this.desactualizado.emit();
         }
       },

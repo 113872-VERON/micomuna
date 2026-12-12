@@ -321,27 +321,22 @@ export class DetallePanel {
   protected readonly candidatosTodos = signal(false);
   protected readonly historialCompleto = signal(false);
   protected readonly candidatosVisibles = computed(() => (this.candidatosTodos() ? this.candidatos() : this.candidatos().slice(0, this.CANDIDATOS_VISIBLES)));
-  // El historial viene del más viejo al más nuevo: "los últimos 5" son los del final.
+  // El servidor lo manda del más viejo al más nuevo. Arranca por lo último que pasó, que es lo que más se consulta; cerrado
+  // se ven los primeros 5 del orden elegido.
+  protected readonly historialNuevosPrimero = signal(true);
   protected readonly historialVisible = computed(() => {
     const h = this.reclamo()?.historial ?? [];
-    return this.historialCompleto() ? h : h.slice(-this.HISTORIAL_VISIBLE);
+    const ordenado = this.historialNuevosPrimero() ? [...h].reverse() : h;
+    return this.historialCompleto() ? ordenado : ordenado.slice(0, this.HISTORIAL_VISIBLE);
   });
   private readonly listaHistorial = viewChild<ElementRef<HTMLElement>>('listaHistorial');
 
-  // Completo, en escritorio se desplaza adentro de su tarjeta. Abre en lo último, que es lo que ya se estaba mirando:
-  // lo más viejo queda hacia arriba.
-  protected alternarHistorial(): void {
-    this.historialCompleto.update((v) => !v);
-    if (this.historialCompleto()) {
-      afterNextRender(
-        () => {
-          const lista = this.listaHistorial()?.nativeElement;
-          if (lista) {
-            lista.scrollTop = lista.scrollHeight;
-          }
-        },
-        { injector: this.injector },
-      );
+  protected invertirHistorial(): void {
+    this.historialNuevosPrimero.update((v) => !v);
+    // Con la lista desplazada, el orden nuevo se mira desde el principio.
+    const lista = this.listaHistorial()?.nativeElement;
+    if (lista) {
+      lista.scrollTop = 0;
     }
   }
 

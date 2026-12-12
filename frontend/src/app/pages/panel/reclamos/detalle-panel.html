@@ -346,7 +346,15 @@
       }
 
       <section class="bloque" aria-labelledby="t-historial">
-        <h2 id="t-historial">Historial</h2>
+        <div class="titulo-ayuda">
+          <h2 id="t-historial">Historial</h2>
+          @if (r.historial.length > 1) {
+            <button type="button" class="btn sec chico orden-historial al-final" [attr.aria-label]="'Invertir el orden del historial. Ahora: ' + (historialNuevosPrimero() ? 'más nuevos primero' : 'más viejos primero')" (click)="invertirHistorial()">
+              <svg class="flecha" [class.arriba]="!historialNuevosPrimero()" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" /></svg>
+              {{ historialNuevosPrimero() ? 'Más nuevos' : 'Más viejos' }}
+            </button>
+          }
+        </div>
         <ol #listaHistorial class="historial" id="lista-historial" [class.completo]="historialCompleto()" [attr.tabindex]="historialCompleto() ? 0 : null" [attr.aria-labelledby]="historialCompleto() ? 't-historial' : null">
           @for (c of historialVisible(); track $index) {
             @if (esCambioDeTipo(c)) {
@@ -371,7 +379,7 @@
           }
         </ol>
         @if (r.historial.length > HISTORIAL_VISIBLE) {
-          <button type="button" class="btn sec chico ver-mas" [attr.aria-expanded]="historialCompleto()" aria-controls="lista-historial" (click)="alternarHistorial()">
+          <button type="button" class="btn sec chico ver-mas" [attr.aria-expanded]="historialCompleto()" aria-controls="lista-historial" (click)="historialCompleto.set(!historialCompleto())">
             {{ historialCompleto() ? 'Ver menos' : 'Ver historial completo (' + r.historial.length + ')' }}
           </button>
         }

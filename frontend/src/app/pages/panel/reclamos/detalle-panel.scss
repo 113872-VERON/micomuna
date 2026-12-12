@@ -99,6 +99,9 @@ a { color: var(--p); font-weight: 700; }
 @media (min-width: 1024px) {
   .historial.completo { max-height: min(62dvh, 620px); overflow-y: auto; overscroll-behavior: contain; padding-right: 10px; scrollbar-gutter: stable; }
 }
+.orden-historial { flex: none; gap: 6px; padding: 0 12px; }
+.flecha { flex: none; transition: transform 200ms var(--salida); &.arriba { transform: rotate(180deg); } }
+@media (prefers-reduced-motion: reduce) { .flecha { transition: none; } }
 .historial:focus-visible { outline: 3px solid var(--p); outline-offset: 4px; border-radius: 4px; }
 .h-arriba { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .h-fecha { font-size: 16px; color: var(--sub); }

@@ -155,8 +155,8 @@ describe('DetallePanel', () => {
 
     const filas = Array.from(seccion(f, 'Historial')?.querySelectorAll('li') ?? []).map((li) => li.textContent?.replace(/\s+/g, ' ').trim());
     expect(filas).toEqual([
-      'Recibido 3/11/2026 9:12 Lo envió Ana López',
       'Asignado 4/11/2026 10:30 Lo cambió Marta Gil Observación (interna) Urgente',
+      'Recibido 3/11/2026 9:12 Lo envió Ana López',
     ]);
   });
 
@@ -175,7 +175,7 @@ describe('DetallePanel', () => {
     }));
 
     const obs = Array.from((f.nativeElement as HTMLElement).querySelectorAll('.h-obs')).map((e) => e.textContent?.replace(/\s+/g, ' ').trim());
-    expect(obs).toEqual(['Motivo del descarte (interno) Duplicado del N° 1', 'Motivo del descarte (interno) No se puede atender: <b>está en un terreno privado</b>']);
+    expect(obs).toEqual(['Motivo del descarte (interno) No se puede atender: <b>está en un terreno privado</b>', 'Motivo del descarte (interno) Duplicado del N° 1']);
     expect((f.nativeElement as HTMLElement).querySelector('.h-obs b')).toBeNull();
   });
 
@@ -584,13 +584,13 @@ describe('DetallePanel', () => {
     it('asignadoAUnAgente', () => {
       const f = crear('42', reclamo({ historial: [{ estadoAnterior: null, estado: 'RECIBIDO', fecha: '2026-11-03T09:12:00', usuarioNombre: 'Ana López', observacion: null }, { estadoAnterior: 'RECIBIDO', estado: 'ASIGNADO', fecha: '2026-11-04T10:30:00', usuarioNombre: 'Marta Gil', observacion: null, agente: { id: 4, nombre: 'Marcos Díaz' }, agenteAnterior: null }] }));
 
-      expect(historial(f)[1]).toBe('Asignado 4/11/2026 10:30 Asignado a Marcos Díaz Lo cambió Marta Gil');
+      expect(historial(f)[0]).toBe('Asignado 4/11/2026 10:30 Asignado a Marcos Díaz Lo cambió Marta Gil');
     });
 
     it('reasignadoDeUnAgenteAOtro', () => {
       const f = crear('42', reclamo({ historial: [{ estadoAnterior: null, estado: 'RECIBIDO', fecha: '2026-11-03T09:12:00', usuarioNombre: 'Ana López', observacion: null }, { estadoAnterior: 'ASIGNADO', estado: 'ASIGNADO', fecha: '2026-11-05T08:00:00', usuarioNombre: 'Marta Gil', observacion: null, agente: { id: 4, nombre: 'Marcos Díaz' }, agenteAnterior: { id: 7, nombre: 'Ana Agente' } }] }));
 
-      expect(historial(f)[1]).toBe('Asignado 5/11/2026 8:00 Reasignado de Ana Agente a Marcos Díaz Lo cambió Marta Gil');
+      expect(historial(f)[0]).toBe('Asignado 5/11/2026 8:00 Reasignado de Ana Agente a Marcos Díaz Lo cambió Marta Gil');
     });
 
     it('sinAgenteNoAgregaNada', () => {
@@ -692,7 +692,7 @@ describe('DetallePanel', () => {
       ],
     }));
 
-    const filas = Array.from(seccion(f, 'Historial')?.querySelectorAll('li') ?? []);
+    const filas = Array.from(seccion(f, 'Historial')?.querySelectorAll('li') ?? []).reverse();
     expect(filas[1].textContent?.replace(/\s+/g, ' ').trim()).toBe('Cambio de tipo 4/11/2026 10:30 Lo cambió Marta Gil Cambió el tipo de Bache o calle rota a Luz quemada');
     expect(filas[1].querySelector('app-chip-estado')).toBeNull();
     expect(filas[1].textContent).not.toContain('easignado');
@@ -998,22 +998,28 @@ describe('DetallePanel', () => {
     const textoPrioridad = (f: ComponentFixture<unknown>) => tarjetaPrioridad(f).textContent?.replace(/\s+/g, ' ').trim() ?? '';
     const opcion = (f: ComponentFixture<unknown>, nombre: string) =>
       Array.from(tarjetaPrioridad(f).querySelectorAll<HTMLButtonElement>('button.opcion')).find((b) => b.textContent?.trim().startsWith(nombre))!;
+    const elegirYGuardar = (f: ComponentFixture<unknown>, abrir: string, nombre: string) => {
+      for (const b of [() => boton(f, abrir), () => opcion(f, nombre), () => boton(f, 'Guardar')]) {
+        b().click();
+        f.detectChanges();
+      }
+    };
 
-    it('muestraLaPrioridadEfectivaDeLaIAComoSugeridaYElegirlaLaConfirma', () => {
+    it('muestraLaPrioridadEfectivaDeLaIAComoSugeridaYAceptarlaLaConfirma', () => {
       const f = crear('42', reclamo({ prioridad: { valor: 'ALTA', origen: 'IA' } }));
 
       expect(textoPrioridad(f)).toContain('Alta');
       expect(tarjetaPrioridad(f).querySelector('.titulo-ayuda app-chip-prioridad .marca')?.textContent).toBe('Sugerida');
       const ayuda = tarjetaPrioridad(f).querySelector('app-ayuda-info [role="tooltip"]');
-      expect(ayuda?.textContent).toContain('Si la elegís abajo, la confirmás');
+      expect(ayuda?.textContent).toContain('Si la aceptás, queda fijada');
       expect(tarjetaPrioridad(f).querySelector('app-ayuda-info button')?.getAttribute('aria-label')).toBe('Más información sobre la prioridad');
-      expect(tarjetaPrioridad(f).querySelector('p.linea')).toBeNull();
     });
 
-    it('conPrioridadDelPersonalDiceQuienYCuando', () => {
+    it('conPrioridadDelPersonalDiceQuienYCuandoEnLaAyuda', () => {
       const f = crear('42', reclamo({ prioridad: personal }));
 
-      expect(textoPrioridad(f)).toContain('Fijada por Marta Gil el 26/11/2026 ');
+      expect(textoPrioridad(f)).not.toContain('Fijada por');
+      expect(tarjetaPrioridad(f).querySelector('app-ayuda-info [role="tooltip"]')?.textContent).toContain('La fijó Marta Gil el 26/11/2026 10:00.');
       expect(tarjetaPrioridad(f).querySelector('app-chip-prioridad .marca')).toBeNull();
     });
 
@@ -1026,15 +1032,15 @@ describe('DetallePanel', () => {
     it('fijarLaPrioridadMandaElPutYRefrescaConLaRespuesta', () => {
       const f = crear('42', reclamo({ prioridad: { valor: 'MEDIA', origen: 'IA' } }));
 
-      opcion(f, 'Alta').click();
+      elegirYGuardar(f, 'Elegir otra', 'Alta');
       const p = http.expectOne('/api/panel/reclamos/42/prioridad');
       expect(p.request.method).toBe('PUT');
       expect(p.request.body).toEqual({ prioridad: 'ALTA' });
       p.flush(reclamo({ prioridad: { valor: 'ALTA', origen: 'PERSONAL', fijadaPor: 'Marta Gil', fijadaEn: '2026-11-26T11:00:00' } }));
       f.detectChanges();
 
-      expect(textoPrioridad(f)).toContain('Fijada por Marta Gil el 26/11/2026 ');
-      expect(opcion(f, 'Alta').getAttribute('aria-pressed')).toBe('true');
+      expect(tarjetaPrioridad(f).querySelector('app-chip-prioridad')?.textContent).toContain('Alta');
+      expect(textoPrioridad(f)).toContain('Cambiar prioridad');
     });
 
     it('conElReclamoCerradoSeVeSinPoderCambiarla', () => {
@@ -1050,7 +1056,7 @@ describe('DetallePanel', () => {
     it('unConflictoDelServidorMuestraElErrorEnEspañolYVuelveAPedirElDetalle', () => {
       const f = crear('42', reclamo({ prioridad: { valor: null, origen: 'NINGUNA' } }));
 
-      opcion(f, 'Baja').click();
+      elegirYGuardar(f, 'Fijar prioridad', 'Baja');
       http.expectOne('/api/panel/reclamos/42/prioridad').flush({ codigo: 'RECLAMO_CERRADO' }, { status: 409, statusText: 'Conflicto' });
       f.detectChanges();
 
@@ -1080,7 +1086,7 @@ describe('DetallePanel', () => {
         ],
       }));
 
-      const fila = Array.from(seccion(f, 'Historial')?.querySelectorAll('li') ?? [])[1];
+      const fila = Array.from(seccion(f, 'Historial')?.querySelectorAll('li') ?? [])[0];
       expect(fila.textContent?.replace(/\s+/g, ' ').trim()).toBe('Cambio de prioridad 26/11/2026 10:30 Lo cambió Marta Gil Cambió la prioridad de Media a Alta');
       expect(fila.querySelector('app-chip-estado')).toBeNull();
     });
@@ -1095,7 +1101,7 @@ describe('DetallePanel', () => {
         ],
       }));
 
-      const fila = Array.from(seccion(f, 'Historial')?.querySelectorAll('li') ?? [])[1];
+      const fila = Array.from(seccion(f, 'Historial')?.querySelectorAll('li') ?? [])[0];
       expect(fila.textContent?.replace(/\s+/g, ' ').trim()).toBe('Ubicación en el mapa 6/12/2026 3:40 Lo ubicó Julián Ortega Ubicó el reclamo en el mapa');
     });
 
@@ -1299,7 +1305,7 @@ describe('DetallePanel', () => {
       const f = crear('42', reclamo({ historial: Array.from({ length: 13 }, (_, i) => movimiento(i)) }));
 
       expect(filasHistorial(f).length).toBe(5);
-      expect(filasHistorial(f)[4].textContent).toContain('Persona 12');
+      expect(filasHistorial(f)[0].textContent).toContain('Persona 12');
       const b = boton(f, 'Ver historial completo (13)');
       expect(b.getAttribute('aria-expanded')).toBe('false');
       expect(b.getAttribute('aria-controls')).toBe('lista-historial');
@@ -1314,6 +1320,28 @@ describe('DetallePanel', () => {
       expect(lista.getAttribute('tabindex')).toBe('0');
       expect(boton(f, 'Ver menos').getAttribute('aria-expanded')).toBe('true');
       expect(boton(f, 'Ver historial completo (13)')).toBeUndefined();
+    });
+
+    it('laFlechaInvierteElOrdenDelHistorial', () => {
+      const f = crear('42', reclamo({ historial: Array.from({ length: 13 }, (_, i) => movimiento(i)) }));
+      const flecha = seccion(f, 'Historial')!.querySelector<HTMLButtonElement>('.orden-historial')!;
+      expect(flecha.textContent?.trim()).toBe('Más nuevos');
+
+      flecha.click();
+      f.detectChanges();
+
+      // Cerrado, se ven los primeros cinco del orden elegido.
+      expect(flecha.textContent?.trim()).toBe('Más viejos');
+      expect(flecha.getAttribute('aria-label')).toBe('Invertir el orden del historial. Ahora: más viejos primero');
+      expect(filasHistorial(f).length).toBe(5);
+      expect(filasHistorial(f)[0].textContent).toContain('Persona 0');
+      expect(filasHistorial(f)[4].textContent).toContain('Persona 4');
+    });
+
+    it('conUnSoloMovimientoNoHayNadaQueOrdenar', () => {
+      const f = crear('42', reclamo({ historial: [movimiento(0)] }));
+
+      expect(seccion(f, 'Historial')!.querySelector('.orden-historial')).toBeNull();
     });
 
     it('unaNotaLargaSeCortaYTieneVerMasQueLaDespliega', () => {

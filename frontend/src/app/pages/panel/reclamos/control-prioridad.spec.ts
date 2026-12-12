@@ -42,45 +42,67 @@ describe('ControlPrioridad', () => {
   const DETALLE = { numero: 42, prioridad: { valor: 'ALTA', origen: 'PERSONAL', fijadaPor: 'Marta Gil', fijadaEn: '2026-11-26T10:00:00' } } as unknown as ReclamoPanelDetalleDto;
   const DEL_PERSONAL: PrioridadPanelDto = { valor: 'MEDIA', origen: 'PERSONAL', fijadaPor: 'Marta Gil', fijadaEn: '2026-11-26T10:00:00' };
 
-  it('conPrioridadDeLaIADiceQueEsLaSugeridaYQueElegirlaLaConfirma', () => {
+  const boton = (f: ComponentFixture<unknown>, nombre: string) =>
+    Array.from(el(f).querySelectorAll('button')).find((b) => b.textContent?.trim() === nombre) as HTMLButtonElement;
+  const tocar = (f: ComponentFixture<unknown>, b: HTMLButtonElement) => {
+    b.click();
+    f.detectChanges();
+  };
+  const URL = '/api/panel/reclamos/42/prioridad';
+
+  it('conLaSugeridaPorLaIASeAceptaDeUnToque', () => {
     const f = crear({ valor: 'ALTA', origen: 'IA' });
 
-    expect(texto(f)).not.toContain('la confirmás');
-    expect(ayudaDePrioridad({ valor: 'ALTA', origen: 'IA' })).toBe('Es la prioridad que sugirió la IA y todavía nadie la fijó. Si la elegís abajo, la confirmás.');
+    expect(ayudaDePrioridad({ valor: 'ALTA', origen: 'IA' })).toBe('Es la prioridad que sugirió la IA y todavía nadie la fijó. Si la aceptás, queda fijada.');
+    expect(opciones(f).length).toBe(0);
+    tocar(f, boton(f, 'Aceptar Alta'));
+    const p = http.expectOne(URL);
+    expect(p.request.body).toEqual({ prioridad: 'ALTA' });
+    p.flush(DETALLE);
+    f.detectChanges();
+
+    expect(texto(f)).toContain('Confirmaste la prioridad alta que sugirió la IA.');
+  });
+
+  it('conLaSugeridaPorLaIASePuedeElegirOtra', () => {
+    const f = crear({ valor: 'ALTA', origen: 'IA' });
+    tocar(f, boton(f, 'Elegir otra'));
+
     expect(opciones(f).map((b) => b.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['Alta (sugerida)', 'Media', 'Baja']);
     expect(opciones(f).every((b) => b.getAttribute('aria-pressed') === 'false')).toBe(true);
   });
 
-  it('conPrioridadDelPersonalDiceQuienYCuandoYMarcaLaElegida', () => {
+  it('quienLaFijoYCuandoVaEnLaAyudaNoEnLaTarjeta', () => {
     const f = crear(DEL_PERSONAL);
 
-    expect(texto(f)).toContain('Fijada por Marta Gil el 26/11/2026 ');
-    expect(opcion(f, 'Media').getAttribute('aria-pressed')).toBe('true');
-    expect(opcion(f, 'Alta').getAttribute('aria-pressed')).toBe('false');
+    expect(texto(f)).toBe('Cambiar prioridad');
+    expect(ayudaDePrioridad(DEL_PERSONAL)).toBe('La fijó Marta Gil el 26/11/2026 10:00.');
+    expect(ayudaDePrioridad({ valor: 'MEDIA', origen: 'PERSONAL' })).toBe('La fijó el personal.');
   });
 
-  it('sinPrioridadLoDiceYOfreceLasTres', () => {
-    const f = crear({ valor: null, origen: 'NINGUNA' });
+  it('sinPrioridadOfreceFijarla', () => {
+    for (const sin of [{ valor: null, origen: 'NINGUNA' } as const, null]) {
+      const f = crear(sin);
 
-    expect(texto(f)).not.toContain('Todavía no tiene prioridad');
-    expect(ayudaDePrioridad({ valor: null, origen: 'NINGUNA' })).toContain('Todavía no tiene prioridad');
-    expect(opciones(f).length).toBe(3);
+      expect(ayudaDePrioridad(sin)).toContain('Todavía no tiene prioridad');
+      tocar(f, boton(f, 'Fijar prioridad'));
+      expect(opciones(f).map((b) => b.textContent?.trim())).toEqual(['Alta', 'Media', 'Baja']);
+    }
   });
 
-  it('sinDatoDelServidorSeTrataComoSinPrioridad', () => {
-    const f = crear(null);
+  it('elegirNoGuardaHastaTocarGuardar', () => {
+    const f = crear(DEL_PERSONAL);
+    tocar(f, boton(f, 'Cambiar prioridad'));
+    tocar(f, opcion(f, 'Baja'));
+    tocar(f, opcion(f, 'Alta'));
 
-    expect(ayudaDePrioridad(null)).toContain('Todavía no tiene prioridad');
-    expect(opciones(f).length).toBe(3);
-  });
+    expect(opcion(f, 'Alta').getAttribute('aria-pressed')).toBe('true');
+    expect(opcion(f, 'Baja').getAttribute('aria-pressed')).toBe('false');
+    http.expectNone(URL);
 
-  it('alElegirUnaMandaElPutConLaPrioridadYAvisaConElDetalleNuevo', () => {
-    const f = crear({ valor: null, origen: 'NINGUNA' });
-
-    opcion(f, 'Alta').click();
-    f.detectChanges();
+    tocar(f, boton(f, 'Guardar'));
     expect(opciones(f).every((b) => b.disabled)).toBe(true);
-    const p = http.expectOne('/api/panel/reclamos/42/prioridad');
+    const p = http.expectOne(URL);
     expect(p.request.method).toBe('PUT');
     expect(p.request.body).toEqual({ prioridad: 'ALTA' });
     p.flush(DETALLE);
@@ -88,39 +110,55 @@ describe('ControlPrioridad', () => {
 
     expect(actualizados).toEqual([DETALLE]);
     expect(texto(f)).toContain('Prioridad fijada: alta.');
-    expect(opciones(f).every((b) => !b.disabled)).toBe(true);
+    expect(opciones(f).length).toBe(0);
   });
 
-  it('elegirLaSugeridaDiceQueLaConfirmo', () => {
-    const f = crear({ valor: 'ALTA', origen: 'IA' });
-
-    opcion(f, 'Alta').click();
-    http.expectOne('/api/panel/reclamos/42/prioridad').flush(DETALLE);
-    f.detectChanges();
-
-    expect(texto(f)).toContain('Confirmaste la prioridad alta que sugirió la IA.');
-  });
-
-  it('laQueYaFijoElPersonalNoVuelveAEnviarse', () => {
+  it('cancelarNoCambiaNadaYOlvidaLoElegido', () => {
     const f = crear(DEL_PERSONAL);
+    tocar(f, boton(f, 'Cambiar prioridad'));
+    tocar(f, opcion(f, 'Alta'));
+    tocar(f, boton(f, 'Cancelar'));
 
-    opcion(f, 'Media').click();
+    http.expectNone(URL);
+    tocar(f, boton(f, 'Cambiar prioridad'));
+    expect(opciones(f).every((b) => b.getAttribute('aria-pressed') === 'false')).toBe(true);
+  });
 
-    http.expectNone('/api/panel/reclamos/42/prioridad');
-    expect(opcion(f, 'Media').getAttribute('aria-disabled')).toBe('true');
+  it('guardarSinElegirLoAvisa', () => {
+    const f = crear(DEL_PERSONAL);
+    tocar(f, boton(f, 'Cambiar prioridad'));
+    tocar(f, boton(f, 'Guardar'));
+
+    http.expectNone(URL);
+    expect(el(f).querySelector('[role="alert"]')?.textContent).toBe('Elegí una prioridad.');
+    tocar(f, opcion(f, 'Baja'));
+    expect(el(f).querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('laQueYaFijoElPersonalNoSePuedeVolverAElegir', () => {
+    const f = crear(DEL_PERSONAL);
+    tocar(f, boton(f, 'Cambiar prioridad'));
+
+    expect(opcion(f, 'Media').disabled).toBe(true);
+    expect(opcion(f, 'Media').textContent).toContain('(actual)');
   });
 
   it('conElReclamoCerradoSeVeSinPoderCambiarla', () => {
     const f = crear({ ...DEL_PERSONAL, valor: 'ALTA' }, true);
 
-    expect(opciones(f).length).toBe(0);
+    expect(el(f).querySelectorAll('button').length).toBe(0);
     expect(texto(f)).toContain('ya no se puede cambiar');
   });
 
   describe('errores', () => {
+    const elegirYGuardar = (f: ComponentFixture<ControlPrioridad>) => {
+      tocar(f, boton(f, 'Fijar prioridad'));
+      tocar(f, opcion(f, 'Baja'));
+      tocar(f, boton(f, 'Guardar'));
+    };
     const fallar = (f: ComponentFixture<ControlPrioridad>, codigo: string) => {
-      opcion(f, 'Baja').click();
-      http.expectOne('/api/panel/reclamos/42/prioridad').flush({ codigo, detail: 'x' }, { status: 409, statusText: 'Conflicto' });
+      elegirYGuardar(f);
+      http.expectOne(URL).flush({ codigo, detail: 'x' }, { status: 409, statusText: 'Conflicto' });
       f.detectChanges();
     };
     const alerta = (f: ComponentFixture<unknown>) => el(f).querySelector('[role="alert"]')?.textContent ?? '';
@@ -146,13 +184,15 @@ describe('ControlPrioridad', () => {
 
     it('unErrorDeServidorMuestraElMensajeGeneralYNoPideVolverAMirar', () => {
       const f = crear({ valor: null, origen: 'NINGUNA' });
-      opcion(f, 'Baja').click();
-      http.expectOne('/api/panel/reclamos/42/prioridad').flush(null, { status: 500, statusText: 'Error' });
+      elegirYGuardar(f);
+      http.expectOne(URL).flush(null, { status: 500, statusText: 'Error' });
       f.detectChanges();
 
       expect(alerta(f)).toContain('Ocurrió un error inesperado');
       expect(desactualizados).toBe(0);
-      expect(opciones(f).every((b) => !b.disabled)).toBe(true);
+      // Se puede probar de nuevo sin volver a elegir.
+      expect(opcion(f, 'Baja').getAttribute('aria-pressed')).toBe('true');
+      expect(boton(f, 'Guardar').disabled).toBe(false);
     });
   });
 
