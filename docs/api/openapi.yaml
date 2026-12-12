@@ -2944,7 +2944,7 @@ components:
           type:
           - string
           - "null"
-          description: Qué vio o leyó la IA para sugerirlo (hasta 300 caracteres). Solo con HECHA
+          description: Qué vio o leyó la IA para sugerirlo (hasta 250 caracteres). Solo con HECHA
         coincide:
           type: boolean
           description: "true si la sugerencia es HECHA y el tipo sugerido es el tipo actual del reclamo"

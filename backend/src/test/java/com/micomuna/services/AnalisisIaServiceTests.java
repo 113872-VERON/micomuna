@@ -164,14 +164,14 @@ class AnalisisIaServiceTests {
 	}
 
 	@Test
-	void lasJustificacionesSeGuardanSinEspaciosDeMasYUnaDe300SeAcepta() {
-		asistente.respuesta = p -> new ResultadoIa.Hecha("LUZ", PrioridadIa.BAJA, "  " + "a".repeat(300) + "  ", null, null);
+	void lasJustificacionesSeGuardanSinEspaciosDeMasYUnaDe250SeAcepta() {
+		asistente.respuesta = p -> new ResultadoIa.Hecha("LUZ", PrioridadIa.BAJA, "  " + "a".repeat(250) + "  ", null, null);
 
 		servicio(200).analizar(reclamo);
 
 		SugerenciaIa fila = guardada();
 		assertThat(fila.getEstado()).isEqualTo(EstadoSugerenciaIa.HECHA);
-		assertThat(fila.getJustificacion()).hasSize(300);
+		assertThat(fila.getJustificacion()).hasSize(250);
 		assertThat(fila.getTokensEntrada()).isNull();
 	}
 
