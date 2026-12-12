@@ -312,6 +312,10 @@ describe('DetallePanel', () => {
       tocar(f, 'Ampliar el mapa');
 
       const grande = f.debugElement.queryAll(By.directive(MapaFalso)).map((m) => m.componentInstance as MapaFalso).find((m) => m.anclado())!;
+      const limite = { type: 'Polygon', coordinates: [[[-64.31, -31.13], [-64.29, -31.13], [-64.29, -31.11], [-64.31, -31.13]]] };
+      http.expectOne('/api/mi-comuna/limite').flush(limite);
+      f.detectChanges();
+      expect(grande.limite()).toEqual(limite);
       expect(grande.interactivo()).toBe(true);
       expect(grande.vista().centro).toEqual({ latitud: -31.12, longitud: -64.3 });
       expect(visor(f)!.textContent).toContain('San Martín 450');

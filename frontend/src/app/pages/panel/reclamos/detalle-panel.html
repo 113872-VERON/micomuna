@@ -399,7 +399,7 @@
 }
 
 @if (ampliado(); as a) {
-  <app-visor-ampliado origen="panel" [numero]="a.numero" [fotos]="a.fotos" [inicial]="a.inicial" [mapa]="a.mapa" [direccion]="a.direccion" [desde]="a.desde" (cerrar)="ampliado.set(null)" />
+  <app-visor-ampliado origen="panel" [numero]="a.numero" [fotos]="a.fotos" [inicial]="a.inicial" [mapa]="a.mapa" [limite]="limite()" [direccion]="a.direccion" [desde]="a.desde" (cerrar)="ampliado.set(null)" />
 }
 @if (dialogo() === 'estado') {
   <app-dialogo-cambiar-estado [reclamos]="elegido()" [agentes]="agentes()" [agentesFallo]="errorAgentes()" [slug]="slug()" (reintentarAgentes)="recargarAgentes()" (cerrar)="cerrarDialogo()" (aplicado)="alAplicar()" />

@@ -20,7 +20,7 @@
       @if (sinMapa()) {
         <p class="aviso" role="alert">No pudimos mostrar el mapa. Revisá tu conexión e intentá de nuevo.</p>
       } @else if (abierto()) {
-        <app-mapa-ubicacion class="mapa-grande" [vista]="vista" [anclado]="true" altura="100%" etiqueta="Mapa ampliado con el lugar del reclamo. Se mueve con el dedo, el mouse o las flechas del teclado." (falla)="sinMapa.set(true)" />
+        <app-mapa-ubicacion class="mapa-grande" [vista]="vista" [limite]="limite()" [anclado]="true" altura="100%" etiqueta="Mapa ampliado con el lugar del reclamo. Se mueve con el dedo, el mouse o las flechas del teclado." (falla)="sinMapa.set(true)" />
       }
     } @else if (url(); as src) {
       <img [src]="src" [alt]="foto()?.alt ?? ''" />

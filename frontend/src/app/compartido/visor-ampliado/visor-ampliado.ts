@@ -31,6 +31,8 @@ export class VisorAmpliado implements OnDestroy {
   readonly inicial = input(0);
   // Si viene, se ve el mapa en lugar de las fotos.
   readonly mapa = input<VistaMapa | null>(null);
+  // Figura del límite de la comuna, para dibujarla en el mapa. Puede llegar después de abrirlo.
+  readonly limite = input<unknown>(null);
   readonly direccion = input<string | null>(null);
   // La miniatura que se tocó: de ahí crece el visor y ahí vuelve el foco al cerrarlo.
   readonly desde = input<HTMLElement | null>(null);

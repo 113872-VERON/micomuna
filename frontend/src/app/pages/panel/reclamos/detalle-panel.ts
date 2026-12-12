@@ -426,6 +426,8 @@ export class DetallePanel {
   }
 
   protected ampliarMapa(evento: Event): void {
+    // Al alejar el mapa se tiene que ver hasta dónde llega la comuna.
+    this.pedirLimite();
     this.abrirAmpliado({ fotos: [], inicial: 0, mapa: this.vistaMapa() }, evento);
   }
 
