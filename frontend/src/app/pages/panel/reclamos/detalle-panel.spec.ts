@@ -189,8 +189,35 @@ describe('DetallePanel', () => {
     pedidos.forEach((p) => p.flush(new Blob(['x'], { type: 'image/jpeg' })));
     f.detectChanges();
 
-    expect(el(f).querySelectorAll('.fotos img').length).toBe(2);
-    expect(el(f).querySelector('.fotos li.grande img')?.getAttribute('alt')).toBe('Foto 1 que subió el vecino');
+    expect(el(f).querySelectorAll('.miniaturas img').length).toBe(2);
+    expect(el(f).querySelector('.galeria > .ampliar img')?.getAttribute('alt')).toBe('Foto 1 que subió el vecino');
+  });
+
+  it('laMiniaturaElegidaPasaAVerseEnGrandeYSeQuedaSinBajarlaDeNuevo', () => {
+    const f = crear('42', reclamo({ fotos: [{ id: 101, origen: 'VECINO', orden: 1 }, { id: 102, origen: 'VECINO', orden: 2 }] }));
+    fotos().forEach((p) => p.flush(new Blob(['x'], { type: 'image/jpeg' })));
+    f.detectChanges();
+    const miniaturas = [...el(f).querySelectorAll<HTMLButtonElement>('.miniatura')];
+    expect(miniaturas.map((m) => m.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
+
+    miniaturas[1].click();
+    f.detectChanges();
+
+    const grande = el(f).querySelector<HTMLButtonElement>('.galeria > .ampliar')!;
+    expect(grande.getAttribute('aria-label')).toBe('Ampliar: foto 2 que subió el vecino');
+    expect(grande.querySelector('img')?.getAttribute('src')).toBe(miniaturas[1].querySelector('img')?.getAttribute('src'));
+    expect(miniaturas.map((m) => m.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
+    expect(el(f).querySelector('dialog.visor')).toBeNull();
+    expect(fotos()).toEqual([]);
+  });
+
+  it('conUnaSolaFotoNoHayMiniaturas', () => {
+    const f = crear('42', reclamo({ fotos: [{ id: 101, origen: 'VECINO', orden: 1 }] }));
+    fotos().forEach((p) => p.flush(new Blob(['x'], { type: 'image/jpeg' })));
+    f.detectChanges();
+
+    expect(el(f).querySelector('.galeria > .ampliar')).not.toBeNull();
+    expect(el(f).querySelector('.miniatura')).toBeNull();
   });
 
   it('elVecinoSinFotosLoDice', () => {
@@ -251,10 +278,11 @@ describe('DetallePanel', () => {
 
     it('tocarUnaFotoLaAmpliaSinBajarlaDeNuevo', () => {
       const f = conDosFotos();
+      tocar(f, 'Ver en grande: foto 2');
       tocar(f, 'Ampliar: foto 2 que subió el vecino');
 
       expect(visor(f)!.querySelector('h2')?.textContent).toBe('Foto 2 que subió el vecino');
-      expect(visor(f)!.querySelector('img')?.getAttribute('src')).toBe(el(f).querySelectorAll('.fotos img')[1].getAttribute('src'));
+      expect(visor(f)!.querySelector('img')?.getAttribute('src')).toBe(el(f).querySelectorAll('.miniaturas img')[1].getAttribute('src'));
       expect(visor(f)!.textContent).toContain('2 de 2');
       expect(fotos()).toEqual([]);
     });

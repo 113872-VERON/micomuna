@@ -426,6 +426,9 @@ export class DetallePanel {
   );
 
   protected readonly fotosDelVecino = computed(() => (this.reclamo()?.fotos ?? []).filter((f) => f.origen === 'VECINO'));
+  // La foto que se ve en grande: la miniatura elegida o, si todavía no se eligió ninguna de este reclamo, la primera.
+  protected readonly fotoElegida = signal<number | null>(null);
+  protected readonly fotoGrande = computed(() => this.fotosDelVecino().find((f) => f.id === this.fotoElegida()) ?? this.fotosDelVecino()[0] ?? null);
   // Las del trabajo solo con el reclamo resuelto, como en la pantalla del vecino.
   protected readonly fotosDelTrabajo = computed(() => {
     const r = this.reclamo();

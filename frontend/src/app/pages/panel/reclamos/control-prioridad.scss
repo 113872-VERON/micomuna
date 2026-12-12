@@ -1,5 +1,7 @@
 :host { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 p { margin: 0; }
-.botones { display: flex; flex-wrap: wrap; gap: 10px; }
+.botones { display: flex; flex-wrap: wrap; gap: 8px; }
+// Igual que el resto de los botones de la tarjeta de decisiones en escritorio (detalle-panel.scss).
+@media (min-width: 1024px) and (pointer: fine) { .botones .btn { min-height: 44px; padding-inline: 12px; } }
 .ok { font-weight: 700; }
 .ayuda-c { font-size: 16px; color: var(--sub); }

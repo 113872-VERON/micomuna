@@ -24,7 +24,7 @@
       <section class="sub" aria-labelledby="t-reclamo">
         <h2 id="t-reclamo">Qué reportó el vecino</h2>
         <p class="tipo"><app-icono-tipo [codigo]="r.tipo" [tamano]="24" />{{ r.tipoNombre }}</p>
-        <app-texto-recortable class="texto" [texto]="r.descripcion" [lineas]="6" [umbral]="320" />
+        <app-texto-recortable class="texto" [texto]="r.descripcion" [lineas]="4" [umbral]="220" />
         @if (r.referencia) {
           <p class="dato"><span class="rotulo">Referencia</span>&ngsp;{{ r.referencia }}</p>
         }
@@ -75,23 +75,30 @@
           <p class="ok" role="status">Guardamos la ubicación del reclamo.</p>
         }
         <div class="lugar" [class.con-fotos]="fotosDelVecino().length > 0">
-        @if (fotosDelVecino().length > 0) {
-          <ul class="fotos">
-            @for (f of fotosDelVecino(); track f.id; let primera = $first) {
-              <li [class.grande]="primera">
-                <button type="button" class="ampliar" [attr.aria-label]="'Ampliar: foto ' + f.orden + ' que subió el vecino'" (click)="ampliarFoto(fotosDelVecino(), $index, $event)">
-                  <app-foto-reclamo class="foto" origen="panel" [numero]="r.numero" [idFoto]="f.id" [alt]="'Foto ' + f.orden + ' que subió el vecino'" />
-                  <span class="lupa" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" /></svg></span>
-                </button>
-              </li>
+        @if (fotoGrande(); as g) {
+          <div class="galeria">
+            <button type="button" class="ampliar" [attr.aria-label]="'Ampliar: foto ' + g.orden + ' que subió el vecino'" (click)="ampliarFoto(fotosDelVecino(), fotosDelVecino().indexOf(g), $event)">
+              <app-foto-reclamo class="foto" origen="panel" [numero]="r.numero" [idFoto]="g.id" [alt]="'Foto ' + g.orden + ' que subió el vecino'" />
+              <span class="lupa" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" /></svg></span>
+            </button>
+            @if (fotosDelVecino().length > 1) {
+              <ul class="fotos miniaturas" aria-label="Elegir qué foto ver en grande">
+                @for (f of fotosDelVecino(); track f.id) {
+                  <li>
+                    <button type="button" class="miniatura" [attr.aria-label]="'Ver en grande: foto ' + f.orden" [attr.aria-pressed]="f.id === g.id" (click)="fotoElegida.set(f.id)">
+                      <app-foto-reclamo class="foto" origen="panel" [numero]="r.numero" [idFoto]="f.id" alt="" />
+                    </button>
+                  </li>
+                }
+              </ul>
             }
-          </ul>
+          </div>
         } @else {
           <p class="ayuda-c">El vecino no subió fotos.</p>
         }
         @if (vistaMapa(); as vista) {
           <div class="mapa-chico">
-            <app-mapa-ubicacion [vista]="vista" [interactivo]="false" altura="300px" etiqueta="Mapa con el lugar del reclamo" (falla)="sinMapa.set(true)" />
+            <app-mapa-ubicacion [vista]="vista" [interactivo]="false" altura="232px" etiqueta="Mapa con el lugar del reclamo" (falla)="sinMapa.set(true)" />
             <button type="button" class="ampliar sobre-mapa" aria-label="Ampliar el mapa" (click)="ampliarMapa($event)"><span class="lupa" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" /></svg></span></button>
           </div>
         }
@@ -159,7 +166,8 @@
           @if (agentes().length === 0) {
             <app-sin-agentes [fallo]="errorAgentes()" [slug]="slug()" (reintentar)="recargarAgentes()" />
           } @else {
-            <div>
+            <div class="asignar-fila">
+            <div class="asignar-campo">
               <select id="agente-asignar" aria-labelledby="t-asignar" [disabled]="aConfirmar()" [attr.aria-invalid]="errorAgenteElegido() ? 'true' : null"
                 [attr.aria-describedby]="errorAgenteElegido() ? 'error-agente-asignar' : aConfirmar() ? 'aviso-ubicar' : null" (change)="elegirAgente($event)">
                 <option value="" [selected]="agenteElegido() === null">Elegí un agente</option>
@@ -184,6 +192,7 @@
                 {{ asignando() ? 'Guardando…' : textoBotonAsignar() }}
               </button>
             }
+            </div>
           }
           @if (errorAsignar(); as m) {
             <div class="caja-error" role="alert">{{ m }}</div>
