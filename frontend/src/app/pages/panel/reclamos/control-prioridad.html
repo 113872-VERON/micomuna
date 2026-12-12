@@ -1,24 +1,5 @@
 @if (cerrado()) {
   <p class="ayuda-c">El reclamo está cerrado: la prioridad ya no se puede cambiar.</p>
-} @else if (eligiendo()) {
-  <fieldset class="grupo" [attr.aria-describedby]="faltaElegir() ? 'falta-prioridad' : null">
-    <legend>{{ actual().valor === null ? 'Fijar la prioridad' : 'Cambiar la prioridad' }}</legend>
-    <div class="opciones">
-      @for (v of valores; track v) {
-        <button type="button" class="btn sec opcion" [class.elegida]="elegida() === v" [attr.aria-pressed]="elegida() === v"
-          [disabled]="guardando() || esLaFijada(v)" (click)="elegir(v)">
-          {{ nombres[v] }}@if (esLaFijada(v)) {&ngsp;<small>(actual)</small>} @else if (esLaSugerida(v)) {&ngsp;<small>(sugerida)</small>}
-        </button>
-      }
-    </div>
-    @if (faltaElegir()) {
-      <p id="falta-prioridad" class="msg-error" role="alert">Elegí una prioridad.</p>
-    }
-  </fieldset>
-  <div class="botones">
-    <button type="button" class="btn pri" [disabled]="guardando()" (click)="guardarElegida()">{{ guardando() ? 'Guardando…' : 'Guardar' }}</button>
-    <button type="button" class="btn sec" [disabled]="guardando()" (click)="cancelar()">Cancelar</button>
-  </div>
 } @else {
   <div class="botones">
     @if (sugerida(); as s) {
@@ -29,7 +10,10 @@
     }
   </div>
 }
-@if (error(); as m) {
+@if (eligiendo()) {
+  <app-dialogo-elegir [titulo]="actual().valor === null ? 'Fijar prioridad' : 'Cambiar prioridad'" [quien]="quien()" leyenda="Prioridad" textoFalta="Elegí una prioridad."
+    dibujo="prioridad" [opciones]="opciones()" [guardando]="guardando()" [error]="error()" (guardar)="guardarElegida($event)" (cerrar)="cerrar()" />
+} @else if (error(); as m) {
   <div id="error-prioridad" class="caja-error" role="alert">{{ m }}</div>
 }
 @if (confirmado(); as m) {

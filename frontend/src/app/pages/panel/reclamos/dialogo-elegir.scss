@@ -1,0 +1,27 @@
+:host { display: contents; --salida: cubic-bezier(0.23, 1, 0.32, 1); }
+p { margin: 0; }
+.quien { color: var(--sub); overflow-wrap: anywhere; }
+
+fieldset { margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+// Toda la fila se toca, no solo el círculo. La elegida se distingue por el círculo, el borde y el fondo.
+.opcion {
+  display: flex; align-items: center; gap: 12px; min-height: 52px; box-sizing: border-box; margin: 0; padding: 8px 14px;
+  border: 2px solid #c9d1d9; border-radius: 14px; background: #fff; cursor: pointer; touch-action: manipulation; user-select: none;
+  transition: transform 120ms var(--salida), border-color 120ms ease, background-color 120ms ease;
+  input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--p); cursor: inherit; }
+  input:focus-visible { outline: none; }
+  app-chip-prioridad { flex: none; }
+  app-icono-tipo { flex: none; color: var(--p); }
+  &:active:not(:has(:disabled)) { transform: scale(0.98); }
+  &:has(:checked) { border-color: var(--p); background: var(--ayuda); }
+  &:has(:focus-visible) { outline: 3px solid var(--p); outline-offset: 2px; }
+  &:has(:disabled) { border-style: dashed; cursor: default; }
+}
+@media (hover: hover) and (pointer: fine) { .opcion:hover:not(:has(:disabled)) { border-color: var(--p); } }
+@media (prefers-reduced-motion: reduce) { .opcion:active:not(:has(:disabled)) { transform: none; } }
+.nombre { flex: 1 1 auto; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.nota { margin-left: auto; font-size: 15px; line-height: 1.2; text-align: right; text-wrap: balance; color: var(--sub); }
+
+.msg-error { color: var(--error); font-weight: 500; font-size: 16px; }
+.caja-error { padding: 12px 14px; border: 3px solid var(--error); border-radius: 14px; background: var(--error-fondo); overflow-wrap: anywhere; }
+.acciones { display: flex; gap: 10px; margin-top: 4px; .btn { flex: 1 1 0; } }

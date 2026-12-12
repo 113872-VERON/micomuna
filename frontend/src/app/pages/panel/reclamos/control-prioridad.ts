@@ -4,7 +4,8 @@ import { Component, ElementRef, Injector, afterNextRender, computed, inject, inp
 import { mensajeDeError } from '../../../auth/errores';
 import { ReclamosPanelService } from '../../../panel/reclamos-panel.service';
 import { ReclamoPanelDetalleDto } from '../../../reclamos/modelos-panel';
-import { NOMBRE_PRIORIDAD, PrioridadPanelDto, SIN_PRIORIDAD, VALORES_DE_PRIORIDAD, ValorPrioridad } from '../../../reclamos/prioridad';
+import { NOMBRE_PRIORIDAD, PrioridadPanelDto, SIN_PRIORIDAD, VALORES_DE_PRIORIDAD, ValorPrioridad, nombreDePrioridad } from '../../../reclamos/prioridad';
+import { DialogoElegir, OpcionParaElegir } from './dialogo-elegir';
 
 export function mensajeDePrioridad(e: unknown, codigo: string | undefined): string {
   switch (codigo) {
@@ -35,10 +36,11 @@ export function ayudaDePrioridad(prioridad: PrioridadPanelDto | null | undefined
 }
 
 // El control para fijar la prioridad del reclamo (MC-27); la insignia con la actual va al lado del título, en la pantalla. La IA solo sugiere: mientras nadie la fija se usa la
-// sugerida, y aceptarla la confirma. Cambiarla lleva dos pasos, igual que el tipo: elegir y Guardar, así un toque sin querer no
+// sugerida, y aceptarla la confirma. Cambiarla se hace en una ventana, igual que el tipo: elegir y Guardar, así un toque sin querer no
 // cambia nada. Con el reclamo cerrado se ve, sin poder cambiarla.
 @Component({
   selector: 'app-control-prioridad',
+  imports: [DialogoElegir],
   templateUrl: './control-prioridad.html',
   styleUrl: './control-prioridad.scss',
 })
@@ -53,11 +55,8 @@ export class ControlPrioridad {
 
   private readonly api = inject(ReclamosPanelService);
 
-  protected readonly valores = VALORES_DE_PRIORIDAD;
   protected readonly nombres = NOMBRE_PRIORIDAD;
   protected readonly eligiendo = signal(false);
-  protected readonly elegida = signal<ValorPrioridad | null>(null);
-  protected readonly faltaElegir = signal(false);
   protected readonly guardando = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly confirmado = signal<string | null>(null);
@@ -66,50 +65,54 @@ export class ControlPrioridad {
   // La que sugirió la IA y nadie fijó todavía.
   protected readonly sugerida = computed(() => (this.actual().origen === 'IA' ? this.actual().valor : null));
 
+  protected readonly quien = computed(() => `Reclamo N° ${this.numero()} (ahora: ${nombreDePrioridad(this.actual().valor)})`);
+  protected readonly opciones = computed<OpcionParaElegir[]>(() =>
+    VALORES_DE_PRIORIDAD.map((v) => ({
+      valor: v,
+      nombre: NOMBRE_PRIORIDAD[v],
+      nota: this.esLaFijada(v) ? 'Actual' : this.esLaSugerida(v) ? 'Sugerida por la IA' : undefined,
+      deshabilitada: this.esLaFijada(v),
+    })),
+  );
+
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
 
   // La que ya fijó el personal no se puede volver a elegir (mandarla de nuevo da 409).
-  protected esLaFijada(v: ValorPrioridad): boolean {
+  private esLaFijada(v: ValorPrioridad): boolean {
     return this.actual().origen === 'PERSONAL' && this.actual().valor === v;
   }
 
-  protected esLaSugerida(v: ValorPrioridad): boolean {
+  private esLaSugerida(v: ValorPrioridad): boolean {
     return this.sugerida() === v;
   }
 
   protected abrir(): void {
-    this.elegida.set(null);
-    this.faltaElegir.set(false);
     this.error.set(null);
     this.confirmado.set(null);
     this.eligiendo.set(true);
-    this.enfocar('.opcion:not(:disabled)');
   }
 
-  protected cancelar(): void {
+  protected cerrar(): void {
     this.eligiendo.set(false);
     this.error.set(null);
-    this.enfocar('.abrir');
   }
 
-  protected elegir(v: ValorPrioridad): void {
-    this.elegida.set(v);
-    this.faltaElegir.set(false);
+  protected guardarElegida(valor: string): void {
+    this.fijar(valor as ValorPrioridad);
   }
 
-  protected guardarElegida(): void {
-    const v = this.elegida();
-    if (v) {
-      this.fijar(v);
-    } else {
-      this.faltaElegir.set(true);
-    }
-  }
-
-  // El botón que se tocó desaparece: el foco pasa a lo que quedó en su lugar.
-  private enfocar(selector: string): void {
-    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus(), { injector: this.injector });
+  // La ventana devuelve el foco al botón que la abrió, pero al guardar ese botón puede haber cambiado por otro ("Aceptar" y
+  // "Elegir otra" pasan a "Cambiar prioridad").
+  private cuidarElFoco(): void {
+    afterNextRender(
+      () => {
+        if (document.activeElement === document.body) {
+          this.host.nativeElement.querySelector<HTMLElement>('.abrir')?.focus();
+        }
+      },
+      { injector: this.injector },
+    );
   }
 
   protected fijar(v: ValorPrioridad): void {
@@ -126,6 +129,7 @@ export class ControlPrioridad {
         this.confirmado.set(confirmaLaSugerida ? `Confirmaste la prioridad ${NOMBRE_PRIORIDAD[v].toLowerCase()} que sugirió la IA.` : `Prioridad fijada: ${NOMBRE_PRIORIDAD[v].toLowerCase()}.`);
         this.eligiendo.set(false);
         this.actualizado.emit(nuevo);
+        this.cuidarElFoco();
       },
       error: (e: unknown) => {
         this.guardando.set(false);

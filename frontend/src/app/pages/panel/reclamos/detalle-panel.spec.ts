@@ -125,7 +125,8 @@ describe('DetallePanel', () => {
   const el = (f: ComponentFixture<unknown>) => f.nativeElement as HTMLElement;
   const texto = (f: ComponentFixture<unknown>) => el(f).textContent?.replace(/\s+/g, ' ').trim() ?? '';
   const seccion = (f: ComponentFixture<unknown>, titulo: string) =>
-    Array.from(el(f).querySelectorAll('section')).find((s) => s.querySelector('h2')?.textContent?.trim() === titulo);
+    // El título del historial lleva además el ícono de la flecha (oculto para los lectores de pantalla).
+    Array.from(el(f).querySelectorAll('section')).find((s) => s.querySelector('h2')?.textContent?.replace('arrow_downward', '').trim() === titulo);
   const boton = (f: ComponentFixture<unknown>, nombre: string) =>
     Array.from(el(f).querySelectorAll('button')).find((b) => b.textContent?.trim() === nombre) as HTMLButtonElement;
   const fotos = () => http.match((p) => p.url.includes('/fotos/'));
@@ -860,6 +861,9 @@ describe('DetallePanel', () => {
     const tarjeta = (f: ComponentFixture<unknown>) => seccion(f, 'Sugerencia de la IA')!;
     const textoTarjeta = (f: ComponentFixture<unknown>) => tarjeta(f).textContent?.replace(/\s+/g, ' ').trim() ?? '';
     const botonesDeTarjeta = (f: ComponentFixture<unknown>) => Array.from(tarjeta(f).querySelectorAll('button:not(.info)')).map((b) => b.textContent?.trim());
+    const radio = (f: ComponentFixture<unknown>, valor: string) => tarjeta(f).querySelector(`dialog input[value="${valor}"]`) as HTMLInputElement;
+    const opcionesDeTipo = (f: ComponentFixture<unknown>) =>
+      Array.from(tarjeta(f).querySelectorAll('dialog label.opcion')).map((l) => l.textContent?.replace(/\s+/g, ' ').trim());
     const decidida = (tipo: string, nombre: string, decision: 'ACEPTADA' | 'CORREGIDA') =>
       sugiere({ decision, tipoDecidido: tipo, tipoDecididoNombre: nombre, decididaPor: 'Marta Gil', decididaEn: '2026-11-25T10:05:00' });
 
@@ -922,10 +926,10 @@ describe('DetallePanel', () => {
       http.expectNone('/api/panel/reclamos/42/tipo');
       expect(textoTarjeta(f)).toContain('Elegí un tipo.');
 
-      const select = tarjeta(f).querySelector('select') as HTMLSelectElement;
-      expect(Array.from(select.options).map((o) => o.textContent?.trim())).toEqual(['Elegí un tipo', 'Bache o calle rota', 'Luz quemada', 'Pérdida de agua']);
-      select.value = 'AGUA';
-      select.dispatchEvent(new Event('change'));
+      // Con la sugerencia sin decidir, el tipo que ya tiene se puede elegir: es lo mismo que "Mantener".
+      expect(opcionesDeTipo(f)).toEqual(['Bache o calle rota Actual', 'Luz quemada Sugerido por la IA', 'Pérdida de agua']);
+      expect(radio(f, 'BACHE').disabled).toBe(false);
+      radio(f, 'AGUA').click();
       f.detectChanges();
       boton(f, 'Guardar').click();
       const p = http.expectOne('/api/panel/reclamos/42/tipo');
@@ -934,7 +938,7 @@ describe('DetallePanel', () => {
       f.detectChanges();
 
       expect(textoTarjeta(f)).toContain('La IA sugería Luz quemada; Marta Gil dejó Pérdida de agua el 25/11/2026 10:05.');
-      expect(tarjeta(f).querySelector('select')).toBeNull();
+      expect(tarjeta(f).querySelector('dialog')).toBeNull();
     });
 
     it('conDecisionPermiteCambiarElTipoOtraVez', () => {
@@ -946,7 +950,42 @@ describe('DetallePanel', () => {
       http.expectOne('/api/tipos-reclamo').flush(TIPOS);
       f.detectChanges();
 
-      expect(tarjeta(f).querySelector('select')).not.toBeNull();
+      expect(tarjeta(f).querySelector('dialog h2')?.textContent).toBe('Cambiar tipo');
+      expect(radio(f, 'BACHE').disabled).toBe(true);
+      expect(radio(f, 'LUZ').disabled).toBe(false);
+      boton(f, 'Cancelar').click();
+      f.detectChanges();
+      expect(tarjeta(f).querySelector('dialog')).toBeNull();
+    });
+
+    it('siNoCarganLosTiposLaVentanaDejaReintentar', () => {
+      const f = crear('42', reclamo({ sugerenciaIa: decidida('LUZ', 'Luz quemada', 'ACEPTADA') }));
+      boton(f, 'Cambiar tipo').click();
+      f.detectChanges();
+      http.expectOne('/api/tipos-reclamo').flush(null, { status: 500, statusText: 'Error' });
+      f.detectChanges();
+
+      expect(tarjeta(f).querySelector('dialog [role="alert"]')?.textContent).toBe('No pudimos cargar los tipos.');
+      boton(f, 'Reintentar').click();
+      http.expectOne('/api/tipos-reclamo').flush(TIPOS);
+      f.detectChanges();
+      expect(opcionesDeTipo(f).length).toBe(3);
+    });
+
+    it('unErrorAlGuardarElTipoSeVeEnLaVentanaYNoSePierdeLoElegido', () => {
+      const f = crear('42', reclamo({ sugerenciaIa: decidida('LUZ', 'Luz quemada', 'ACEPTADA') }));
+      boton(f, 'Cambiar tipo').click();
+      f.detectChanges();
+      http.expectOne('/api/tipos-reclamo').flush(TIPOS);
+      f.detectChanges();
+      radio(f, 'AGUA').click();
+      boton(f, 'Guardar').click();
+      http.expectOne('/api/panel/reclamos/42/tipo').flush(null, { status: 500, statusText: 'Error' });
+      f.detectChanges();
+
+      expect(tarjeta(f).querySelectorAll('[role="alert"]').length).toBe(1);
+      expect(tarjeta(f).querySelector('dialog [role="alert"]')).not.toBeNull();
+      expect(radio(f, 'AGUA').checked).toBe(true);
     });
 
     it('sinAnalizarOfreceActualizarYCambiarTipo', () => {
@@ -997,7 +1036,7 @@ describe('DetallePanel', () => {
     const tarjetaPrioridad = (f: ComponentFixture<unknown>) => seccion(f, 'Prioridad')!;
     const textoPrioridad = (f: ComponentFixture<unknown>) => tarjetaPrioridad(f).textContent?.replace(/\s+/g, ' ').trim() ?? '';
     const opcion = (f: ComponentFixture<unknown>, nombre: string) =>
-      Array.from(tarjetaPrioridad(f).querySelectorAll<HTMLButtonElement>('button.opcion')).find((b) => b.textContent?.trim().startsWith(nombre))!;
+      Array.from(tarjetaPrioridad(f).querySelectorAll('label.opcion')).find((b) => b.textContent?.trim().startsWith(nombre))!.querySelector('input')!;
     const elegirYGuardar = (f: ComponentFixture<unknown>, abrir: string, nombre: string) => {
       for (const b of [() => boton(f, abrir), () => opcion(f, nombre), () => boton(f, 'Guardar')]) {
         b().click();
@@ -1325,14 +1364,14 @@ describe('DetallePanel', () => {
     it('laFlechaInvierteElOrdenDelHistorial', () => {
       const f = crear('42', reclamo({ historial: Array.from({ length: 13 }, (_, i) => movimiento(i)) }));
       const flecha = seccion(f, 'Historial')!.querySelector<HTMLButtonElement>('.orden-historial')!;
-      expect(flecha.textContent?.trim()).toBe('Más nuevos');
+      expect(flecha.title).toContain('Más nuevos primero.');
 
       flecha.click();
       f.detectChanges();
 
       // Cerrado, se ven los primeros cinco del orden elegido.
-      expect(flecha.textContent?.trim()).toBe('Más viejos');
-      expect(flecha.getAttribute('aria-label')).toBe('Invertir el orden del historial. Ahora: más viejos primero');
+      expect(flecha.title).toContain('Más viejos primero.');
+      expect(flecha.querySelector('.flecha-orden')?.classList.contains('asc')).toBe(true);
       expect(filasHistorial(f).length).toBe(5);
       expect(filasHistorial(f)[0].textContent).toContain('Persona 0');
       expect(filasHistorial(f)[4].textContent).toContain('Persona 4');

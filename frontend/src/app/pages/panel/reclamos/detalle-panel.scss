@@ -99,9 +99,16 @@ a { color: var(--p); font-weight: 700; }
 @media (min-width: 1024px) {
   .historial.completo { max-height: min(62dvh, 620px); overflow-y: auto; overscroll-behavior: contain; padding-right: 10px; scrollbar-gutter: stable; }
 }
-.orden-historial { flex: none; gap: 6px; padding: 0 12px; }
-.flecha { flex: none; transition: transform 200ms var(--salida); &.arriba { transform: rotate(180deg); } }
-@media (prefers-reduced-motion: reduce) { .flecha { transition: none; } }
+// El título ordena la lista, con la misma flecha que los títulos de la tabla de reclamos: abajo, más nuevos primero.
+.orden-historial {
+  display: inline-flex; align-items: center; gap: 4px; margin: -8px; padding: 8px; border: 0; border-radius: 8px; background: transparent; color: inherit;
+  font: inherit; cursor: pointer; touch-action: manipulation; user-select: none; transition: transform 120ms var(--salida);
+  &:active { transform: scale(0.97); }
+  &:focus-visible { outline: 3px solid var(--p); outline-offset: 0; }
+}
+.flecha-orden { flex: none; font-size: 22px; transition: transform 150ms var(--salida); &.asc { transform: rotate(180deg); } }
+@media (hover: hover) and (pointer: fine) { .orden-historial:hover { background: var(--ayuda); } }
+@media (prefers-reduced-motion: reduce) { .flecha-orden { transition: none; } .orden-historial:active { transform: none; } }
 .historial:focus-visible { outline: 3px solid var(--p); outline-offset: 4px; border-radius: 4px; }
 .h-arriba { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .h-fecha { font-size: 16px; color: var(--sub); }
@@ -128,8 +135,6 @@ select[aria-invalid='true'] { border-color: var(--error); background: var(--erro
 .ia-just { white-space: pre-line; overflow-wrap: anywhere; }
 .ia-sub, .ia-aviso { font-size: 16px; color: var(--sub); overflow-wrap: anywhere; }
 .ia .botones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
-.elegir-tipo { display: flex; flex-direction: column; gap: 4px; }
-.elegir-tipo .botones { margin-top: 8px; }
 @media (max-width: 600px) { .ia .botones .btn:not(.chico) { flex: 1 1 100%; } }
 
 // Posibles duplicados en filas compactas: número, estado y datos en una línea, el botón a la derecha si entra (si no, baja

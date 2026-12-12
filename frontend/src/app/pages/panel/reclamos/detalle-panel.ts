@@ -22,6 +22,7 @@ import { nombreDePrioridad } from '../../../reclamos/prioridad';
 import { textoDeMotivo } from '../../../reclamos/seguimiento';
 import { DialogoCambiarEstado } from './dialogo-cambiar-estado';
 import { DialogoDescartar } from './dialogo-descartar';
+import { DialogoElegir, OpcionParaElegir } from './dialogo-elegir';
 import { AyudaInfo } from '../../../compartido/ayuda-info/ayuda-info';
 import { ControlPrioridad, ayudaDePrioridad } from './control-prioridad';
 import { SinAgentes } from './sin-agentes';
@@ -98,7 +99,7 @@ function mensajeDeNoEsDuplicado(e: unknown, codigo: string | undefined): string 
 // usuarios se muestra como texto plano. Desde acá también se asigna o reasigna el agente (MC-19), con la carga de cada uno.
 @Component({
   selector: 'app-detalle-panel',
-  imports: [DatePipe, RouterLink, ChipEstado, FotoReclamo, IconoTipo, MapaUbicacion, EtiquetaUbicacion, DialogoCambiarEstado, DialogoDescartar, SinAgentes, ControlPrioridad, TextoRecortable, AyudaInfo, VisorAmpliado, ChipPrioridad],
+  imports: [DatePipe, RouterLink, ChipEstado, FotoReclamo, IconoTipo, MapaUbicacion, EtiquetaUbicacion, DialogoCambiarEstado, DialogoDescartar, DialogoElegir, SinAgentes, ControlPrioridad, TextoRecortable, AyudaInfo, VisorAmpliado, ChipPrioridad],
   providers: [FotosDeReclamos],
   templateUrl: './detalle-panel.html',
   styleUrl: './detalle-panel.scss',
@@ -193,8 +194,6 @@ export class DetallePanel {
   protected readonly eligiendoTipo = signal(false);
   protected readonly tipos = signal<readonly TipoReclamoDto[]>([]);
   protected readonly errorTipos = signal(false);
-  protected readonly tipoElegido = signal('');
-  protected readonly intentoTipo = signal(false);
   protected readonly guardandoTipo = signal(false);
   protected readonly errorTipo = signal<string | null>(null);
   protected readonly actualizandoSugerencia = signal(false);
@@ -209,7 +208,17 @@ export class DetallePanel {
     const s = this.sugerencia();
     return s?.estado === 'HECHA' && !s.coincide && !s.decision;
   });
-  protected readonly errorTipoElegido = computed(() => (this.intentoTipo() && !this.tipoElegido() ? 'Elegí un tipo.' : null));
+  // El tipo que ya tiene solo se puede volver a elegir si hay una sugerencia sin decidir (es lo mismo que "Mantener").
+  protected readonly opcionesDeTipo = computed<OpcionParaElegir[]>(() => {
+    const actual = this.reclamo()?.tipo;
+    const s = this.sugerencia();
+    return this.tipos().map((t) => ({
+      valor: t.codigo,
+      nombre: t.nombre,
+      nota: t.codigo === actual ? 'Actual' : s?.estado === 'HECHA' && t.codigo === s.tipoSugerido ? 'Sugerido por la IA' : undefined,
+      deshabilitada: t.codigo === actual && !this.pendiente(),
+    }));
+  });
 
   protected aceptarSugerencia(): void {
     const t = this.sugerencia()?.tipoSugerido;
@@ -228,8 +237,6 @@ export class DetallePanel {
   protected abrirElegirTipo(): void {
     this.eligiendoTipo.set(true);
     this.errorTipo.set(null);
-    this.intentoTipo.set(false);
-    this.tipoElegido.set('');
     if (this.tipos().length === 0) {
       this.cargarTipos();
     }
@@ -248,21 +255,8 @@ export class DetallePanel {
     });
   }
 
-  protected elegirTipo(evento: Event): void {
-    this.tipoElegido.set((evento.target as HTMLSelectElement).value);
-    this.errorTipo.set(null);
-  }
-
-  protected guardarTipoElegido(): void {
-    this.intentoTipo.set(true);
-    const t = this.tipoElegido();
-    if (t) {
-      this.guardarTipo(t);
-    }
-  }
-
   // Cada acción manda el tipo que decide el personal; el servidor registra si fue aceptar o corregir.
-  private guardarTipo(tipo: string): void {
+  protected guardarTipo(tipo: string): void {
     const r = this.reclamo();
     if (!r || this.guardandoTipo()) {
       return;
@@ -274,6 +268,15 @@ export class DetallePanel {
         this.reclamo.set(nuevo);
         this.guardandoTipo.set(false);
         this.eligiendoTipo.set(false);
+        // Los botones de la sugerencia pueden haber cambiado por "Cambiar tipo": el foco no tiene que perderse.
+        afterNextRender(
+          () => {
+            if (document.activeElement === document.body) {
+              this.host.nativeElement.querySelector<HTMLElement>('.abrir-tipo')?.focus();
+            }
+          },
+          { injector: this.injector },
+        );
       },
       error: (e: unknown) => {
         this.guardandoTipo.set(false);

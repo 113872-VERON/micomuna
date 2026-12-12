@@ -8,7 +8,7 @@ let contador = 0;
 @Component({
   selector: 'app-dialogo',
   template: `
-    <dialog #dialogo class="ventana" [attr.aria-labelledby]="idTitulo" (cancel)="cancelar($event)">
+    <dialog #dialogo class="ventana" [class.angosta]="angosto()" [attr.aria-labelledby]="idTitulo" (cancel)="cancelar($event)">
       <h2 [id]="idTitulo" tabindex="-1">{{ titulo() }}</h2>
       <ng-content />
     </dialog>
@@ -28,7 +28,15 @@ let contador = 0;
       overflow-y: auto;
     }
     .ventana[open] { display: flex; flex-direction: column; gap: 14px; }
+    .ventana.angosta { width: min(460px, calc(100vw - 32px)); }
     .ventana::backdrop { background: rgb(31 41 51 / 55%); }
+    /* Entra con un aparecer corto desde el centro, para que no salte de golpe sobre la pantalla. */
+    .ventana, .ventana::backdrop { transition: opacity 180ms cubic-bezier(0.23, 1, 0.32, 1), transform 180ms cubic-bezier(0.23, 1, 0.32, 1); }
+    @starting-style {
+      .ventana[open] { opacity: 0; transform: scale(0.97); }
+      .ventana[open]::backdrop { opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) { .ventana { transition: opacity 180ms ease; } }
     h2 { margin: 0; font-size: 26px; line-height: 1.2; }
     h2:focus { outline: none; }
   `,
@@ -37,6 +45,8 @@ export class Dialogo implements OnDestroy {
   readonly titulo = input.required<string>();
   // Mientras algo se está enviando no se deja cerrar con Escape.
   readonly bloqueado = input(false);
+  // Para una decisión corta (una lista de pocas opciones) alcanza con una ventana más angosta.
+  readonly angosto = input(false);
   readonly cerrar = output<void>();
 
   protected readonly idTitulo = `dialogo-titulo-${++contador}`;
