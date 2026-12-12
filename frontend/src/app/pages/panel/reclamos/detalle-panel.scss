@@ -48,7 +48,7 @@
 .bloque { display: flex; flex-direction: column; gap: 10px; padding: 22px; background: #fff; border: 2px solid #c9d1d9; border-radius: 18px; min-width: 0; }
 // "El reclamo" y "Decisiones de la comuna" juntan varias secciones en una sola tarjeta, separadas por una línea fina.
 .c-reclamo > .bloque, .decisiones { gap: 20px; }
-.titulo-ayuda { display: flex; align-items: center; gap: 6px; min-width: 0; h2 { margin: 0; } }
+.titulo-ayuda { display: flex; align-items: center; gap: 6px; min-width: 0; h2 { margin: 0; } .al-final { margin-left: auto; } }
 .sub { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .bloque > .sub + .sub { padding-top: 20px; border-top: 1px solid #d9dee4; }
 .descartado { border-color: var(--error); background: var(--error-fondo); }

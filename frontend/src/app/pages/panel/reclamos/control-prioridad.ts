@@ -2,10 +2,9 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { mensajeDeError } from '../../../auth/errores';
-import { ChipPrioridad } from '../../../compartido/prioridad/chip-prioridad';
 import { ReclamosPanelService } from '../../../panel/reclamos-panel.service';
 import { ReclamoPanelDetalleDto } from '../../../reclamos/modelos-panel';
-import { NOMBRE_PRIORIDAD, PrioridadPanelDto, SIN_PRIORIDAD, VALORES_DE_PRIORIDAD, ValorPrioridad, nombreDePrioridad } from '../../../reclamos/prioridad';
+import { NOMBRE_PRIORIDAD, PrioridadPanelDto, SIN_PRIORIDAD, VALORES_DE_PRIORIDAD, ValorPrioridad } from '../../../reclamos/prioridad';
 
 export function mensajeDePrioridad(e: unknown, codigo: string | undefined): string {
   switch (codigo) {
@@ -33,11 +32,11 @@ export function ayudaDePrioridad(prioridad: PrioridadPanelDto | null | undefined
   }
 }
 
-// La prioridad del reclamo y el control para fijarla (MC-27). La IA solo sugiere: mientras nadie la fija se usa la
+// El control para fijar la prioridad del reclamo (MC-27); la insignia con la actual va al lado del título, en la pantalla. La IA solo sugiere: mientras nadie la fija se usa la
 // sugerida, y elegirla la confirma. Con el reclamo cerrado se ve, sin poder cambiarla.
 @Component({
   selector: 'app-control-prioridad',
-  imports: [DatePipe, ChipPrioridad],
+  imports: [DatePipe],
   templateUrl: './control-prioridad.html',
   styleUrl: './control-prioridad.scss',
 })
@@ -60,7 +59,6 @@ export class ControlPrioridad {
 
   protected readonly actual = computed(() => this.prioridad() ?? SIN_PRIORIDAD);
   protected readonly origen = computed(() => this.actual().origen);
-  protected readonly nombreActual = computed(() => nombreDePrioridad(this.actual().valor));
 
   // Si fijó el personal, esa opción ya está elegida (mandarla de nuevo da 409). Si es la sugerida, elegirla la confirma.
   protected estaElegida(v: ValorPrioridad): boolean {

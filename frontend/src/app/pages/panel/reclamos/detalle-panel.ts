@@ -7,6 +7,7 @@ import { ComunaDto } from '../../../auth/modelos';
 import { ChipEstado } from '../../../compartido/estado-reclamo/chip-estado';
 import { FotoReclamo } from '../../../compartido/foto-reclamo/foto-reclamo';
 import { FotoAmpliable, VisorAmpliado } from '../../../compartido/visor-ampliado/visor-ampliado';
+import { ChipPrioridad } from '../../../compartido/prioridad/chip-prioridad';
 import { IconoTipo } from '../../../compartido/icono-tipo/icono-tipo';
 import { TextoRecortable } from '../../../compartido/texto-recortable/texto-recortable';
 import { EtiquetaUbicacion } from '../../../compartido/ubicacion-a-confirmar/etiqueta-ubicacion';
@@ -97,7 +98,7 @@ function mensajeDeNoEsDuplicado(e: unknown, codigo: string | undefined): string 
 // usuarios se muestra como texto plano. Desde acá también se asigna o reasigna el agente (MC-19), con la carga de cada uno.
 @Component({
   selector: 'app-detalle-panel',
-  imports: [DatePipe, RouterLink, ChipEstado, FotoReclamo, IconoTipo, MapaUbicacion, EtiquetaUbicacion, DialogoCambiarEstado, DialogoDescartar, SinAgentes, ControlPrioridad, TextoRecortable, AyudaInfo, VisorAmpliado],
+  imports: [DatePipe, RouterLink, ChipEstado, FotoReclamo, IconoTipo, MapaUbicacion, EtiquetaUbicacion, DialogoCambiarEstado, DialogoDescartar, SinAgentes, ControlPrioridad, TextoRecortable, AyudaInfo, VisorAmpliado, ChipPrioridad],
   providers: [FotosDeReclamos],
   templateUrl: './detalle-panel.html',
   styleUrl: './detalle-panel.scss',

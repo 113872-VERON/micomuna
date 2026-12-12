@@ -328,6 +328,12 @@ describe('DetallePanel', () => {
     });
   });
 
+  it('conElReclamoCerradoLaPrioridadSeSigueViendoAlLadoDelTitulo', () => {
+    const f = crear('42', reclamo({ estado: 'RESUELTO', prioridad: { valor: 'ALTA', origen: 'PERSONAL', fijadaPor: 'Marta Gil', fijadaEn: '2026-11-26T10:00:00' } }));
+
+    expect(el(f).querySelector('#t-prioridad')?.parentElement?.querySelector('app-chip-prioridad')?.textContent).toContain('Alta');
+  });
+
   it('sinCoordenadasNoHayMapaPeroSigueLaDireccion', () => {
     const f = crear('42', reclamo({ latitud: null, longitud: null }));
 
@@ -997,7 +1003,7 @@ describe('DetallePanel', () => {
       const f = crear('42', reclamo({ prioridad: { valor: 'ALTA', origen: 'IA' } }));
 
       expect(textoPrioridad(f)).toContain('Alta');
-      expect(tarjetaPrioridad(f).querySelector('app-chip-prioridad .marca')?.textContent).toBe('Sugerida');
+      expect(tarjetaPrioridad(f).querySelector('.titulo-ayuda app-chip-prioridad .marca')?.textContent).toBe('Sugerida');
       const ayuda = tarjetaPrioridad(f).querySelector('app-ayuda-info [role="tooltip"]');
       expect(ayuda?.textContent).toContain('Si la elegís abajo, la confirmás');
       expect(tarjetaPrioridad(f).querySelector('app-ayuda-info button')?.getAttribute('aria-label')).toBe('Más información sobre la prioridad');

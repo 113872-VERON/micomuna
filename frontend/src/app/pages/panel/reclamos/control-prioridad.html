@@ -1,6 +1,3 @@
-<div class="actual">
-  <app-chip-prioridad [prioridad]="actual()" />
-</div>
 @if (origen() === 'PERSONAL') {
   <p class="linea">Fijada por {{ prioridad()?.fijadaPor || 'el personal' }}@if (prioridad()?.fijadaEn) { el {{ prioridad()?.fijadaEn | date: 'd/M/yyyy H:mm' }}}.</p>
 }

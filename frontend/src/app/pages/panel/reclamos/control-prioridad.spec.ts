@@ -114,7 +114,6 @@ describe('ControlPrioridad', () => {
     const f = crear({ ...DEL_PERSONAL, valor: 'ALTA' }, true);
 
     expect(opciones(f).length).toBe(0);
-    expect(texto(f)).toContain('Alta');
     expect(texto(f)).toContain('ya no se puede cambiar');
   });
 

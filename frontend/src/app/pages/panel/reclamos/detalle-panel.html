@@ -160,8 +160,7 @@
             <app-sin-agentes [fallo]="errorAgentes()" [slug]="slug()" (reintentar)="recargarAgentes()" />
           } @else {
             <div>
-              <label for="agente-asignar">Agente</label>
-              <select id="agente-asignar" [disabled]="aConfirmar()" [attr.aria-invalid]="errorAgenteElegido() ? 'true' : null"
+              <select id="agente-asignar" aria-labelledby="t-asignar" [disabled]="aConfirmar()" [attr.aria-invalid]="errorAgenteElegido() ? 'true' : null"
                 [attr.aria-describedby]="errorAgenteElegido() ? 'error-agente-asignar' : aConfirmar() ? 'aviso-ubicar' : null" (change)="elegirAgente($event)">
                 <option value="" [selected]="agenteElegido() === null">Elegí un agente</option>
                 @for (a of agentes(); track a.id) {
@@ -199,6 +198,7 @@
         <div class="titulo-ayuda">
           <h2 id="t-prioridad">Prioridad</h2>
           <app-ayuda-info tema="la prioridad" [texto]="ayudaPrioridad()" />
+          <app-chip-prioridad class="al-final" [prioridad]="r.prioridad" />
         </div>
         <app-control-prioridad [numero]="r.numero" [prioridad]="r.prioridad" [cerrado]="estaCerrado()" (actualizado)="reclamo.set($event)" (desactualizado)="reintentar()" />
       </section>
