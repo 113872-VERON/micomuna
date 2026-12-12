@@ -77,8 +77,8 @@ describe('MisReclamos', () => {
   async function elegirOrden(f: ComponentFixture<unknown>, nombre: string): Promise<void> {
     boton(f, 'Ordenar por').click();
     f.detectChanges();
-    const radio = Array.from(el(f).querySelectorAll('label.opcion')).find((l) => l.querySelector('b')?.textContent === nombre)?.querySelector('input') as HTMLInputElement;
-    radio.click();
+    const opcion = Array.from(el(f).querySelectorAll<HTMLButtonElement>('button.opcion')).find((b) => b.querySelector('b')?.textContent === nombre) as HTMLButtonElement;
+    opcion.click();
     await esperar(f);
   }
 
@@ -208,7 +208,7 @@ describe('MisReclamos', () => {
       boton(f, 'Ordenar por').click();
       f.detectChanges();
 
-      const opciones = Array.from(el(f).querySelectorAll('label.opcion')).map((l) => l.textContent?.replace(/\s+/g, ' ').trim());
+      const opciones = Array.from(el(f).querySelectorAll('button.opcion')).map((l) => l.textContent?.replace(/\s+/g, ' ').trim());
       expect(opciones).toEqual([
         'Fecha Los más antiguos primero.',
         'Tipo Agrupados por tipo de problema, con un título por cada grupo.',
@@ -319,9 +319,9 @@ describe('MisReclamos', () => {
       boton(f, 'Ordenar por').click();
       f.detectChanges();
 
-      const radio = Array.from(el(f).querySelectorAll('label.opcion')).find((l) => l.querySelector('b')?.textContent === 'Distancia');
-      expect((radio?.querySelector('input') as HTMLInputElement).disabled).toBe(true);
-      expect(radio?.textContent).toContain('Para usarla, permití la ubicación.');
+      const opcion = Array.from(el(f).querySelectorAll<HTMLButtonElement>('button.opcion')).find((b) => b.querySelector('b')?.textContent === 'Distancia');
+      expect(opcion?.disabled).toBe(true);
+      expect(opcion?.textContent).toContain('Para usarla, permití la ubicación.');
     });
 
     it('sinGpsDelTelefonoTambienAvisaYOrdenaPorFecha', async () => {

@@ -52,9 +52,7 @@ describe('NuevoUsuario', () => {
   function completar(f: ComponentFixture<unknown>, rol = 'AGENTE') {
     escribir(f, '#nuevo-nombre', '  Bartolomé Fitzgerald ');
     escribir(f, '#nuevo-correo', 'Bartolome.Fitzgerald@Salsipuedes.gob.ar');
-    const radio = el(f).querySelector(`input[type="radio"][value="${rol}"]`) as HTMLInputElement;
-    radio.checked = true;
-    radio.dispatchEvent(new Event('change'));
+    (el(f).querySelector(`button.rol-op[data-rol="${rol}"]`) as HTMLButtonElement).click();
     f.detectChanges();
   }
   const enlaceALaLista = (f: ComponentFixture<unknown>, etiqueta: string) =>
@@ -98,48 +96,43 @@ describe('NuevoUsuario', () => {
   });
 
   describe('roles', () => {
-    const grupo = (f: ComponentFixture<unknown>) => el(f).querySelector('[role="radiogroup"]') as HTMLElement;
-    const radios = (f: ComponentFixture<unknown>) => Array.from(grupo(f).querySelectorAll<HTMLInputElement>('input[type="radio"]'));
+    const grupo = (f: ComponentFixture<unknown>) => el(f).querySelector('fieldset.roles') as HTMLElement;
+    const tarjetasDe = (f: ComponentFixture<unknown>) => Array.from(grupo(f).querySelectorAll<HTMLButtonElement>('button.rol-op'));
+    const elegidas = (f: ComponentFixture<unknown>) => tarjetasDe(f).map((t) => t.getAttribute('aria-pressed') === 'true');
     const permisos = (f: ComponentFixture<unknown>) => (el(f).querySelector('.permisos') as HTMLElement).textContent?.replace(/\s+/g, ' ') ?? '';
     function elegirRol(f: ComponentFixture<unknown>, rol: string) {
-      const radio = radios(f).find((r) => r.value === rol)!;
-      radio.checked = true;
-      radio.dispatchEvent(new Event('change'));
+      tarjetasDe(f).find((t) => t.dataset['rol'] === rol)!.click();
       f.detectChanges();
     }
 
-    it('sonTresTarjetasEnUnGrupoDeRadiosConNombreYDescripcionYUnIcono', () => {
+    it('sonTresTarjetasEnUnGrupoConNombreYDescripcionYUnIcono', () => {
       const f = crear();
-      const tarjetas = Array.from(grupo(f).querySelectorAll<HTMLElement>('label.rol-op'));
+      const tarjetas = tarjetasDe(f);
 
-      expect(grupo(f).getAttribute('role')).toBe('radiogroup');
       expect(grupo(f).querySelector('legend')?.textContent).toBe('¿Qué va a hacer?');
-      expect(radios(f).map((r) => r.name)).toEqual(['rol', 'rol', 'rol']);
       expect(tarjetas.map((t) => t.querySelector('b')?.textContent)).toEqual(['Personal administrativo', 'Agente', 'Administrador']);
       expect(tarjetas[1].querySelector('small')?.textContent).toBe('Resuelve los reclamos que le asignan, desde el celular.');
       expect(tarjetas.map((t) => t.querySelector('.icono-rol .material-symbols-outlined')?.textContent)).toEqual(['assignment_ind', 'construction', 'admin_panel_settings']);
       expect(tarjetas.every((t) => t.querySelector('.tilde') !== null)).toBe(true);
     });
 
-    it('unSoloRadioEsElegibleYElegirUnaTarjetaDesmarcaLasDemas', () => {
+    it('unSoloRolEsElegibleYElegirUnaTarjetaDesmarcaLasDemas', () => {
       const f = crear();
       elegirRol(f, 'AGENTE');
-      expect(radios(f).map((r) => r.checked)).toEqual([false, true, false]);
+      expect(elegidas(f)).toEqual([false, true, false]);
 
       elegirRol(f, 'ADMIN_COMUNA');
-      expect(radios(f).map((r) => r.checked)).toEqual([false, false, true]);
-      expect(radios(f).every((r) => !r.disabled)).toBe(true);
+      expect(elegidas(f)).toEqual([false, false, true]);
+      expect(tarjetasDe(f).every((t) => !t.disabled)).toBe(true);
     });
 
-    it('lasFlechasDelTecladoSonLasDelRadioNativoYNoHaceFaltaNingunManejadorPropio', () => {
+    it('cadaTarjetaSeAlcanzaConTabYElegirNoEnviaElFormulario', () => {
       const f = crear();
-      const e = new KeyboardEvent('keydown', { key: 'ArrowRight', cancelable: true, bubbles: true });
-      radios(f)[0].dispatchEvent(e);
+      expect(tarjetasDe(f).every((t) => t.tabIndex === 0 && t.type === 'button')).toBe(true);
 
-      // Si el componente interceptara la tecla la cancelaría: el navegador mueve la elección entre radios del mismo nombre.
-      expect(e.defaultPrevented).toBe(false);
-      expect(new Set(radios(f).map((r) => r.name)).size).toBe(1);
-      expect(radios(f).every((r) => r.tabIndex === 0)).toBe(true);
+      elegirRol(f, 'AGENTE');
+      expect(texto(f)).not.toContain('Escribí el nombre y apellido.');
+      http.expectNone((r) => r.method === 'POST');
     });
 
     it('sinRolElegidoLaColumnaPideElegirUnoYAlElegirMuestraLoQuePuedeHacer', () => {
@@ -199,7 +192,7 @@ describe('NuevoUsuario', () => {
 
   it('soloOfreceRolesDelPersonalYNoEnviaSiFaltanDatos', () => {
     const f = crear();
-    const roles = Array.from(form(f).querySelectorAll<HTMLInputElement>('input[type="radio"]')).map((r) => r.value);
+    const roles = Array.from(form(f).querySelectorAll<HTMLButtonElement>('button.rol-op')).map((r) => r.dataset['rol']);
     expect(roles).toEqual(['ADMINISTRATIVO', 'AGENTE', 'ADMIN_COMUNA']);
     expect(form(f).textContent).toContain('Personal administrativo');
     expect(form(f).textContent).not.toContain('Vecino');

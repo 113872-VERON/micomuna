@@ -106,13 +106,13 @@
     <fieldset class="opciones">
       <legend class="solo-lectores">Cómo ordenar los reclamos</legend>
       @for (o of opciones; track o.valor) {
-        <label class="opcion" [class.apagada]="o.valor === 'distancia' && !ubicacion()">
-          <input type="radio" name="orden" [value]="o.valor" [checked]="ordenEfectivo() === o.valor" [disabled]="o.valor === 'distancia' && !ubicacion()" (change)="elegirOrden(o.valor)" />
-          <span>
+        <button type="button" class="opcion" [attr.aria-pressed]="ordenEfectivo() === o.valor" [disabled]="o.valor === 'distancia' && !ubicacion()" (click)="elegirOrden(o.valor)">
+          <span class="circulo" aria-hidden="true"></span>
+          <span class="texto">
             <b>{{ o.nombre }}</b>&ngsp;
             <small>{{ o.explicacion }}@if (o.valor === 'distancia' && !ubicacion()) { Para usarla, permití la ubicación. }</small>
           </span>
-        </label>
+        </button>
       }
     </fieldset>
     <button type="button" class="btn sec" (click)="hojaAbierta.set(false)">Cerrar</button>

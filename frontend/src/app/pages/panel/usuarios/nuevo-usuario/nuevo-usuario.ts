@@ -49,7 +49,7 @@ export class NuevoUsuario {
   });
 
   // El rol elegido en el formulario: la columna de la derecha muestra lo que va a poder hacer.
-  private readonly rolElegido = toSignal(this.form.controls.rol.valueChanges, { initialValue: this.form.controls.rol.value });
+  protected readonly rolElegido = toSignal(this.form.controls.rol.valueChanges, { initialValue: this.form.controls.rol.value });
   // Una lista con el rol elegido (o ninguna): al cambiar el rol la lista se vuelve a crear y entra con un desvanecido corto.
   protected readonly grupoPermisos = computed(() => {
     const rol = this.rolElegido();
