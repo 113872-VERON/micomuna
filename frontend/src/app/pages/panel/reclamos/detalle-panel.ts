@@ -9,6 +9,7 @@ import { FotoReclamo } from '../../../compartido/foto-reclamo/foto-reclamo';
 import { FotoAmpliable, VisorAmpliado } from '../../../compartido/visor-ampliado/visor-ampliado';
 import { ChipPrioridad } from '../../../compartido/prioridad/chip-prioridad';
 import { IconoTipo } from '../../../compartido/icono-tipo/icono-tipo';
+import { Dialogo } from '../../../compartido/dialogo/dialogo';
 import { TextoRecortable } from '../../../compartido/texto-recortable/texto-recortable';
 import { EtiquetaUbicacion } from '../../../compartido/ubicacion-a-confirmar/etiqueta-ubicacion';
 import { centroDelLimite } from '../../../mapas/geo';
@@ -99,7 +100,7 @@ function mensajeDeNoEsDuplicado(e: unknown, codigo: string | undefined): string 
 // usuarios se muestra como texto plano. Desde acá también se asigna o reasigna el agente (MC-19), con la carga de cada uno.
 @Component({
   selector: 'app-detalle-panel',
-  imports: [DatePipe, RouterLink, ChipEstado, FotoReclamo, IconoTipo, MapaUbicacion, EtiquetaUbicacion, DialogoCambiarEstado, DialogoDescartar, DialogoElegir, SinAgentes, ControlPrioridad, TextoRecortable, AyudaInfo, VisorAmpliado, ChipPrioridad],
+  imports: [DatePipe, RouterLink, ChipEstado, FotoReclamo, IconoTipo, MapaUbicacion, EtiquetaUbicacion, DialogoCambiarEstado, DialogoDescartar, DialogoElegir, SinAgentes, ControlPrioridad, TextoRecortable, Dialogo, AyudaInfo, VisorAmpliado, ChipPrioridad],
   providers: [FotosDeReclamos],
   templateUrl: './detalle-panel.html',
   styleUrl: './detalle-panel.scss',
@@ -208,7 +209,7 @@ export class DetallePanel {
     const s = this.sugerencia();
     return s?.estado === 'HECHA' && !s.coincide && !s.decision;
   });
-  // El tipo que ya tiene solo se puede volver a elegir si hay una sugerencia sin decidir (es lo mismo que "Mantener").
+  // El tipo que ya tiene solo se puede volver a elegir si hay una sugerencia sin decidir (es la forma de decir que la IA no acertó).
   protected readonly opcionesDeTipo = computed<OpcionParaElegir[]>(() => {
     const actual = this.reclamo()?.tipo;
     const s = this.sugerencia();
@@ -224,13 +225,6 @@ export class DetallePanel {
     const t = this.sugerencia()?.tipoSugerido;
     if (t) {
       this.guardarTipo(t);
-    }
-  }
-
-  protected mantenerTipo(): void {
-    const r = this.reclamo();
-    if (r) {
-      this.guardarTipo(r.tipo);
     }
   }
 
@@ -426,6 +420,13 @@ export class DetallePanel {
   );
 
   protected readonly fotosDelVecino = computed(() => (this.reclamo()?.fotos ?? []).filter((f) => f.origen === 'VECINO'));
+  // La tarjeta muestra el comienzo de lo que escribió el vecino; si es largo, "Ver más" abre una ventana con todo. Se decide por
+  // cantidad de caracteres y no por el alto: así un texto corto nunca queda cortado sin el botón.
+  protected readonly viendoReporte = signal(false);
+  protected readonly reporteLargo = computed(() => {
+    const r = this.reclamo();
+    return !!r && (r.descripcion.length > 120 || r.descripcion.split('\n').length > 2 || (r.referencia?.length ?? 0) > 50 || (r.direccion?.length ?? 0) > 60);
+  });
   // La foto que se ve en grande: la miniatura elegida o, si todavía no se eligió ninguna de este reclamo, la primera.
   protected readonly fotoElegida = signal<number | null>(null);
   protected readonly fotoGrande = computed(() => this.fotosDelVecino().find((f) => f.id === this.fotoElegida()) ?? this.fotosDelVecino()[0] ?? null);

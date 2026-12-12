@@ -24,12 +24,15 @@
       <section class="sub" aria-labelledby="t-reclamo">
         <h2 id="t-reclamo">Qué reportó el vecino</h2>
         <p class="tipo"><app-icono-tipo [codigo]="r.tipo" [tamano]="24" />{{ r.tipoNombre }}</p>
-        <app-texto-recortable class="texto" [texto]="r.descripcion" [lineas]="4" [umbral]="220" />
+        <p class="texto" [class.corto]="reporteLargo()">{{ r.descripcion }}</p>
         @if (r.referencia) {
-          <p class="dato"><span class="rotulo">Referencia</span>&ngsp;{{ r.referencia }}</p>
+          <p class="dato"><span class="rotulo">Referencia</span>&ngsp;<span class="valor" [class.un-renglon]="reporteLargo()">{{ r.referencia }}</span></p>
         }
-        <p class="dato"><span class="rotulo">Dirección</span>&ngsp;{{ r.direccion || 'Sin dirección' }}</p>
+        <p class="dato"><span class="rotulo">Dirección</span>&ngsp;<span class="valor" [class.un-renglon]="reporteLargo()">{{ r.direccion || 'Sin dirección' }}</span></p>
         <p class="dato"><span class="rotulo">Agente</span>&ngsp;{{ r.agente?.nombre || 'Sin asignar' }}</p>
+        @if (reporteLargo()) {
+          <button type="button" class="mas" aria-haspopup="dialog" aria-label="Ver más de lo que reportó el vecino" (click)="viendoReporte.set(true)">Ver más</button>
+        }
       </section>
 
       @if (aConfirmar()) {
@@ -257,7 +260,6 @@
                 <button type="button" class="btn pri" [disabled]="guardandoTipo()" (click)="aceptarSugerencia()">
                   {{ guardandoTipo() ? 'Guardando…' : 'Aceptar ' + s.tipoSugeridoNombre }}
                 </button>
-                <button type="button" class="btn sec" [disabled]="guardandoTipo()" (click)="mantenerTipo()">Mantener {{ r.tipoNombre }}</button>
                 <button type="button" class="btn sec" [disabled]="guardandoTipo()" (click)="abrirElegirTipo()">Elegir otro tipo</button>
               </div>
             } @else {
@@ -397,6 +399,17 @@
 
 @if (ampliado(); as a) {
   <app-visor-ampliado origen="panel" [numero]="a.numero" [fotos]="a.fotos" [inicial]="a.inicial" [mapa]="a.mapa" [limite]="limite()" [direccion]="a.direccion" [desde]="a.desde" (cerrar)="ampliado.set(null)" />
+}
+@if (viendoReporte() && reclamo(); as r) {
+  <app-dialogo titulo="Qué reportó el vecino" (cerrar)="viendoReporte.set(false)">
+    <p class="tipo"><app-icono-tipo [codigo]="r.tipo" [tamano]="24" />{{ r.tipoNombre }}</p>
+    <p class="texto">{{ r.descripcion }}</p>
+    @if (r.referencia) {
+      <p class="completo"><span class="rotulo">Referencia</span>{{ r.referencia }}</p>
+    }
+    <p class="completo"><span class="rotulo">Dirección</span>{{ r.direccion || 'Sin dirección' }}</p>
+    <div class="cierre"><button type="button" class="btn pri" (click)="viendoReporte.set(false)">Cerrar</button></div>
+  </app-dialogo>
 }
 @if (dialogo() === 'estado') {
   <app-dialogo-cambiar-estado [reclamos]="elegido()" [agentes]="agentes()" [agentesFallo]="errorAgentes()" [slug]="slug()" (reintentarAgentes)="recargarAgentes()" (cerrar)="cerrarDialogo()" (aplicado)="alAplicar()" />

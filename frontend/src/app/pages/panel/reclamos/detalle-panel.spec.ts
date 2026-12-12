@@ -905,11 +905,11 @@ describe('DetallePanel', () => {
       expect(botonesDeTarjeta(f)).toEqual(['Cambiar tipo']);
     });
 
-    it('siNoCoincideOfreceAceptarMantenerYElegirOtro', () => {
+    it('siNoCoincideOfreceAceptarYElegirOtro', () => {
       const f = crear('42', reclamo({ sugerenciaIa: sugiere() }));
 
       expect(textoTarjeta(f)).toContain('La IA sugiere: Luz quemada');
-      expect(botonesDeTarjeta(f)).toEqual(['Aceptar Luz quemada', 'Mantener Bache o calle rota', 'Elegir otro tipo']);
+      expect(botonesDeTarjeta(f)).toEqual(['Aceptar Luz quemada', 'Elegir otro tipo']);
     });
 
     it('aceptarMandaElTipoSugeridoYRefrescaTodaLaPantalla', () => {
@@ -921,7 +921,7 @@ describe('DetallePanel', () => {
       expect(p.request.method).toBe('PUT');
       expect(p.request.body).toEqual({ tipo: 'LUZ' });
       expect(boton(f, 'Guardando…').disabled).toBe(true);
-      expect(boton(f, 'Mantener Bache o calle rota').disabled).toBe(true);
+      expect(boton(f, 'Elegir otro tipo').disabled).toBe(true);
       p.flush(reclamo({ tipo: 'LUZ', tipoNombre: 'Luz quemada', sugerenciaIa: { ...decidida('LUZ', 'Luz quemada', 'ACEPTADA'), coincide: true } }));
       f.detectChanges();
 
@@ -930,10 +930,16 @@ describe('DetallePanel', () => {
       expect(botonesDeTarjeta(f)).toEqual(['Cambiar tipo']);
     });
 
-    it('mantenerMandaElTipoActual', () => {
+    it('elegirElTipoActualMantieneLoQueDijoElVecino', () => {
       const f = crear('42', reclamo({ sugerenciaIa: sugiere() }));
 
-      boton(f, 'Mantener Bache o calle rota').click();
+      boton(f, 'Elegir otro tipo').click();
+      f.detectChanges();
+      http.expectOne('/api/tipos-reclamo').flush(TIPOS);
+      f.detectChanges();
+      tarjetaDe(f, 'BACHE').click();
+      f.detectChanges();
+      boton(f, 'Guardar').click();
       const p = http.expectOne('/api/panel/reclamos/42/tipo');
       expect(p.request.body).toEqual({ tipo: 'BACHE' });
       p.flush(reclamo({ sugerenciaIa: decidida('BACHE', 'Bache o calle rota', 'CORREGIDA') }));
@@ -954,7 +960,7 @@ describe('DetallePanel', () => {
       http.expectNone('/api/panel/reclamos/42/tipo');
       expect(textoTarjeta(f)).toContain('Elegí un tipo.');
 
-      // Con la sugerencia sin decidir, el tipo que ya tiene se puede elegir: es lo mismo que "Mantener".
+      // Con la sugerencia sin decidir, el tipo que ya tiene se puede elegir: así se mantiene.
       expect(opcionesDeTipo(f)).toEqual(['Bache o calle rota Actual', 'Luz quemada Sugerido por la IA', 'Pérdida de agua']);
       expect(tarjetaDe(f, 'BACHE').disabled).toBe(false);
       tarjetaDe(f, 'AGUA').click();
@@ -1445,12 +1451,27 @@ describe('DetallePanel', () => {
       expect(t.querySelectorAll('.dup-lista > li').length).toBe(3);
     });
 
-    it('unaDescripcionLargaDelVecinoSeCortaConVerMas', () => {
-      const f = crear('42', reclamo({ descripcion: 'Pozo enorme. '.repeat(40) }));
-      const d = seccion(f, 'Qué reportó el vecino')!.querySelector('app-texto-recortable') as HTMLElement;
+    it('unReporteLargoSeAcortaYVerMasAbreUnaVentanaConTodo', () => {
+      const descripcion = 'Pozo enorme. '.repeat(40).trim();
+      const f = crear('42', reclamo({ descripcion, referencia: 'Frente a la panadería' }));
+      const s = seccion(f, 'Qué reportó el vecino')!;
+      expect(s.querySelector('.texto')?.classList.contains('corto')).toBe(true);
 
-      expect(d.querySelector('.t')?.classList.contains('recortado')).toBe(true);
-      expect(d.querySelector('button.mas')?.textContent?.trim()).toBe('Ver más');
+      const mas = s.querySelector<HTMLButtonElement>('button.mas')!;
+      mas.focus();
+      mas.click();
+      f.detectChanges();
+
+      const ventana = el(f).querySelector('app-dialogo dialog')!;
+      expect(ventana.querySelector('h2')?.textContent).toBe('Qué reportó el vecino');
+      expect(ventana.querySelector('.texto')?.textContent).toBe(descripcion);
+      expect(ventana.querySelector('.texto')?.classList.contains('corto')).toBe(false);
+      expect(ventana.textContent).toContain('Frente a la panadería');
+
+      boton(f, 'Cerrar').click();
+      f.detectChanges();
+      expect(el(f).querySelector('app-dialogo')).toBeNull();
+      expect(document.activeElement).toBe(mas);
     });
 
     it('unReclamoCortoNoTraeBotonesDeVerMas', () => {

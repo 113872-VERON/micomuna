@@ -60,7 +60,17 @@
 .descartado h2 { color: var(--error); }
 
 .tipo { display: flex; gap: 8px; align-items: center; font-weight: 700; overflow-wrap: anywhere; app-icono-tipo { flex: none; color: var(--p); } }
-.texto { white-space: pre-line; overflow-wrap: anywhere; }
+.texto { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+// Con un reporte largo, la tarjeta muestra dos renglones de la descripción y uno de la referencia; el resto, en la ventana de "Ver más".
+.texto.corto { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.valor { min-width: 0; &.un-renglon { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
+.mas {
+  align-self: flex-start; min-height: 36px; margin: -4px 0; padding: 0 2px; border: 0; background: none; font: inherit; font-weight: 700; color: var(--p);
+  text-decoration: underline; text-underline-offset: 3px; cursor: pointer; touch-action: manipulation;
+  &:focus-visible { outline: 3px solid var(--p); outline-offset: 2px; border-radius: 4px; }
+}
+.completo { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.cierre { display: flex; justify-content: flex-end; margin-top: 4px; .btn { min-height: 48px; } }
 .dato { white-space: pre-line; overflow-wrap: anywhere; }
 .rotulo { display: block; font-size: 15px; font-weight: 700; color: var(--sub); }
 // Referencia, dirección y agente: el rótulo a la izquierda y el valor al lado, así ocupan una línea cada uno.
