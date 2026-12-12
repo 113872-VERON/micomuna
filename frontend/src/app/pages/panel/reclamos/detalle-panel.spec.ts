@@ -799,7 +799,7 @@ describe('DetallePanel', () => {
       const f = crear('42', conCandidatos());
       (tarjeta(f)!.querySelectorAll('li')[0].querySelector('button') as HTMLButtonElement).click();
       f.detectChanges();
-      (el(f).querySelector('app-dialogo-descartar button.sec') as HTMLButtonElement).click();
+      (el(f).querySelector('app-dialogo-descartar .acciones button.texto') as HTMLButtonElement).click();
       f.detectChanges();
 
       boton(f, 'Descartar').click();

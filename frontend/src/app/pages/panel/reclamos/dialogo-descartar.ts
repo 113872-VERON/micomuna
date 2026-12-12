@@ -107,10 +107,10 @@ export function textoDeAplicables(elegidos: readonly ReclamoElegido[]): string |
         }
 
         <div class="acciones">
+          <button type="button" class="btn texto" [disabled]="enviando()" (click)="cerrar.emit()">Cancelar</button>
           <button type="button" class="btn peligro" [disabled]="enviando() || aplicables().length === 0" (click)="confirmar()">
             {{ enviando() ? 'Descartando…' : aplicables().length === 1 ? 'Descartar reclamo' : 'Descartar ' + aplicables().length + ' reclamos' }}
           </button>
-          <button type="button" class="btn sec" [disabled]="enviando()" (click)="cerrar.emit()">Cancelar</button>
         </div>
       }
     </app-dialogo>
@@ -122,7 +122,7 @@ export function textoDeAplicables(elegidos: readonly ReclamoElegido[]): string |
     fieldset { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 4px; }
     legend { padding: 0; margin-bottom: 6px; font-weight: 700; }
     .opcion { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; font-weight: 500; font-size: 18px; cursor: pointer; }
-    .opcion input { width: 24px; height: 24px; margin: 0; accent-color: var(--p); }
+    .opcion input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--p); }
     label[for] { display: block; margin-bottom: 6px; font-weight: 700; }
     input[type='text'] { width: 100%; box-sizing: border-box; height: 52px; padding: 0 14px; border: 2px solid var(--borde); border-radius: 12px; font: inherit; font-size: 18px; color: var(--tinta); }
     textarea { width: 100%; box-sizing: border-box; padding: 10px 14px; border: 2px solid var(--borde); border-radius: 12px; font: inherit; font-size: 18px; color: var(--tinta); resize: vertical; }
@@ -135,11 +135,11 @@ export function textoDeAplicables(elegidos: readonly ReclamoElegido[]): string |
     .msg-error { margin-top: 6px; color: var(--error); font-weight: 500; font-size: 16px; }
     .caja-error { padding: 12px 14px; border: 3px solid var(--error); border-radius: 14px; background: var(--error-fondo); overflow-wrap: anywhere; }
     .aviso.alerta { padding: 12px 14px; border-radius: 14px; background: #fff4d6; border: 2px solid #e0a81b; color: #3d2a00; font-size: 17px; }
-    .acciones { display: flex; gap: 10px; flex-wrap: wrap; }
-    .btn { min-height: 52px; padding: 0 22px; border: 2px solid transparent; border-radius: 16px; font: inherit; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+    .acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+    .btn { min-height: 48px; padding: 0 22px; border: 2px solid transparent; border-radius: 16px; font: inherit; font-weight: 700; cursor: pointer; touch-action: manipulation; }
     .btn.pri { background: var(--p); color: #fff; }
     .btn.peligro { background: var(--error); color: #fff; }
-    .btn.sec { background: #fff; color: var(--p); border-color: var(--p); }
+    .btn.texto { background: transparent; color: var(--p); text-decoration: none; }
     .btn:disabled { opacity: 0.6; cursor: default; }
   `,
 })
