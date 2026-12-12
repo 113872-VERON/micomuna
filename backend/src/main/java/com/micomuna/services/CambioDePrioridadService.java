@@ -42,8 +42,8 @@ public class CambioDePrioridadService {
 
 	// Errores: otra comuna o inexistente -> 404; RESUELTO o DESCARTADO -> 409 RECLAMO_CERRADO; la misma que ya fijó el personal
 	// -> 409 MISMA_PRIORIDAD.
-	// Si la prioridad efectiva cambia, queda una fila en el historial con el estado actual en estado_anterior y estado (como el
-	// cambio de tipo de MC-25). Si no cambia (se confirma la sugerida por la IA), solo queda quién y cuándo.
+	// Siempre queda una fila en el historial con el estado actual en estado_anterior y estado (como el cambio de tipo de MC-25):
+	// dice de cuál a cuál cambió o, si se confirma la sugerida por la IA, que se aceptó.
 	@Transactional(timeout = CambioDeEstadoService.SEGUNDOS_MAXIMOS)
 	public void cambiarPrioridad(Integer numero, PrioridadIa nueva, Long idUsuario) {
 		Reclamo reclamo = reclamos.bloquearPorNumero(comunaActual.id(), numero)
@@ -61,12 +61,12 @@ public class CambioDePrioridadService {
 		}
 
 		PrioridadIa antes = reclamo.getPrioridad() != null ? reclamo.getPrioridad() : prioridades.sugeridaPorLaIa(reclamo);
-		if (antes != nueva) {
-			// Constancia en el historial: mismo estado, con la observación. El vecino no la ve (su historial solo muestra
-			// cambios de estado) y no es una reasignación porque no trae agente.
-			historial.save(new ReclamoEstado(reclamo, reclamo.getEstado(), reclamo.getEstado(), quien,
-					"Cambió la prioridad de " + nombre(antes) + " a " + nombre(nueva)));
-		}
+		// Si es la misma, es la de la IA: la que ya fijó el personal se rechazó más arriba.
+		String observacion = antes == nueva ? "Aceptó la prioridad sugerida por la IA: " + nombre(nueva)
+				: "Cambió la prioridad de " + nombre(antes) + " a " + nombre(nueva);
+		// Constancia en el historial: mismo estado, con la observación. El vecino no la ve (su historial solo muestra
+		// cambios de estado) y no es una reasignación porque no trae agente.
+		historial.save(new ReclamoEstado(reclamo, reclamo.getEstado(), reclamo.getEstado(), quien, observacion));
 		// Actualización directa: no pasa por @PreUpdate, así actualizado_en no se mueve (igual que "no es duplicado").
 		reclamos.fijarPrioridad(reclamo.getId(), nueva, quien.getId(), reloj.instant());
 	}

@@ -1497,9 +1497,9 @@ paths:
       description: "Personal administrativo y administrador de la comuna (MC-27). La IA\
         \ solo sugiere: mientras nadie la fije, el reclamo usa la prioridad de la sugerencia\
         \ vigente de la IA. Al fijarla queda quién y cuándo, y desde ahí vale la del personal.\
-        \ Elegir la misma que sugirió la IA la confirma. Si la prioridad efectiva cambia\
-        \ se agrega una fila al historial (por ejemplo, Cambió la prioridad de Media a Alta),\
-        \ sin cambiar el estado. No manda correo; el vecino no ve la prioridad. Devuelve\
+        \ Elegir la misma que sugirió la IA la confirma. Siempre se agrega una fila al historial\
+        \ (por ejemplo, Cambió la prioridad de Media a Alta, o Aceptó la prioridad sugerida por la IA,\
+        \ con su nombre), sin cambiar el estado. No manda correo; el vecino no ve la prioridad. Devuelve\
         \ el detalle actualizado."
       operationId: cambiarPrioridad
       parameters:

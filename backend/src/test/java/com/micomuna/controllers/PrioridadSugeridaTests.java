@@ -360,7 +360,7 @@ class PrioridadSugeridaTests {
 	}
 
 	@Test
-	void confirmarLaSugeridaGuardaQuienYCuandoSinFilaDeHistorial() throws Exception {
+	void confirmarLaSugeridaGuardaQuienYCuandoYQuedaEnElHistorial() throws Exception {
 		Reclamo r = reclamo(1);
 		sugerirHecha(r, PrioridadIa.ALTA);
 		int antes = filasDeHistorial(r);
@@ -370,13 +370,15 @@ class PrioridadSugeridaTests {
 				.andExpect(jsonPath("$.prioridad.origen").value("PERSONAL"))
 				.andExpect(jsonPath("$.prioridad.fijadaPor").value("Admin Comuna"))
 				.andExpect(jsonPath("$.prioridad.fijadaEn").isNotEmpty())
-				.andExpect(jsonPath("$.historial", hasSize(antes)));
+				.andExpect(jsonPath("$.historial", hasSize(antes + 1)))
+				.andExpect(jsonPath("$.historial[" + antes + "].usuarioNombre").value("Admin Comuna"))
+				.andExpect(jsonPath("$.historial[" + antes + "].observacion").value("Aceptó la prioridad sugerida por la IA: Alta"));
 
 		assertThat(prioridadEnBase(r)).isEqualTo("ALTA");
-		assertThat(filasDeHistorial(r)).isEqualTo(antes);
 
-		// Y ya confirmada, mandar la misma de nuevo no tiene nada que cambiar.
+		// Y ya confirmada, mandar la misma de nuevo no tiene nada que cambiar ni suma otra fila.
 		fijar(1, "ALTA").andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("MISMA_PRIORIDAD"));
+		assertThat(filasDeHistorial(r)).isEqualTo(antes + 1);
 	}
 
 	@Test
