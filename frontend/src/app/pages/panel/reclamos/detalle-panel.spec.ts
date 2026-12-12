@@ -791,7 +791,7 @@ describe('DetallePanel', () => {
 
       const ventana = el(f).querySelector('app-dialogo-descartar') as HTMLElement;
       expect(ventana).not.toBeNull();
-      expect((ventana.querySelector('input[type="radio"]:checked') as HTMLInputElement)?.parentElement?.textContent).toContain('Ya había un reclamo por el mismo problema');
+      expect(ventana.querySelector('button.opcion[aria-pressed="true"]')?.textContent).toContain('Ya había un reclamo por el mismo problema');
       expect((ventana.querySelector('#original') as HTMLInputElement).value).toBe('7');
     });
 
@@ -805,7 +805,7 @@ describe('DetallePanel', () => {
       boton(f, 'Descartar').click();
       f.detectChanges();
 
-      expect(el(f).querySelector('app-dialogo-descartar input[type="radio"]:checked')).toBeNull();
+      expect(el(f).querySelector('app-dialogo-descartar button.opcion[aria-pressed="true"]')).toBeNull();
       expect(el(f).querySelector('app-dialogo-descartar #original')).toBeNull();
     });
 

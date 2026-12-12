@@ -17,8 +17,7 @@ const texto = (f: ComponentFixture<unknown>) => el(f).textContent?.replace(/\s+/
 const boton = (f: ComponentFixture<unknown>, nombre: string) =>
   Array.from(el(f).querySelectorAll('button')).find((b) => b.textContent?.replace(/\s+/g, ' ').trim().startsWith(nombre)) as HTMLButtonElement;
 function elegir(f: ComponentFixture<unknown>, etiqueta: string) {
-  const radio = Array.from(el(f).querySelectorAll('label.opcion')).find((l) => l.textContent?.trim() === etiqueta)?.querySelector('input') as HTMLInputElement;
-  radio.click();
+  (Array.from(el(f).querySelectorAll<HTMLButtonElement>('button.opcion')).find((b) => b.textContent?.trim() === etiqueta) as HTMLButtonElement).click();
   f.detectChanges();
 }
 function elegirEstado(f: ComponentFixture<unknown>, nombre: string) {
@@ -250,7 +249,7 @@ describe('Ventanas del panel', () => {
     it('ofreceLosCuatroMotivosYAvisaQueElVecinoLeeElTexto', () => {
       const { f } = crear(UNO);
 
-      expect(Array.from(el(f).querySelectorAll('label.opcion')).map((l) => l.textContent?.trim())).toEqual([
+      expect(Array.from(el(f).querySelectorAll('button.opcion')).map((l) => l.textContent?.trim())).toEqual([
         'Ya había un reclamo por el mismo problema',
         'No le corresponde a la comuna',
         'La comuna no lo puede atender',
@@ -268,6 +267,17 @@ describe('Ventanas del panel', () => {
       f.componentRef.setInput('mostrarNumero', true);
       f.detectChanges();
       expect(texto(f)).toContain('Reclamo N° 12');
+    });
+
+    it('elMotivoElegidoQuedaMarcadoYEsUnoSolo', () => {
+      const { f } = crear(UNO);
+      const marcados = () => Array.from(el(f).querySelectorAll('button.opcion[aria-pressed="true"]')).map((b) => b.textContent?.trim());
+      expect(marcados()).toEqual([]);
+
+      elegir(f, 'Otro motivo');
+      elegir(f, 'No le corresponde a la comuna');
+
+      expect(marcados()).toEqual(['No le corresponde a la comuna']);
     });
 
     it('sinMotivoNoEnvia', () => {

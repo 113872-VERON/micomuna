@@ -60,11 +60,12 @@ export function textoDeAplicables(elegidos: readonly ReclamoElegido[]): string |
         @if (aplicables().length > 0) {
           <fieldset [attr.aria-describedby]="errorMotivo() ? 'error-motivo' : null">
             <legend>Motivo</legend>
+            <!-- Son botones y no radios para recorrerlos de a uno con Tab, como en las ventanas de tipo, prioridad y estado. -->
             @for (m of motivos; track m) {
-              <label class="opcion">
-                <input type="radio" name="motivo" [value]="m" [checked]="motivo() === m" (change)="elegirMotivo(m)" />
+              <button type="button" class="opcion" [attr.aria-pressed]="motivo() === m" [disabled]="enviando()" (click)="elegirMotivo(m)">
+                <span class="circulo" aria-hidden="true"></span>
                 {{ textos[m] }}
-              </label>
+              </button>
             }
           </fieldset>
           @if (errorMotivo(); as m) {
@@ -121,8 +122,13 @@ export function textoDeAplicables(elegidos: readonly ReclamoElegido[]): string |
     .quien { color: var(--sub); overflow-wrap: anywhere; }
     fieldset { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 4px; }
     legend { padding: 0; margin-bottom: 6px; font-weight: 700; }
-    .opcion { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; font-weight: 500; font-size: 18px; cursor: pointer; }
-    .opcion input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--p); }
+    .opcion { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0 -8px; padding: 4px 8px; border: 0; border-radius: 10px; background: none; color: var(--tinta); font: inherit; font-weight: 500; font-size: 18px; text-align: left; cursor: pointer; touch-action: manipulation; }
+    .opcion:focus-visible { outline: 3px solid var(--p); outline-offset: -2px; }
+    .opcion:disabled { cursor: default; }
+    .circulo { flex: none; box-sizing: border-box; width: 24px; height: 24px; border: 2px solid var(--borde); border-radius: 50%; }
+    .opcion[aria-pressed='true'] { font-weight: 700; }
+    .opcion[aria-pressed='true'] .circulo { border: 7px solid var(--p); }
+    @media (hover: hover) and (pointer: fine) { .opcion:hover:not(:disabled) { background: var(--ayuda); } }
     label[for] { display: block; margin-bottom: 6px; font-weight: 700; }
     input[type='text'] { width: 100%; box-sizing: border-box; height: 52px; padding: 0 14px; border: 2px solid var(--borde); border-radius: 12px; font: inherit; font-size: 18px; color: var(--tinta); }
     textarea { width: 100%; box-sizing: border-box; padding: 10px 14px; border: 2px solid var(--borde); border-radius: 12px; font: inherit; font-size: 18px; color: var(--tinta); resize: vertical; }
