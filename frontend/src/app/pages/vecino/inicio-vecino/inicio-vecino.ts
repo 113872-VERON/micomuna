@@ -13,8 +13,8 @@ import { soloDigitos } from '../../../reclamos/contacto';
 import { ReclamosService } from '../../../reclamos/reclamos.service';
 
 const POR_PAGINA = 10;
-// En la computadora los otros reclamos se muestran de a 6 por página, con Anterior y Siguiente; en el celular sigue el "Ver más".
-export const POR_PAGINA_ESCRITORIO = 6;
+// En la computadora los otros reclamos se muestran de a 5 por página (así entra todo sin hacer scroll), con Anterior y Siguiente; en el celular sigue el "Ver más".
+export const POR_PAGINA_ESCRITORIO = 5;
 export const ESCRITORIO = '(min-width: 900px)';
 
 export { soloDigitos };

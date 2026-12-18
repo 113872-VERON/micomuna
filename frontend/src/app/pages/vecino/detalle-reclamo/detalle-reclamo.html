@@ -1,7 +1,14 @@
-<a class="volver" [routerLink]="['/', slug(), 'inicio']">
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
-  Volver al inicio
-</a>
+<!-- "Volver", el número y el estado en una línea (en el celular "Volver" va en su propio renglón). -->
+<header class="titulo">
+  <a class="volver" [routerLink]="['/', slug(), 'inicio']">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+    Volver al inicio
+  </a>
+  @if (carga() === 'lista' && reclamo(); as r) {
+    <h1>Reclamo N° {{ r.numero }}</h1>
+    <app-chip-estado [estado]="r.estado" />
+  }
+</header>
 
 @switch (carga()) {
   @case ('cargando') {
@@ -22,11 +29,6 @@
   }
   @case ('lista') {
     @if (reclamo(); as r) {
-      <header class="titulo">
-        <h1>Reclamo N° {{ r.numero }}</h1>
-        <app-chip-estado [estado]="r.estado" />
-      </header>
-
       <div class="cuerpo">
       <div class="col a-estado">
       <section class="bloque" aria-labelledby="t-estado">
@@ -98,8 +100,6 @@
       </section>
       </div>
       </div>
-
-      <a class="btn sec volver-inicio" [routerLink]="['/', slug(), 'inicio']">Volver al inicio</a>
     }
   }
 }

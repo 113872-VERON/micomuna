@@ -170,7 +170,7 @@ describe('InicioVecino', () => {
       const numeros = (f: ComponentFixture<unknown>) => Array.from(el(f).querySelectorAll('a.tarjeta')).map((a) => a.textContent?.match(/N° (\d+)/)?.[1]);
       const boton = (f: ComponentFixture<unknown>, nombre: string) => Array.from(el(f).querySelectorAll<HTMLButtonElement>('nav.paginas button')).find((b) => b.textContent?.includes(nombre));
 
-      it('losOtrosReclamosVanDeASeisPorPaginaConAnteriorYSiguienteEnLugarDeVerMas', () => {
+      it('losOtrosReclamosVanDeACincoPorPaginaConAnteriorYSiguienteEnLugarDeVerMas', () => {
         const f = crear();
         const diez = Array.from({ length: 10 }, (_, i) => resumen(30 - i));
         listaPedida().flush(pagina(diez, 14));
@@ -178,21 +178,21 @@ describe('InicioVecino', () => {
         f.detectChanges();
 
         expect(botonVerMas(f)).toBeUndefined();
-        expect(numeros(f)).toEqual(['29', '28', '27', '26', '25', '24']);
+        expect(numeros(f)).toEqual(['29', '28', '27', '26', '25']);
         expect(texto(f)).toContain('Página 1 de 3');
         expect(boton(f, 'Anterior')?.disabled).toBe(true);
 
         boton(f, 'Siguiente')?.click();
         f.detectChanges();
-        // Para la página 2 faltaba uno (el 9.º de los otros recién llega con la página siguiente del servidor).
+        // Para la página 2 faltaba uno (el 10.º de los otros recién llega con la página siguiente del servidor).
         listaPedida(1).flush(pagina([resumen(20), resumen(19), resumen(18), resumen(17)], 14, 1));
         f.detectChanges();
-        expect(numeros(f)).toEqual(['23', '22', '21', '20', '19', '18']);
+        expect(numeros(f)).toEqual(['24', '23', '22', '21', '20']);
         expect(texto(f)).toContain('Página 2 de 3');
 
         boton(f, 'Siguiente')?.click();
         f.detectChanges();
-        expect(numeros(f)).toEqual(['17']);
+        expect(numeros(f)).toEqual(['19', '18', '17']);
         expect(boton(f, 'Siguiente')?.disabled).toBe(true);
 
         boton(f, 'Anterior')?.click();

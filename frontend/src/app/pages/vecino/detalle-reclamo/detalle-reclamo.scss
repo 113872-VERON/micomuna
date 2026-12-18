@@ -22,7 +22,13 @@ p { margin: 0; }
 
 .aviso-carga { color: var(--sub); }
 
-.titulo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.titulo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+// Una raya separa "Volver" del reclamo. En angosto "Volver" va en su propio renglón y la raya sobra.
+.titulo h1 { padding-left: 18px; border-left: 2px solid #c9d1d9; }
+@media (max-width: 899px) {
+  .titulo .volver { margin-right: calc(100% - 260px); }
+  .titulo h1 { padding-left: 0; border-left: 0; }
+}
 
 .bloque, .vacio {
   display: flex;
@@ -93,5 +99,4 @@ p { margin: 0; }
   .a-estado { grid-area: estado; }
   .a-datos { grid-area: datos; }
   .a-historial { grid-area: historial; }
-  .volver-inicio { align-self: flex-start; min-width: 280px; }
 }

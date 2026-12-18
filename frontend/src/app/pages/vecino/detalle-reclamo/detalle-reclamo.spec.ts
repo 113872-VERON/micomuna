@@ -376,14 +376,15 @@ describe('DetalleReclamo', () => {
     expect(el(f).querySelector('h1')?.textContent).toContain('Reclamo N° 12');
   });
 
-  it('tieneElBotonVolverAlInicioArribaYAbajo', () => {
+  it('tieneUnSoloVolverAlInicioArribaEnLaMismaLineaQueElNumero', () => {
     const f = crear();
     http.expectOne('/api/reclamos/mios/12').flush(reclamo());
     f.detectChanges();
 
     const enlaces = Array.from(el(f).querySelectorAll('a')).filter((a) => a.textContent?.includes('Volver al inicio'));
-    expect(enlaces.length).toBe(2);
-    expect(enlaces.every((a) => a.getAttribute('href') === '/salsipuedes-cordoba/inicio')).toBe(true);
+    expect(enlaces.length).toBe(1);
+    expect(enlaces[0].getAttribute('href')).toBe('/salsipuedes-cordoba/inicio');
+    expect(enlaces[0].closest('header.titulo')?.querySelector('h1')?.textContent).toContain('Reclamo N° 12');
   });
 
   it('textoLargoDelVecinoOLaComunaSeMuestraComoTextoPlano', () => {

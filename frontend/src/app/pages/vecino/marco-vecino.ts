@@ -36,7 +36,7 @@ import { TemaComunaService } from '../../tema/tema-comuna.service';
     @media (min-width: 900px) { .barra { padding-inline: max(32px, calc((100% - 1120px) / 2 + 32px)); } }
     .columna { max-width: 520px; margin: 0 auto; box-sizing: border-box; padding: 20px 16px calc(32px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 20px; }
     @media (min-width: 700px) { .columna { max-width: 720px; padding-inline: 24px; } }
-    @media (min-width: 900px) { .columna { max-width: 1120px; padding: 28px 32px 48px; } }
+    @media (min-width: 900px) { .columna { max-width: 1120px; padding: 28px 32px 24px; } }
   `,
 })
 export class MarcoVecino {
