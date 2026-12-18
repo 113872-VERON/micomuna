@@ -126,7 +126,7 @@ class AsistenteOllamaTests {
 				{ "Claro, acá va mi análisis sobre Juan Pérez...", "JSON válido" },
 				{ sugerencia("INVENTADO", "ALTA", "Tipo inexistente."), "tipo sugerido no existe" },
 				{ sugerencia("BACHE", "URGENTE", "Prioridad inválida."), "prioridad" },
-				{ sugerencia("BACHE", "ALTA", "z".repeat(301)), "justificación" },
+				{ sugerencia("BACHE", "ALTA", "z".repeat(251)), "justificación" },
 				{ "{\"tipo\":\"BACHE\"}", "Faltan campos" } };
 		for (String[] caso : casos) {
 			servidor.respuesta = chat(caso[0], "stop", 50, 5);

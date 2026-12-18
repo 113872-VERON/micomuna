@@ -1,7 +1,7 @@
 :host { display: flex; flex-direction: column; gap: 24px; font-size: 16px; --salida: cubic-bezier(0.23, 1, 0.32, 1); }
 
 .volver {
-  align-self: flex-start; min-height: 48px; margin-left: -6px; padding: 0 12px 0 4px; display: inline-flex; align-items: center; gap: 4px;
+  flex: none; min-height: 48px; margin-left: -6px; padding: 0 12px 0 4px; display: inline-flex; align-items: center; gap: 4px;
   border-radius: 14px; color: var(--tinta); font-weight: 700; text-decoration: none; touch-action: manipulation;
   transition: background-color 150ms var(--salida), transform 160ms var(--salida);
   svg { flex: none; }
@@ -12,6 +12,12 @@
 
 .titulo { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; h1 { overflow-wrap: anywhere; } }
 .titulo .acciones { margin-left: auto; }
+// Una raya separa "Volver" del reclamo. En angosto "Volver" va en su propio renglón y la raya sobra.
+.titulo h1 { padding-left: 18px; border-left: 2px solid #c9d1d9; }
+@media (max-width: 900px) {
+  .titulo .volver { margin-right: calc(100% - 260px); }
+  .titulo h1 { padding-left: 0; border-left: 0; }
+}
 
 // Tres zonas, cada una una columna: el reclamo (lo que pasó), las decisiones de la comuna y el contexto (duplicados e historial).
 // En angosto van en una columna en ese orden; de 1024 a 1399 px el contexto baja bajo el reclamo y las decisiones quedan a la derecha.
@@ -38,18 +44,38 @@
   }
 }
 .col { min-width: 0; display: flex; flex-direction: column; gap: 24px; }
+// Lado a lado, las columnas terminan a la misma altura y su contenido también: en el reclamo se estiran las fotos y el mapa;
+// en las decisiones y en el historial, el último botón baja hasta el fondo.
+@media (min-width: 1024px) {
+  .columnas { align-items: stretch; }
+  .c-reclamo > .bloque:first-child, .col:not(.c-reclamo) > :last-child { flex-grow: 1; }
+  .sub.fotos-y-lugar, .sub.fotos-y-lugar > .lugar, .decisiones > .sub.ia { flex-grow: 1; }
+  .ver-mas { margin-top: auto; }
+}
+// Solo con tres columnas: con dos, las decisiones miden lo mismo que el reclamo y el historial juntos y el botón quedaría lejísimos.
+@media (min-width: 1400px) { .decisiones > .sub.ia > .botones { margin-top: auto; } }
 
-.bloque { display: flex; flex-direction: column; gap: 10px; padding: 22px; background: #fff; border: 2px solid #c9d1d9; border-radius: 18px; min-width: 0; }
+.bloque { display: flex; flex-direction: column; gap: 8px; padding: 18px 20px; background: #fff; border: 2px solid #c9d1d9; border-radius: 18px; min-width: 0; }
 // "El reclamo" y "Decisiones de la comuna" juntan varias secciones en una sola tarjeta, separadas por una línea fina.
-.c-reclamo > .bloque, .decisiones { gap: 20px; }
-.titulo-ayuda { display: flex; align-items: center; gap: 6px; min-width: 0; h2 { margin: 0; } }
-.sub { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.bloque > .sub + .sub { padding-top: 20px; border-top: 1px solid #d9dee4; }
+.c-reclamo > .bloque, .decisiones { gap: 14px; }
+.titulo-ayuda { display: flex; align-items: center; gap: 6px; min-width: 0; h2 { margin: 0; } .al-final { margin-left: auto; } }
+.sub { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.bloque > .sub + .sub { padding-top: 14px; border-top: 1px solid #d9dee4; }
 .descartado { border-color: var(--error); background: var(--error-fondo); }
 .descartado h2 { color: var(--error); }
 
 .tipo { display: flex; gap: 8px; align-items: center; font-weight: 700; overflow-wrap: anywhere; app-icono-tipo { flex: none; color: var(--p); } }
-.texto { white-space: pre-line; overflow-wrap: anywhere; }
+.texto { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+// Con un reporte largo, la tarjeta muestra dos renglones de la descripción y uno de la referencia; el resto, en la ventana de "Ver más".
+.texto.corto { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.valor { min-width: 0; &.un-renglon { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
+.mas {
+  align-self: flex-start; min-height: 36px; margin: -4px 0; padding: 0 2px; border: 0; background: none; font: inherit; font-weight: 700; color: var(--p);
+  text-decoration: underline; text-underline-offset: 3px; cursor: pointer; touch-action: manipulation;
+  &:focus-visible { outline: 3px solid var(--p); outline-offset: 2px; border-radius: 4px; }
+}
+.completo { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.cierre { display: flex; justify-content: flex-end; margin-top: 4px; .btn { min-height: 48px; } }
 .dato { white-space: pre-line; overflow-wrap: anywhere; }
 .rotulo { display: block; font-size: 15px; font-weight: 700; color: var(--sub); }
 // Referencia, dirección y agente: el rótulo a la izquierda y el valor al lado, así ocupan una línea cada uno.
@@ -57,19 +83,82 @@
 a { color: var(--p); font-weight: 700; }
 
 // Fotos y mapa lado a lado (si hay fotos); sin fotos, el mapa ocupa todo el ancho.
-.lugar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.lugar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: stretch; }
 @media (min-width: 600px) { .lugar.con-fotos { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .fotos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .fotos li { min-width: 0; }
-.fotos li.grande { grid-column: 1 / -1; }
 .foto { aspect-ratio: 4 / 3; border-radius: 14px; }
-.grande .foto { max-height: 240px; }
+// La foto elegida en grande y, debajo, todas las del vecino para elegir cuál ver. La elegida queda marcada.
+.galeria { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+// La foto va suelta adentro del botón: es el botón el que marca el alto (3:2 como mínimo) y crece si sobra lugar.
+.galeria > .ampliar { flex: 1 0 auto; aspect-ratio: 3 / 2; .foto { position: absolute; inset: 0; aspect-ratio: auto; } }
+.miniaturas { gap: 8px; }
+.miniatura {
+  display: block; width: 100%; padding: 2px; border: 3px solid transparent; border-radius: 12px; background: none; cursor: pointer; touch-action: manipulation;
+  transition: transform 160ms var(--salida), border-color 150ms var(--salida);
+  .foto { border-radius: 6px; }
+  &:active { transform: scale(0.97); }
+  &[aria-pressed='true'] { border-color: var(--p); }
+  &:focus-visible { outline: 3px solid var(--p); outline-offset: 2px; }
+}
+// Cada miniatura tiene su propio botón de ampliar en la esquina: tocar la foto la pone en grande, tocar la marca la abre en la ventana.
+.miniaturas li { position: relative; }
+.ampliar-mini {
+  position: absolute; top: 0; right: 0; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--tinta); cursor: zoom-in; touch-action: manipulation;
+  &:focus-visible { outline: 3px solid var(--p); outline-offset: -2px; }
+}
+@media (hover: hover) and (pointer: fine) { .ampliar-mini:hover .lupa { transform: scale(1.1); } }
+@media (hover: hover) and (pointer: fine) { .miniatura:not([aria-pressed='true']):hover { border-color: #c9d1d9; } }
+@media (prefers-reduced-motion: reduce) { .miniatura:active { transform: none; } }
 .mapa { border-radius: 14px; overflow: hidden; border: 2px solid #c9d1d9; }
+
+// El mapa chico ya trae su borde: acá solo se ubica el botón encima.
+.mapa-chico { position: relative; min-height: 232px; app-mapa-ubicacion { position: absolute; inset: 0; } }
+// Tocar la foto o el mapa los amplía. La marca de la esquina lo avisa también en el celular, donde no hay hover.
+.ampliar {
+  position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: 14px; background: none; color: var(--tinta); font: inherit;
+  cursor: zoom-in; touch-action: manipulation; transition: transform 160ms var(--salida);
+  &:active { transform: scale(0.98); }
+  &:focus-visible { outline: 3px solid var(--p); outline-offset: 3px; }
+}
+// Por debajo de los créditos del mapa (z-index 1000 de Leaflet), que tienen que seguir siendo enlaces.
+.sobre-mapa { position: absolute; inset: 0; z-index: 900; border-radius: 20px; &:active { transform: none; } }
+.lupa {
+  position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: rgb(255 255 255 / 92%);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 25%); pointer-events: none; transition: transform 160ms var(--salida);
+}
+// En las miniaturas, una marca más chica: la de tamaño normal tapa la foto.
+.fotos .lupa { top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 7px; svg { width: 13px; height: 13px; } }
+.miniaturas .ampliar-mini .lupa { top: 8px; right: 8px; }
+@media (hover: hover) and (pointer: fine) { .ampliar:hover .lupa { transform: scale(1.1); } }
+@media (prefers-reduced-motion: reduce) { .ampliar:active, .ampliar:hover .lupa, .ampliar-mini:hover .lupa { transform: none; } }
 
 .vinculados { margin: 0; padding-left: 20px; }
 
 .historial { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-.historial li { display: flex; flex-direction: column; gap: 2px; padding-left: 12px; border-left: 4px solid var(--p); min-width: 0; }
+.historial li {
+  --color: #52606d; // estado: gris, porque el color ya lo lleva su etiqueta
+  display: flex; flex-direction: column; gap: 2px; padding-left: 12px; border-left: 5px solid var(--color); min-width: 0;
+  &.h-prioridad { --color: #b45309; }
+  &.h-tipo { --color: #7c3aed; }
+  &.h-ubicacion { --color: #1a9f70; }
+}
+// Abierto, el historial ocupa el mismo alto que cerrado y se desplaza en su tarjeta (ver altoHistorial). En el
+// celular se desplaza la página (un desplazamiento adentro de otro es incómodo con el dedo).
+@media (min-width: 1024px) {
+  .historial.completo { flex: none; box-sizing: border-box; height: var(--alto-historial); overflow-y: auto; overscroll-behavior: contain; padding-right: 10px; scrollbar-gutter: stable; }
+}
+// El título ordena la lista, con la misma flecha que los títulos de la tabla de reclamos: abajo, más nuevos primero.
+.orden-historial {
+  display: inline-flex; align-items: center; gap: 4px; margin: -8px; padding: 8px; border: 0; border-radius: 8px; background: transparent; color: inherit;
+  font: inherit; cursor: pointer; touch-action: manipulation; user-select: none; transition: transform 120ms var(--salida);
+  &:active { transform: scale(0.97); }
+  &:focus-visible { outline: 3px solid var(--p); outline-offset: 0; }
+}
+.flecha-orden { flex: none; font-size: 22px; transition: transform 150ms var(--salida); &.asc { transform: rotate(180deg); } }
+@media (hover: hover) and (pointer: fine) { .orden-historial:hover { background: var(--ayuda); } }
+@media (prefers-reduced-motion: reduce) { .flecha-orden { transition: none; } .orden-historial:active { transform: none; } }
+.historial:focus-visible { outline: 3px solid var(--p); outline-offset: 4px; border-radius: 4px; }
 .h-arriba { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .h-fecha { font-size: 16px; color: var(--sub); }
 .h-quien { font-size: 16px; overflow-wrap: anywhere; }
@@ -80,6 +169,9 @@ a { color: var(--p); font-weight: 700; }
 label[for] { display: block; margin-bottom: 6px; font-weight: 700; }
 select { width: 100%; box-sizing: border-box; height: 52px; padding: 0 14px; border: 2px solid var(--borde); border-radius: 12px; background: #fff; font: inherit; font-size: 18px; color: var(--tinta); }
 select[aria-invalid='true'] { border-color: var(--error); background: var(--error-fondo); }
+// El agente y el botón, en un renglón; en el celular, uno abajo del otro a todo el ancho.
+.asignar-fila { display: flex; flex-wrap: wrap; gap: 8px; .asignar-campo { flex: 1 1 190px; min-width: 0; } > .btn { flex: 0 1 auto; min-height: 52px; } > .aviso-reasignar { flex: 1 1 100%; } }
+@media (max-width: 600px) { .asignar-fila > .btn { flex: 1 1 100%; } }
 .msg-error { margin: 6px 0 0; color: var(--error); font-weight: 500; font-size: 16px; }
 .aviso-reasignar { margin: 0; padding: 10px 14px; border-radius: 14px; background: #fff4d6; border: 2px solid #e0a81b; color: #3d2a00; }
 .ok { margin: 0; font-weight: 700; color: var(--tinta); }
@@ -95,8 +187,6 @@ select[aria-invalid='true'] { border-color: var(--error); background: var(--erro
 .ia-just { white-space: pre-line; overflow-wrap: anywhere; }
 .ia-sub, .ia-aviso { font-size: 16px; color: var(--sub); overflow-wrap: anywhere; }
 .ia .botones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
-.elegir-tipo { display: flex; flex-direction: column; gap: 4px; }
-.elegir-tipo .botones { margin-top: 8px; }
 @media (max-width: 600px) { .ia .botones .btn:not(.chico) { flex: 1 1 100%; } }
 
 // Posibles duplicados en filas compactas: número, estado y datos en una línea, el botón a la derecha si entra (si no, baja
@@ -122,6 +212,13 @@ select[aria-invalid='true'] { border-color: var(--error); background: var(--erro
 .bloque > .sub.ubicar { padding: 12px; border: 2px solid #e0a81b; border-radius: 14px; }
 .bloque > .sub.ubicar + .sub { padding-top: 0; border-top: 0; }
 .ayuda-c { overflow-wrap: anywhere; }
+
+// En escritorio, botones más bajos en las decisiones: con mouse alcanzan 44 px y la tarjeta no se alarga.
+@media (min-width: 1024px) and (pointer: fine) {
+  .decisiones .btn { min-height: 44px; padding-inline: 12px; }
+  .decisiones .asignar-fila > .btn, .decisiones select { min-height: 0; height: 48px; }
+  .ia .botones { gap: 8px; }
+}
 
 // Botones de esta pantalla: la base (apretado con scale, colores con hover solo de mouse) está en .panel .btn de styles.scss.
 .ia .botones .btn, .dup-lista .btn, .titulo .btn { touch-action: manipulation; }

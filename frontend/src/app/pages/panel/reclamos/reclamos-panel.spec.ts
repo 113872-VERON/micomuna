@@ -1173,7 +1173,7 @@ describe('comuna sin mapa (sin límite cargado)', () => {
       harness.detectChanges();
 
       expect(el().querySelector('app-dialogo-cambiar-estado')).not.toBeNull();
-      expect(texto()).toContain('Reclamo N° 38 (ahora: En reparación)');
+      expect(texto()).toContain('Reclamo N° 38');
     });
 
     it('aparecenLasAccionesAlElegirYDesaparecenAlQuitar', async () => {
@@ -1265,10 +1265,10 @@ describe('comuna sin mapa (sin límite cargado)', () => {
       harness.detectChanges();
       boton('Cambiar estado').click();
       harness.detectChanges();
-      const radio = Array.from(el().querySelectorAll('app-dialogo-cambiar-estado label.opcion')).find((l) => l.textContent?.trim() === 'En reparación')?.querySelector('input') as HTMLInputElement;
-      radio.click();
+      const opcion = Array.from(el().querySelectorAll('app-dialogo-cambiar-estado button.opcion')).find((b) => b.textContent?.trim() === 'En reparación') as HTMLButtonElement;
+      opcion.click();
       harness.detectChanges();
-      (Array.from(el().querySelectorAll('app-dialogo-cambiar-estado button')).find((b) => b.textContent?.trim() === 'Cambiar estado') as HTMLButtonElement).click();
+      (Array.from(el().querySelectorAll('app-dialogo-cambiar-estado button')).find((b) => b.textContent?.trim() === 'Guardar') as HTMLButtonElement).click();
 
       const pedido: TestRequest = http.expectOne('/api/panel/reclamos/cambios-de-estado');
       expect(pedido.request.body).toEqual({ numeros: [37], estado: 'EN_REPARACION' });

@@ -94,6 +94,42 @@ export function textoDeTiempo(horas: number | null | undefined): string {
   return `${UN_DECIMAL.format(horas)} ${horas === 1 ? 'hora' : 'horas'}`;
 }
 
+const DIAS_FIJO = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+export const DECIMAL = UN_DECIMAL;
+
+// Medianas de días: siempre con un decimal y la palabra "días" ("1,8 días"). Sin datos, lo dice.
+export function numeroDeDias(dias: number): string {
+  return DIAS_FIJO.format(dias);
+}
+
+export function textoDeDias(dias: number | null | undefined): string {
+  return dias === null || dias === undefined || !Number.isFinite(dias) ? 'Sin datos' : `${DIAS_FIJO.format(dias)} días`;
+}
+
+// "1 sugerencia", "47 sugerencias"
+export function plural(n: number, uno: string, varios: string): string {
+  return `${ENTERO.format(n)} ${n === 1 ? uno : varios}`;
+}
+
+// Porcentaje entero de una parte sobre el total; null si no hay total.
+export function porcentaje(parte: number, total: number): number | null {
+  return total > 0 ? Math.round((parte / total) * 100) : null;
+}
+
+// Del primer día del mes de hoy hasta hoy.
+export function esteMes(hoy: string): { desde: string; hasta: string } {
+  const m = /^(\d{4})-(\d{2})-/.exec(hoy);
+  return { desde: m ? `${m[1]}-${m[2]}-01` : hoy, hasta: hoy };
+}
+
+// "Del 9/11 al 8/12/2026, comparado con los 30 días anteriores (10/10 al 8/11)."
+export function textoDeComparacion(desde: string, hasta: string, dias: number, anteriorDesde: string, anteriorHasta: string): string {
+  const mismoAnio = desde.slice(0, 4) === hasta.slice(0, 4);
+  const inicio = mismoAnio ? diaYMes(desde) : fechaCorta(desde);
+  const largo = dias === 1 ? 'el día anterior' : `los ${dias} días anteriores`;
+  return `Del ${inicio} al ${fechaCorta(hasta)}, comparado con ${largo} (${textoDeSemana(anteriorDesde, anteriorHasta)}).`;
+}
+
 // Ancho de una barra (0 a 100) respecto de la mayor. Con todo en 0 no hay barra.
 export function anchoDeBarra(cantidad: number, maximo: number): number {
   return maximo > 0 && cantidad > 0 ? Math.max(2, Math.round((cantidad / maximo) * 100)) : 0;

@@ -175,7 +175,7 @@ public class AnalisisIaService {
 	}
 
 	// Convierte el resultado en la fila a guardar. Una HECHA se vuelve a validar contra el catálogo: lo que devuelve un
-	// proveedor no se guarda sin revisar (tipo existente, prioridad presente, justificación de 1 a 300 caracteres).
+	// proveedor no se guarda sin revisar (tipo existente, prioridad presente, justificación de 1 a MAXIMO_JUSTIFICACION caracteres).
 	private SugerenciaIa aFila(ReclamoRegistrado reclamo, PedidoIa pedido, ResultadoIa resultado) {
 		Long comunaId = reclamo.comunaId();
 		Long reclamoId = reclamo.reclamoId();

@@ -11,7 +11,7 @@ public sealed interface ResultadoIa {
 	record Hecha(String tipo, PrioridadIa prioridad, String justificacion, Long tokensEntrada, Long tokensSalida)
 			implements ResultadoIa {
 
-		public static final int MAXIMO_JUSTIFICACION = 300;
+		public static final int MAXIMO_JUSTIFICACION = 250;
 
 		// La justificación es texto que escribió un modelo: antes de guardarla se le sacan los caracteres de control y los de
 		// formato invisibles (saltos de línea, tabulaciones, marcas de dirección del texto, etc.; los espacios normales se

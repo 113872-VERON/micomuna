@@ -33,18 +33,16 @@ h1:focus-visible { outline: 4px solid #1d4ed8; outline-offset: 4px; }
 .tarjetas-rol { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 @media (min-width: 1024px) { .tarjetas-rol { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
-// Cada rol es una tarjeta seleccionable: se toca toda la caja. El radio es nativo (y queda invisible sobre la tarjeta):
-// así las flechas del teclado, el foco y los lectores de pantalla funcionan como en cualquier grupo de opciones.
+// Cada rol es una tarjeta seleccionable (un botón con aria-pressed): se toca toda la caja y Tab pasa por cada una.
 .rol-op {
   position: relative; margin: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-height: 44px; padding: 14px 14px 16px; box-sizing: border-box;
-  border: 2px solid #cbd2d9; border-radius: 14px; background: #fff; font-weight: 400; cursor: pointer; touch-action: manipulation; user-select: none;
+  border: 2px solid #cbd2d9; border-radius: 14px; background: #fff; color: var(--tinta); font: inherit; font-weight: 400; text-align: left; cursor: pointer; touch-action: manipulation; user-select: none;
   transition: border-color 150ms var(--salida), background-color 150ms var(--salida), transform 160ms var(--salida);
-  input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
   &:active { transform: scale(0.98); }
-  &:has(input:checked) { border-color: var(--p); background: var(--ayuda); }
-  &:has(input:focus-visible) { outline: 3px solid var(--p); outline-offset: 2px; }
+  &[aria-pressed='true'] { border-color: var(--p); background: var(--ayuda); }
+  &:focus-visible { outline: 3px solid var(--p); outline-offset: 2px; }
 }
-@media (hover: hover) and (pointer: fine) { .rol-op:not(:has(input:checked)):hover { background: #f5f7fa; } }
+@media (hover: hover) and (pointer: fine) { .rol-op:not([aria-pressed='true']):hover { background: #f5f7fa; } }
 .icono-rol {
   flex: none; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%;
   background: color-mix(in srgb, var(--p) 12%, white); color: var(--p);
@@ -56,8 +54,8 @@ h1:focus-visible { outline: 4px solid #1d4ed8; outline-offset: 4px; }
   background: var(--p); color: #fff; opacity: 0; transform: scale(0.8); transition: opacity 150ms var(--salida), transform 150ms var(--salida);
   .material-symbols-outlined { font-size: 18px; font-weight: 700; }
 }
-.rol-op:has(input:checked) .tilde { opacity: 1; transform: none; }
-.roles.con-error .rol-op:not(:has(input:checked)) { border-color: var(--error); }
+.rol-op[aria-pressed='true'] .tilde { opacity: 1; transform: none; }
+.roles.con-error .rol-op:not([aria-pressed='true']) { border-color: var(--error); }
 
 .fin { justify-content: flex-end; }
 

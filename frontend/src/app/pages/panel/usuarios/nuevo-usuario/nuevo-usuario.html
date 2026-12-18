@@ -72,17 +72,16 @@
           </div>
         </div>
 
-        <!-- Radios nativos dentro de tarjetas: las flechas del teclado mueven la elección dentro del grupo y Tab entra y sale una sola vez. -->
-        <fieldset class="roles" role="radiogroup" aria-required="true" [class.con-error]="c.rol.touched && c.rol.invalid" [attr.aria-describedby]="c.rol.touched && c.rol.invalid ? 'error-nuevo-rol' : null">
+        <!-- Las tarjetas son botones y no radios para recorrerlas de a una con Tab, como en las ventanas del panel. -->
+        <fieldset class="roles" [class.con-error]="c.rol.touched && c.rol.invalid" [attr.aria-describedby]="c.rol.touched && c.rol.invalid ? 'error-nuevo-rol' : null">
           <legend>¿Qué va a hacer?</legend>
           <div class="tarjetas-rol">
             @for (r of roles; track r.clave) {
-              <label class="rol-op">
-                <input type="radio" name="rol" formControlName="rol" [value]="r.clave" [attr.value]="r.clave" />
+              <button type="button" class="rol-op" [attr.data-rol]="r.clave" [attr.aria-pressed]="rolElegido() === r.clave" (click)="c.rol.setValue(r.clave)">
                 <span class="icono-rol" aria-hidden="true"><span class="material-symbols-outlined">{{ r.icono }}</span></span>
                 <span class="texto-rol"><b>{{ r.nombre }}</b><small>{{ r.descripcion }}</small></span>
                 <span class="tilde" aria-hidden="true"><span class="material-symbols-outlined">check</span></span>
-              </label>
+              </button>
             }
           </div>
           @if (c.rol.touched && c.rol.invalid) {

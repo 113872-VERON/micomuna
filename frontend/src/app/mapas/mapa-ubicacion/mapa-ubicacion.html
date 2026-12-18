@@ -1,4 +1,4 @@
-<div class="mapa" [class.fijo]="!interactivo()" role="group" [attr.aria-label]="etiqueta()">
+<div class="mapa" [class.completo]="altura() === '100%'" [class.fijo]="!interactivo()" [class.llena]="anclado()" role="group" [attr.aria-label]="etiqueta()">
   <div #lienzo class="lienzo" [style.height]="altura()"></div>
   @if (mostrarCartel()) {
     <div class="chip" aria-hidden="true">
@@ -7,7 +7,9 @@
     </div>
   }
   <!-- La punta del pin queda justo en el centro: ese es el punto que se reporta. -->
-  <div class="pin" aria-hidden="true">
-    <svg viewBox="0 0 24 29" fill="none"><path d="M12 28s9-8 9-16A9 9 0 1 0 3 12c0 8 9 16 9 16z" fill="currentColor" stroke="#fff" stroke-width="2" /><circle cx="12" cy="12" r="3.6" fill="#fff" /></svg>
-  </div>
+  @if (!anclado()) {
+    <div class="pin" aria-hidden="true">
+      <svg viewBox="0 0 24 29" fill="none"><path d="M12 28s9-8 9-16A9 9 0 1 0 3 12c0 8 9 16 9 16z" fill="currentColor" stroke="#fff" stroke-width="2" /><circle cx="12" cy="12" r="3.6" fill="#fff" /></svg>
+    </div>
+  }
 </div>

@@ -260,6 +260,60 @@ class OpenApiTests {
 				.andExpect(jsonPath(esquema + ".usuarios.items['$ref']").value("#/components/schemas/UsuarioComunaDto"));
 	}
 
+	// MC-102: las métricas ampliadas coinciden con docs/api/openapi.yaml (mismos campos y mismos nombres que usa el frontend).
+	@Test
+	void lasMetricasAmpliadasCoincidenConElContrato() throws Exception {
+		String esquemas = "$.components.schemas.";
+		mockMvc.perform(get("/v3/api-docs"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.paths['/api/panel/metricas'].get.operationId").value("metricasDelPanel"))
+				.andExpect(jsonPath("$.paths['/api/panel/metricas'].get.parameters[*].name")
+						.value(org.hamcrest.Matchers.containsInAnyOrder("desde", "hasta")))
+				.andExpect(jsonPath(esquemas + "MetricasDto.properties.keys()").value(org.hamcrest.Matchers.containsInAnyOrder(
+						"desde", "hasta", "dias", "reclamosDelPeriodo", "resueltos", "tiempoPromedioResolucionHoras", "sinAsignar",
+						"porTipo", "porSemana", "tasaResolucion", "medianaDiasHastaAsignar", "medianaDiasHastaResolver", "anterior",
+						"pendientes", "resolucionPorTipo", "descartesPorMotivo", "porAgente", "ia")))
+				.andExpect(jsonPath(esquemas + "MetricasDto.required").value(org.hamcrest.Matchers.hasItems("tasaResolucion",
+						"medianaDiasHastaAsignar", "medianaDiasHastaResolver", "anterior", "pendientes", "resolucionPorTipo",
+						"descartesPorMotivo", "porAgente", "ia")))
+				.andExpect(jsonPath(esquemas + "MetricasDto.properties.anterior['$ref']").value("#/components/schemas/ResumenPeriodoDto"))
+				.andExpect(jsonPath(esquemas + "MetricasDto.properties.pendientes['$ref']").value("#/components/schemas/PendientesDto"))
+				.andExpect(jsonPath(esquemas + "MetricasDto.properties.ia['$ref']").value("#/components/schemas/PrecisionIaDto"))
+				.andExpect(jsonPath(esquemas + "MetricasDto.properties.resolucionPorTipo.items['$ref']")
+						.value("#/components/schemas/ResolucionPorTipoDto"))
+				.andExpect(jsonPath(esquemas + "MetricasDto.properties.descartesPorMotivo.items['$ref']")
+						.value("#/components/schemas/DescartePorMotivoDto"))
+				.andExpect(jsonPath(esquemas + "MetricasDto.properties.porAgente.items['$ref']")
+						.value("#/components/schemas/MetricasAgenteDto"))
+				.andExpect(jsonPath(esquemas + "ResumenPeriodoDto.properties.keys()").value(org.hamcrest.Matchers.containsInAnyOrder(
+						"desde", "hasta", "reclamosDelPeriodo", "resueltos", "tasaResolucion", "medianaDiasHastaAsignar",
+						"medianaDiasHastaResolver")))
+				.andExpect(jsonPath(esquemas + "PendientesDto.properties.keys()")
+						.value(org.hamcrest.Matchers.containsInAnyOrder("porEstado", "porAntiguedad", "masAntiguo")))
+				.andExpect(jsonPath(esquemas + "PendientesPorEstadoDto.properties.keys()")
+						.value(org.hamcrest.Matchers.containsInAnyOrder("RECIBIDO", "ASIGNADO", "EN_REPARACION")))
+				.andExpect(jsonPath(esquemas + "TramoAntiguedadDto.properties.keys()")
+						.value(org.hamcrest.Matchers.containsInAnyOrder("tramo", "cantidad")))
+				.andExpect(jsonPath(esquemas + "ReclamoMasAntiguoDto.properties.keys()")
+						.value(org.hamcrest.Matchers.containsInAnyOrder("numero", "estado", "dias")))
+				.andExpect(jsonPath(esquemas + "ResolucionPorTipoDto.properties.keys()")
+						.value(org.hamcrest.Matchers.containsInAnyOrder("tipo", "tipoNombre", "resueltos", "medianaDias")))
+				.andExpect(jsonPath(esquemas + "DescartePorMotivoDto.properties.keys()")
+						.value(org.hamcrest.Matchers.containsInAnyOrder("motivo", "motivoNombre", "cantidad")))
+				.andExpect(jsonPath(esquemas + "DescartePorMotivoDto.properties.motivo.enum").value(org.hamcrest.Matchers
+						.contains("DUPLICADO", "NO_ES_DE_LA_COMUNA", "NO_SE_PUEDE_ATENDER", "OTRO")))
+				.andExpect(jsonPath(esquemas + "MetricasAgenteDto.properties.keys()").value(org.hamcrest.Matchers
+						.containsInAnyOrder("id", "nombre", "enCurso", "resueltos", "medianaDiasReparacion")))
+				.andExpect(jsonPath(esquemas + "PrecisionIaDto.properties.keys()")
+						.value(org.hamcrest.Matchers.containsInAnyOrder("tipo", "prioridad", "duplicados")))
+				.andExpect(jsonPath(esquemas + "PrecisionIaTipoDto.properties.keys()")
+						.value(org.hamcrest.Matchers.containsInAnyOrder("aceptados", "corregidos")))
+				.andExpect(jsonPath(esquemas + "PrecisionIaPrioridadDto.properties.keys()")
+						.value(org.hamcrest.Matchers.containsInAnyOrder("iguales", "distintas")))
+				.andExpect(jsonPath(esquemas + "PrecisionIaDuplicadosDto.properties.keys()")
+						.value(org.hamcrest.Matchers.containsInAnyOrder("vinculados", "nuevos")));
+	}
+
 	@Test
 	void losEndpointsPublicosNoDocumentan401() throws Exception {
 		mockMvc.perform(get("/v3/api-docs"))

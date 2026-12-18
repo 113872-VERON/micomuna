@@ -215,8 +215,8 @@ describe('Reportar un problema', () => {
     await esperar();
   }
   function elegirTipo(nombre: string) {
-    const opcion = Array.from(el().querySelectorAll<HTMLElement>('label.tipo')).find((l) => l.textContent?.includes(nombre));
-    opcion!.querySelector('input')!.click();
+    const opcion = Array.from(el().querySelectorAll<HTMLElement>('button.tipo')).find((l) => l.textContent?.includes(nombre));
+    opcion!.click();
     harness.detectChanges();
   }
   function escribir(selector: string, valor: string) {
@@ -296,7 +296,7 @@ describe('Reportar un problema', () => {
       historial().back();
       await esperar();
       expect(url()).toBe(`${BASE}/que-paso`);
-      expect(el().querySelector('label.tipo.sel')?.textContent).toContain('Bache o calle rota');
+      expect(el().querySelector('button.tipo.sel')?.textContent).toContain('Bache o calle rota');
       expect((el().querySelector('#descripcion') as HTMLTextAreaElement).value).toBe('Hay un pozo grande frente a la panadería.');
       // No se pidieron los tipos de nuevo: la pantalla es la misma.
       http.expectNone(URL_TIPOS);
@@ -462,16 +462,16 @@ describe('Reportar un problema', () => {
       await abrir();
 
       expect(titulo()).toBe('¿Qué pasó?');
-      const opciones = Array.from(el().querySelectorAll<HTMLElement>('label.tipo'));
+      const opciones = Array.from(el().querySelectorAll<HTMLElement>('button.tipo'));
       expect(opciones.map((o) => o.textContent?.trim())).toEqual(TIPOS.map((t) => t.nombre));
-      expect(opciones.every((o) => o.querySelector('svg') && o.querySelector('input[type="radio"]'))).toBe(true);
+      expect(opciones.every((o) => o.querySelector('svg') && o.tabIndex === 0 && o.getAttribute('aria-pressed') === 'false')).toBe(true);
     });
 
     it('elegirUnTipoLoMarcaComoElegido', async () => {
       await abrir();
       elegirTipo('Luz apagada');
 
-      expect(Array.from(el().querySelectorAll('label.tipo.sel')).map((o) => o.textContent?.trim())).toEqual(['Luz apagada']);
+      expect(Array.from(el().querySelectorAll('button.tipo.sel')).map((o) => o.textContent?.trim())).toEqual(['Luz apagada']);
     });
 
     it('sinTipoNiDescripcionNoAvanzaYDiceQueHacer', async () => {
@@ -482,7 +482,7 @@ describe('Reportar un problema', () => {
       expect(texto()).toContain('Elegí qué tipo de problema es.');
       expect(texto()).toContain('Contanos qué pasa, así la comuna puede ayudarte.');
       expect(el().querySelectorAll('[role="alert"]').length).toBe(2);
-      expect(document.activeElement?.getAttribute('name')).toBe('tipo');
+      expect(document.activeElement).toBe(el().querySelector('button.tipo'));
     });
 
     it('unosEspaciosNoCuentanComoDescripcion', async () => {
@@ -513,7 +513,7 @@ describe('Reportar un problema', () => {
       await tocar('Probar de nuevo');
       http.expectOne(URL_TIPOS).flush(TIPOS);
       await esperar();
-      expect(el().querySelectorAll('label.tipo').length).toBe(6);
+      expect(el().querySelectorAll('button.tipo').length).toBe(6);
     });
 
     it('siElServidorNoMandaTiposLoExplicaEnLugarDeQuedarseTrabado', async () => {
@@ -526,7 +526,7 @@ describe('Reportar un problema', () => {
       await tocar('Probar de nuevo');
       http.expectOne(URL_TIPOS).flush(TIPOS);
       await esperar();
-      expect(el().querySelectorAll('label.tipo').length).toBe(6);
+      expect(el().querySelectorAll('button.tipo').length).toBe(6);
     });
 
     it('conTodoCompletoPasaALasFotosYLlevaElFocoAlTitulo', async () => {
@@ -783,7 +783,7 @@ describe('Reportar un problema', () => {
 
       await tocar('Cambiar el tipo');
       expect(url()).toBe(`${BASE}/que-paso`);
-      expect(el().querySelector('label.tipo.sel')?.textContent).toContain('Bache o calle rota');
+      expect(el().querySelector('button.tipo.sel')?.textContent).toContain('Bache o calle rota');
 
       await siguiente();
       await tocar('Siguiente');
@@ -999,7 +999,7 @@ describe('Reportar un problema', () => {
       await tocar('Reportar otro problema');
 
       expect(url()).toBe(`${BASE}/que-paso`);
-      expect(el().querySelector('label.tipo.sel')).toBeNull();
+      expect(el().querySelector('button.tipo.sel')).toBeNull();
       expect((el().querySelector('#descripcion') as HTMLTextAreaElement).value).toBe('');
       http.expectNone(URL_TIPOS);
     });

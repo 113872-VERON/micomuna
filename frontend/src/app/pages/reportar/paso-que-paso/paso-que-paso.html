@@ -1,7 +1,8 @@
 <form class="formulario" [formGroup]="b.form" (ngSubmit)="siguiente()" novalidate>
   <h1 tabindex="-1">¿Qué pasó?</h1>
 
-  <fieldset class="grupo">
+  <!-- Los tipos son botones y no radios para recorrerlos de a uno con Tab, como en el resto de la aplicación. -->
+  <fieldset class="grupo" [attr.aria-describedby]="tipo.touched && tipo.invalid ? 'error-tipo' : null">
     <legend class="sub">Tocá el tipo de problema.</legend>
     @if (b.cargandoTipos()) {
       <p class="cargando" role="status">Cargando los tipos de problema…</p>
@@ -20,17 +21,10 @@
     } @else {
       <div class="tipos" [class.error]="tipo.touched && tipo.invalid">
         @for (t of b.tipos(); track t.codigo) {
-          <label class="tipo" [class.sel]="tipo.value === t.codigo">
-            <input
-              type="radio"
-              formControlName="tipo"
-              name="tipo"
-              [value]="t.codigo"
-              [attr.aria-describedby]="tipo.touched && tipo.invalid ? 'error-tipo' : null"
-            />
+          <button type="button" class="tipo" [class.sel]="tipo.value === t.codigo" [attr.aria-pressed]="tipo.value === t.codigo" (click)="elegir(t.codigo)">
             <span class="ic"><app-icono-tipo [codigo]="t.codigo" /></span>
             <span class="nombre">{{ t.nombre }}</span>
-          </label>
+          </button>
         }
       </div>
       @if (tipo.touched && tipo.invalid) {

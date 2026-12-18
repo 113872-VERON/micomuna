@@ -336,8 +336,8 @@
 </div>
 
 @if (dialogo() === 'estado') {
-  <app-dialogo-cambiar-estado [reclamos]="elegidosEnDialogo()" [agentes]="agentes()" [agentesFallo]="errorAgentes()" [slug]="slug()" (reintentarAgentes)="cargarAgentes()" (cerrar)="cerrarDialogo()" (aplicado)="alAplicar()" />
+  <app-dialogo-cambiar-estado [mostrarNumero]="true" [reclamos]="elegidosEnDialogo()" [agentes]="agentes()" [agentesFallo]="errorAgentes()" [slug]="slug()" (reintentarAgentes)="cargarAgentes()" (cerrar)="cerrarDialogo()" (aplicado)="alAplicar()" />
 }
 @if (dialogo() === 'descarte') {
-  <app-dialogo-descartar [reclamos]="elegidosEnDialogo()" (cerrar)="cerrarDialogo()" (aplicado)="alAplicar()" />
+  <app-dialogo-descartar [mostrarNumero]="true" [reclamos]="elegidosEnDialogo()" (cerrar)="cerrarDialogo()" (aplicado)="alAplicar()" />
 }

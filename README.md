@@ -18,7 +18,7 @@ Proyecto final de la Tecnicatura Universitaria en Programación (UTN FRC Córdob
 backend/    API en Spring Boot (paquete com.micomuna)
 frontend/   Aplicación Angular
 db/         docker-compose.yml de Oracle y variables de ejemplo
-docs/       análisis funcional (docs/analisis) y contrato de la API (docs/api)
+docs/       contrato de la API (docs/api), pruebas, Postman y riesgos de seguridad
 ```
 
 ## Levantar el entorno desde cero

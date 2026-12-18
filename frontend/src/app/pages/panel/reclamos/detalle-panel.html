@@ -1,10 +1,10 @@
-<a class="volver" [routerLink]="['/', slug(), 'panel', 'reclamos']">
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
-  Volver a los reclamos
-</a>
-
-@if (reclamo(); as r) {
-  <header class="titulo">
+<!-- Todo en una línea: el espacio de arriba es para el reclamo. Sin reclamo (cargando o con error) queda solo el enlace. -->
+<header class="titulo">
+  <a class="volver" [routerLink]="['/', slug(), 'panel', 'reclamos']">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+    Volver a los reclamos
+  </a>
+  @if (reclamo(); as r) {
     <h1>Reclamo N° {{ r.numero }}</h1>
     <app-chip-estado [estado]="r.estado" />
     @if (aConfirmar()) {
@@ -14,21 +14,25 @@
       <button type="button" class="btn pri chico" (click)="dialogo.set('estado')">Cambiar estado</button>
       <button type="button" class="btn sec chico peligro" [disabled]="sinDescarte() !== null" [attr.title]="sinDescarte()" (click)="abrirDescarte()">Descartar</button>
     </div>
-  </header>
+  }
+</header>
 
-
+@if (reclamo(); as r) {
   <div class="columnas">
     <div class="col c-reclamo">
       <div class="bloque">
       <section class="sub" aria-labelledby="t-reclamo">
         <h2 id="t-reclamo">Qué reportó el vecino</h2>
         <p class="tipo"><app-icono-tipo [codigo]="r.tipo" [tamano]="24" />{{ r.tipoNombre }}</p>
-        <app-texto-recortable class="texto" [texto]="r.descripcion" [lineas]="6" [umbral]="320" />
+        <p class="texto" [class.corto]="reporteLargo()">{{ r.descripcion }}</p>
         @if (r.referencia) {
-          <p class="dato"><span class="rotulo">Referencia</span>&ngsp;{{ r.referencia }}</p>
+          <p class="dato"><span class="rotulo">Referencia</span>&ngsp;<span class="valor" [class.un-renglon]="reporteLargo()">{{ r.referencia }}</span></p>
         }
-        <p class="dato"><span class="rotulo">Dirección</span>&ngsp;{{ r.direccion || 'Sin dirección' }}</p>
+        <p class="dato"><span class="rotulo">Dirección</span>&ngsp;<span class="valor" [class.un-renglon]="reporteLargo()">{{ r.direccion || 'Sin dirección' }}</span></p>
         <p class="dato"><span class="rotulo">Agente</span>&ngsp;{{ r.agente?.nombre || 'Sin asignar' }}</p>
+        @if (reporteLargo()) {
+          <button type="button" class="mas" aria-haspopup="dialog" aria-label="Ver más de lo que reportó el vecino" (click)="viendoReporte.set(true)">Ver más</button>
+        }
       </section>
 
       @if (aConfirmar()) {
@@ -68,26 +72,38 @@
         </section>
       }
 
-      <section class="sub" aria-labelledby="t-fotos">
+      <section class="sub fotos-y-lugar" aria-labelledby="t-fotos">
         <h2 id="t-fotos">Fotos y lugar</h2>
         @if (ubicado()) {
           <p class="ok" role="status">Guardamos la ubicación del reclamo.</p>
         }
         <div class="lugar" [class.con-fotos]="fotosDelVecino().length > 0">
-        @if (fotosDelVecino().length > 0) {
-          <ul class="fotos">
-            @for (f of fotosDelVecino(); track f.id; let primera = $first) {
-              <li [class.grande]="primera">
-                <app-foto-reclamo class="foto" origen="panel" [numero]="r.numero" [idFoto]="f.id" [alt]="'Foto ' + f.orden + ' que subió el vecino'" />
-              </li>
+        @if (fotoGrande(); as g) {
+          <div class="galeria">
+            <button type="button" class="ampliar" [attr.aria-label]="'Ampliar: foto ' + g.orden + ' que subió el vecino'" (click)="ampliarFoto(fotosDelVecino(), fotosDelVecino().indexOf(g), $event)">
+              <app-foto-reclamo class="foto" origen="panel" [numero]="r.numero" [idFoto]="g.id" [alt]="'Foto ' + g.orden + ' que subió el vecino'" />
+              <span class="lupa" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" /></svg></span>
+            </button>
+            @if (fotosDelVecino().length > 1) {
+              <ul class="fotos miniaturas" aria-label="Elegir qué foto ver en grande">
+                @for (f of fotosDelVecino(); track f.id) {
+                  <li>
+                    <button type="button" class="miniatura" [attr.aria-label]="'Ver en grande: foto ' + f.orden" [attr.aria-pressed]="f.id === g.id" (click)="fotoElegida.set(f.id)">
+                      <app-foto-reclamo class="foto" origen="panel" [numero]="r.numero" [idFoto]="f.id" alt="" />
+                    </button>
+                    <button type="button" class="ampliar-mini" [attr.aria-label]="'Ampliar: foto ' + f.orden + ' que subió el vecino'" (click)="ampliarFoto(fotosDelVecino(), $index, $event)"><span class="lupa" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" /></svg></span></button>
+                  </li>
+                }
+              </ul>
             }
-          </ul>
+          </div>
         } @else {
           <p class="ayuda-c">El vecino no subió fotos.</p>
         }
         @if (vistaMapa(); as vista) {
-          <div class="mapa">
-            <app-mapa-ubicacion [vista]="vista" [interactivo]="false" altura="300px" etiqueta="Mapa con el lugar del reclamo" (falla)="sinMapa.set(true)" />
+          <div class="mapa-chico">
+            <app-mapa-ubicacion [vista]="vista" [interactivo]="false" altura="100%" etiqueta="Mapa con el lugar del reclamo" (falla)="sinMapa.set(true)" />
+            <button type="button" class="ampliar sobre-mapa" aria-label="Ampliar el mapa" (click)="ampliarMapa($event)"><span class="lupa" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" /></svg></span></button>
           </div>
         }
         </div>
@@ -111,7 +127,12 @@
           <h2 id="t-trabajo-fotos">Fotos del trabajo</h2>
           <ul class="fotos">
             @for (f of fotosDelTrabajo(); track f.id) {
-              <li><app-foto-reclamo class="foto" origen="panel" [numero]="r.numero" [idFoto]="f.id" [alt]="'Foto ' + f.orden + ' del trabajo'" /></li>
+              <li>
+                <button type="button" class="ampliar" [attr.aria-label]="'Ampliar: foto ' + f.orden + ' del trabajo'" (click)="ampliarFoto(fotosDelTrabajo(), $index, $event)">
+                  <app-foto-reclamo class="foto" origen="panel" [numero]="r.numero" [idFoto]="f.id" [alt]="'Foto ' + f.orden + ' del trabajo'" />
+                  <span class="lupa" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" /></svg></span>
+                </button>
+              </li>
             }
           </ul>
         </section>
@@ -149,9 +170,9 @@
           @if (agentes().length === 0) {
             <app-sin-agentes [fallo]="errorAgentes()" [slug]="slug()" (reintentar)="recargarAgentes()" />
           } @else {
-            <div>
-              <label for="agente-asignar">Agente</label>
-              <select id="agente-asignar" [disabled]="aConfirmar()" [attr.aria-invalid]="errorAgenteElegido() ? 'true' : null"
+            <div class="asignar-fila">
+            <div class="asignar-campo">
+              <select id="agente-asignar" class="lista-larga" aria-labelledby="t-asignar" [disabled]="aConfirmar()" [attr.aria-invalid]="errorAgenteElegido() ? 'true' : null"
                 [attr.aria-describedby]="errorAgenteElegido() ? 'error-agente-asignar' : aConfirmar() ? 'aviso-ubicar' : null" (change)="elegirAgente($event)">
                 <option value="" [selected]="agenteElegido() === null">Elegí un agente</option>
                 @for (a of agentes(); track a.id) {
@@ -175,6 +196,7 @@
                 {{ asignando() ? 'Guardando…' : textoBotonAsignar() }}
               </button>
             }
+            </div>
           }
           @if (errorAsignar(); as m) {
             <div class="caja-error" role="alert">{{ m }}</div>
@@ -189,6 +211,7 @@
         <div class="titulo-ayuda">
           <h2 id="t-prioridad">Prioridad</h2>
           <app-ayuda-info tema="la prioridad" [texto]="ayudaPrioridad()" />
+          <app-chip-prioridad class="al-final" [prioridad]="r.prioridad" />
         </div>
         <app-control-prioridad [numero]="r.numero" [prioridad]="r.prioridad" [cerrado]="estaCerrado()" (actualizado)="reclamo.set($event)" (desactualizado)="reintentar()" />
       </section>
@@ -233,43 +256,23 @@
           }
 
           @if (!estaCerrado()) {
-            @if (pendiente() && !eligiendoTipo()) {
+            @if (pendiente()) {
               <div class="botones">
                 <button type="button" class="btn pri" [disabled]="guardandoTipo()" (click)="aceptarSugerencia()">
                   {{ guardandoTipo() ? 'Guardando…' : 'Aceptar ' + s.tipoSugeridoNombre }}
                 </button>
-                <button type="button" class="btn sec" [disabled]="guardandoTipo()" (click)="mantenerTipo()">Mantener {{ r.tipoNombre }}</button>
                 <button type="button" class="btn sec" [disabled]="guardandoTipo()" (click)="abrirElegirTipo()">Elegir otro tipo</button>
-              </div>
-            } @else if (eligiendoTipo()) {
-              <div class="elegir-tipo">
-                @if (errorTipos()) {
-                  <p class="msg-error" role="alert">No pudimos cargar los tipos.</p>
-                  <button type="button" class="btn sec chico" (click)="cargarTipos()">Reintentar</button>
-                } @else {
-                  <label for="tipo-ia">Tipo de problema</label>
-                  <select id="tipo-ia" [attr.aria-invalid]="errorTipoElegido() ? 'true' : null"
-                    [attr.aria-describedby]="errorTipoElegido() ? 'error-tipo-ia' : null" (change)="elegirTipo($event)">
-                    <option value="" [selected]="!tipoElegido()">Elegí un tipo</option>
-                    @for (t of tipos(); track t.codigo) {
-                      <option [value]="t.codigo" [selected]="tipoElegido() === t.codigo">{{ t.nombre }}</option>
-                    }
-                  </select>
-                  @if (errorTipoElegido(); as m) {
-                    <p id="error-tipo-ia" class="msg-error" role="alert">{{ m }}</p>
-                  }
-                  <div class="botones">
-                    <button type="button" class="btn pri" [disabled]="guardandoTipo()" (click)="guardarTipoElegido()">{{ guardandoTipo() ? 'Guardando…' : 'Guardar' }}</button>
-                    <button type="button" class="btn sec" [disabled]="guardandoTipo()" (click)="cancelarElegirTipo()">Cancelar</button>
-                  </div>
-                }
               </div>
             } @else {
               <div class="botones">
-                <button type="button" class="btn sec chico" [disabled]="guardandoTipo()" (click)="abrirElegirTipo()">Cambiar tipo</button>
+                <button type="button" class="btn sec chico abrir-tipo" [disabled]="guardandoTipo()" (click)="abrirElegirTipo()">Cambiar tipo</button>
               </div>
             }
-            @if (errorTipo(); as m) {
+            @if (eligiendoTipo()) {
+              <app-dialogo-elegir titulo="Cambiar tipo" leyenda="Tipo de problema" textoFalta="Elegí un tipo." dibujo="tipo"
+                [opciones]="opcionesDeTipo()" [errorCarga]="errorTipos() ? 'No pudimos cargar los tipos.' : null" [guardando]="guardandoTipo()" [error]="errorTipo()"
+                (guardar)="guardarTipo($event)" (reintentar)="cargarTipos()" (cerrar)="cancelarElegirTipo()" />
+            } @else if (errorTipo(); as m) {
               <div class="caja-error" role="alert">{{ m }}</div>
             }
           }
@@ -336,20 +339,26 @@
       }
 
       <section class="bloque" aria-labelledby="t-historial">
-        <h2 id="t-historial">Historial</h2>
-        <ol class="historial" id="lista-historial">
+        <h2 id="t-historial">
+          @if (r.historial.length > 1) {
+            <button type="button" class="orden-historial" [title]="(historialNuevosPrimero() ? 'Más nuevos' : 'Más viejos') + ' primero. Tocá para invertir el orden.'" (click)="invertirHistorial()">Historial<span class="material-symbols-outlined flecha-orden" [class.asc]="!historialNuevosPrimero()" aria-hidden="true">arrow_downward</span></button>
+          } @else {
+            Historial
+          }
+        </h2>
+        <ol #listaHistorial class="historial" id="lista-historial" [class.completo]="historialCompleto()" [style.--alto-historial]="altoHistorial()" [attr.tabindex]="historialCompleto() ? 0 : null" [attr.aria-labelledby]="historialCompleto() ? 't-historial' : null">
           @for (c of historialVisible(); track $index) {
             @if (esCambioDeTipo(c)) {
-              <li class="h-tipo">
+              <li [class]="claseDeCambio(c)">
                 <div class="h-arriba">
                   <strong>{{ tituloDeCambio(c) }}</strong>&ngsp;<span class="h-fecha">{{ c.fecha | date: 'd/M/yyyy H:mm' }}</span>
-                </div>&ngsp;<span class="h-quien">{{ esUbicacion(c) ? 'Lo ubicó' : 'Lo cambió' }} {{ c.usuarioNombre || 'el sistema' }}</span>
+                </div>&ngsp;<span class="h-quien">{{ quienCambio(c) }}</span>
                 @if (c.observacion) {
                   &ngsp;<app-texto-recortable class="h-obs" [texto]="c.observacion" />
                 }
               </li>
             } @else {
-            <li>
+            <li class="h-estado">
               <div class="h-arriba">
                 <app-chip-estado [estado]="c.estado" />&ngsp;<span class="h-fecha">{{ c.fecha | date: 'd/M/yyyy H:mm' }}</span>
               </div>&ngsp;@if (textoDeAgente(c); as ag) {<span class="h-agente">{{ ag }}</span>&ngsp;}<span class="h-quien">{{ c.estadoAnterior === null ? 'Lo envió ' : 'Lo cambió ' }}{{ c.usuarioNombre || 'el sistema' }}</span>
@@ -361,7 +370,7 @@
           }
         </ol>
         @if (r.historial.length > HISTORIAL_VISIBLE) {
-          <button type="button" class="btn sec chico ver-mas" [attr.aria-expanded]="historialCompleto()" aria-controls="lista-historial" (click)="historialCompleto.set(!historialCompleto())">
+          <button type="button" class="btn sec chico ver-mas" [attr.aria-expanded]="historialCompleto()" aria-controls="lista-historial" (click)="alternarHistorial($event)">
             {{ historialCompleto() ? 'Ver menos' : 'Ver historial completo (' + r.historial.length + ')' }}
           </button>
         }
@@ -389,6 +398,20 @@
   }
 }
 
+@if (ampliado(); as a) {
+  <app-visor-ampliado origen="panel" [numero]="a.numero" [fotos]="a.fotos" [inicial]="a.inicial" [mapa]="a.mapa" [limite]="limite()" [direccion]="a.direccion" [desde]="a.desde" (cerrar)="ampliado.set(null)" />
+}
+@if (viendoReporte() && reclamo(); as r) {
+  <app-dialogo titulo="Qué reportó el vecino" (cerrar)="viendoReporte.set(false)">
+    <p class="tipo"><app-icono-tipo [codigo]="r.tipo" [tamano]="24" />{{ r.tipoNombre }}</p>
+    <p class="texto">{{ r.descripcion }}</p>
+    @if (r.referencia) {
+      <p class="completo"><span class="rotulo">Referencia</span>{{ r.referencia }}</p>
+    }
+    <p class="completo"><span class="rotulo">Dirección</span>{{ r.direccion || 'Sin dirección' }}</p>
+    <div class="cierre"><button type="button" class="btn pri" (click)="viendoReporte.set(false)">Cerrar</button></div>
+  </app-dialogo>
+}
 @if (dialogo() === 'estado') {
   <app-dialogo-cambiar-estado [reclamos]="elegido()" [agentes]="agentes()" [agentesFallo]="errorAgentes()" [slug]="slug()" (reintentarAgentes)="recargarAgentes()" (cerrar)="cerrarDialogo()" (aplicado)="alAplicar()" />
 }

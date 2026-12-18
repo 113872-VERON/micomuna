@@ -6,7 +6,10 @@ import { mensajeDeError } from '../../../auth/errores';
 import { ComunaDto } from '../../../auth/modelos';
 import { ChipEstado } from '../../../compartido/estado-reclamo/chip-estado';
 import { FotoReclamo } from '../../../compartido/foto-reclamo/foto-reclamo';
+import { FotoAmpliable, VisorAmpliado } from '../../../compartido/visor-ampliado/visor-ampliado';
+import { ChipPrioridad } from '../../../compartido/prioridad/chip-prioridad';
 import { IconoTipo } from '../../../compartido/icono-tipo/icono-tipo';
+import { Dialogo } from '../../../compartido/dialogo/dialogo';
 import { TextoRecortable } from '../../../compartido/texto-recortable/texto-recortable';
 import { EtiquetaUbicacion } from '../../../compartido/ubicacion-a-confirmar/etiqueta-ubicacion';
 import { centroDelLimite } from '../../../mapas/geo';
@@ -20,6 +23,7 @@ import { nombreDePrioridad } from '../../../reclamos/prioridad';
 import { textoDeMotivo } from '../../../reclamos/seguimiento';
 import { DialogoCambiarEstado } from './dialogo-cambiar-estado';
 import { DialogoDescartar } from './dialogo-descartar';
+import { DialogoElegir, OpcionParaElegir } from './dialogo-elegir';
 import { AyudaInfo } from '../../../compartido/ayuda-info/ayuda-info';
 import { ControlPrioridad, ayudaDePrioridad } from './control-prioridad';
 import { SinAgentes } from './sin-agentes';
@@ -96,7 +100,7 @@ function mensajeDeNoEsDuplicado(e: unknown, codigo: string | undefined): string 
 // usuarios se muestra como texto plano. Desde acá también se asigna o reasigna el agente (MC-19), con la carga de cada uno.
 @Component({
   selector: 'app-detalle-panel',
-  imports: [DatePipe, RouterLink, ChipEstado, FotoReclamo, IconoTipo, MapaUbicacion, EtiquetaUbicacion, DialogoCambiarEstado, DialogoDescartar, SinAgentes, ControlPrioridad, TextoRecortable, AyudaInfo],
+  imports: [DatePipe, RouterLink, ChipEstado, FotoReclamo, IconoTipo, MapaUbicacion, EtiquetaUbicacion, DialogoCambiarEstado, DialogoDescartar, DialogoElegir, SinAgentes, ControlPrioridad, TextoRecortable, Dialogo, AyudaInfo, VisorAmpliado, ChipPrioridad],
   providers: [FotosDeReclamos],
   templateUrl: './detalle-panel.html',
   styleUrl: './detalle-panel.scss',
@@ -191,8 +195,6 @@ export class DetallePanel {
   protected readonly eligiendoTipo = signal(false);
   protected readonly tipos = signal<readonly TipoReclamoDto[]>([]);
   protected readonly errorTipos = signal(false);
-  protected readonly tipoElegido = signal('');
-  protected readonly intentoTipo = signal(false);
   protected readonly guardandoTipo = signal(false);
   protected readonly errorTipo = signal<string | null>(null);
   protected readonly actualizandoSugerencia = signal(false);
@@ -207,7 +209,17 @@ export class DetallePanel {
     const s = this.sugerencia();
     return s?.estado === 'HECHA' && !s.coincide && !s.decision;
   });
-  protected readonly errorTipoElegido = computed(() => (this.intentoTipo() && !this.tipoElegido() ? 'Elegí un tipo.' : null));
+  // El tipo que ya tiene solo se puede volver a elegir si hay una sugerencia sin decidir (es la forma de decir que la IA no acertó).
+  protected readonly opcionesDeTipo = computed<OpcionParaElegir[]>(() => {
+    const actual = this.reclamo()?.tipo;
+    const s = this.sugerencia();
+    return this.tipos().map((t) => ({
+      valor: t.codigo,
+      nombre: t.nombre,
+      nota: t.codigo === actual ? 'Actual' : s?.estado === 'HECHA' && t.codigo === s.tipoSugerido ? 'Sugerido por la IA' : undefined,
+      deshabilitada: t.codigo === actual && !this.pendiente(),
+    }));
+  });
 
   protected aceptarSugerencia(): void {
     const t = this.sugerencia()?.tipoSugerido;
@@ -216,18 +228,9 @@ export class DetallePanel {
     }
   }
 
-  protected mantenerTipo(): void {
-    const r = this.reclamo();
-    if (r) {
-      this.guardarTipo(r.tipo);
-    }
-  }
-
   protected abrirElegirTipo(): void {
     this.eligiendoTipo.set(true);
     this.errorTipo.set(null);
-    this.intentoTipo.set(false);
-    this.tipoElegido.set('');
     if (this.tipos().length === 0) {
       this.cargarTipos();
     }
@@ -246,21 +249,8 @@ export class DetallePanel {
     });
   }
 
-  protected elegirTipo(evento: Event): void {
-    this.tipoElegido.set((evento.target as HTMLSelectElement).value);
-    this.errorTipo.set(null);
-  }
-
-  protected guardarTipoElegido(): void {
-    this.intentoTipo.set(true);
-    const t = this.tipoElegido();
-    if (t) {
-      this.guardarTipo(t);
-    }
-  }
-
   // Cada acción manda el tipo que decide el personal; el servidor registra si fue aceptar o corregir.
-  private guardarTipo(tipo: string): void {
+  protected guardarTipo(tipo: string): void {
     const r = this.reclamo();
     if (!r || this.guardandoTipo()) {
       return;
@@ -272,6 +262,15 @@ export class DetallePanel {
         this.reclamo.set(nuevo);
         this.guardandoTipo.set(false);
         this.eligiendoTipo.set(false);
+        // Los botones de la sugerencia pueden haber cambiado por "Cambiar tipo": el foco no tiene que perderse.
+        afterNextRender(
+          () => {
+            if (document.activeElement === document.body) {
+              this.host.nativeElement.querySelector<HTMLElement>('.abrir-tipo')?.focus();
+            }
+          },
+          { injector: this.injector },
+        );
       },
       error: (e: unknown) => {
         this.guardandoTipo.set(false);
@@ -315,15 +314,45 @@ export class DetallePanel {
   });
   // Con muchos candidatos o movimientos la pantalla se alarga: se muestran unos pocos y el resto con un botón.
   protected readonly CANDIDATOS_VISIBLES = 3;
-  protected readonly HISTORIAL_VISIBLE = 5;
+  protected readonly HISTORIAL_VISIBLE = 6;
   protected readonly candidatosTodos = signal(false);
   protected readonly historialCompleto = signal(false);
   protected readonly candidatosVisibles = computed(() => (this.candidatosTodos() ? this.candidatos() : this.candidatos().slice(0, this.CANDIDATOS_VISIBLES)));
-  // El historial viene del más viejo al más nuevo: "los últimos 5" son los del final.
+  // El servidor lo manda del más viejo al más nuevo. Arranca por lo último que pasó, que es lo que más se consulta; cerrado
+  // se ven los primeros HISTORIAL_VISIBLE del orden elegido.
+  protected readonly historialNuevosPrimero = signal(true);
   protected readonly historialVisible = computed(() => {
     const h = this.reclamo()?.historial ?? [];
-    return this.historialCompleto() ? h : h.slice(-this.HISTORIAL_VISIBLE);
+    const ordenado = this.historialNuevosPrimero() ? [...h].reverse() : h;
+    return this.historialCompleto() ? ordenado : ordenado.slice(0, this.HISTORIAL_VISIBLE);
   });
+  private readonly listaHistorial = viewChild<ElementRef<HTMLElement>>('listaHistorial');
+
+  // Alto que ocupa la lista cerrada (hasta el botón). Al abrirla se le deja ese mismo alto y se desplaza adentro: las tarjetas no
+  // cambian de tamaño y "Ver menos" queda en el lugar de "Ver historial completo".
+  protected readonly altoHistorial = signal<string | null>(null);
+
+  protected alternarHistorial(evento: Event): void {
+    const lista = this.listaHistorial()?.nativeElement;
+    const boton = evento.currentTarget as HTMLElement;
+    if (lista && !this.historialCompleto()) {
+      this.altoHistorial.set(`${Math.max(boton.getBoundingClientRect().top - lista.getBoundingClientRect().top - 8, 0)}px`);
+    }
+    this.historialCompleto.update((v) => !v);
+    if (lista) {
+      lista.scrollTop = 0;
+    }
+  }
+
+  protected invertirHistorial(): void {
+    this.historialNuevosPrimero.update((v) => !v);
+    // Con la lista desplazada, el orden nuevo se mira desde el principio.
+    const lista = this.listaHistorial()?.nativeElement;
+    if (lista) {
+      lista.scrollTop = 0;
+    }
+  }
+
   protected readonly marcandoNuevo = signal(false);
   protected readonly confirmandoNuevo = signal(false);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -407,6 +436,16 @@ export class DetallePanel {
   );
 
   protected readonly fotosDelVecino = computed(() => (this.reclamo()?.fotos ?? []).filter((f) => f.origen === 'VECINO'));
+  // La tarjeta muestra el comienzo de lo que escribió el vecino; si es largo, "Ver más" abre una ventana con todo. Se decide por
+  // cantidad de caracteres y no por el alto: así un texto corto nunca queda cortado sin el botón.
+  protected readonly viendoReporte = signal(false);
+  protected readonly reporteLargo = computed(() => {
+    const r = this.reclamo();
+    return !!r && (r.descripcion.length > 120 || r.descripcion.split('\n').length > 2 || (r.referencia?.length ?? 0) > 50 || (r.direccion?.length ?? 0) > 60);
+  });
+  // La foto que se ve en grande: la miniatura elegida o, si todavía no se eligió ninguna de este reclamo, la primera.
+  protected readonly fotoElegida = signal<number | null>(null);
+  protected readonly fotoGrande = computed(() => this.fotosDelVecino().find((f) => f.id === this.fotoElegida()) ?? this.fotosDelVecino()[0] ?? null);
   // Las del trabajo solo con el reclamo resuelto, como en la pantalla del vecino.
   protected readonly fotosDelTrabajo = computed(() => {
     const r = this.reclamo();
@@ -416,6 +455,27 @@ export class DetallePanel {
     const r = this.reclamo();
     return r && r.latitud !== null && r.longitud !== null && !this.sinMapa() ? { centro: { latitud: r.latitud, longitud: r.longitud }, zoom: 16 } : null;
   });
+  // ---- Vista ampliada de una foto o del mapa ----
+  protected readonly ampliado = signal<{ numero: number; fotos: readonly FotoAmpliable[]; inicial: number; mapa: VistaMapa | null; direccion: string | null; desde: HTMLElement } | null>(null);
+
+  protected ampliarFoto(fotos: readonly { id: number; orden: number; origen: string }[], inicial: number, evento: Event): void {
+    const ampliables = fotos.map((f) => ({ id: f.id, alt: `Foto ${f.orden} ${f.origen === 'TRABAJO' ? 'del trabajo' : 'que subió el vecino'}` }));
+    this.abrirAmpliado({ fotos: ampliables, inicial, mapa: null }, evento);
+  }
+
+  protected ampliarMapa(evento: Event): void {
+    // Al alejar el mapa se tiene que ver hasta dónde llega la comuna.
+    this.pedirLimite();
+    this.abrirAmpliado({ fotos: [], inicial: 0, mapa: this.vistaMapa() }, evento);
+  }
+
+  private abrirAmpliado(que: { fotos: readonly FotoAmpliable[]; inicial: number; mapa: VistaMapa | null }, evento: Event): void {
+    const r = this.reclamo();
+    if (r) {
+      this.ampliado.set({ ...que, numero: r.numero, direccion: r.direccion, desde: evento.currentTarget as HTMLElement });
+    }
+  }
+
   protected readonly sinDescarte = computed(() => {
     const estado = this.reclamo()?.estado ?? 'RECIBIDO';
     if (sePuedeDescartar(estado)) {
@@ -555,15 +615,31 @@ export class DetallePanel {
     return !!c.observacion?.startsWith('Cambió la prioridad');
   }
 
+  // El personal confirmó la prioridad que había sugerido la IA: no cambió, pero queda quién y cuándo.
+  protected esPrioridadAceptada(c: CambioDeEstadoPanelDto): boolean {
+    return !!c.observacion?.startsWith('Aceptó la prioridad');
+  }
+
   // MC-75: la fila que deja el personal al ubicar en el mapa un reclamo sin punto.
   protected esUbicacion(c: CambioDeEstadoPanelDto): boolean {
     return !!c.observacion?.startsWith('Ubicó el reclamo');
   }
 
+  // Un color por clase de movimiento, para encontrarlos de un vistazo (el título ya dice cuál es).
+  protected claseDeCambio(c: CambioDeEstadoPanelDto): string {
+    if (this.esCambioDePrioridad(c) || this.esPrioridadAceptada(c)) return 'h-prioridad';
+    return this.esUbicacion(c) ? 'h-ubicacion' : 'h-tipo';
+  }
+
   protected tituloDeCambio(c: CambioDeEstadoPanelDto): string {
     if (this.esCambioDePrioridad(c)) return 'Cambio de prioridad';
+    if (this.esPrioridadAceptada(c)) return 'Prioridad aceptada';
     if (this.esUbicacion(c)) return 'Ubicación en el mapa';
     return 'Cambio de tipo';
+  }
+
+  protected quienCambio(c: CambioDeEstadoPanelDto): string {
+    return `${this.esUbicacion(c) ? 'Lo ubicó' : this.esPrioridadAceptada(c) ? 'La aceptó' : 'Lo cambió'} ${c.usuarioNombre || 'el sistema'}`;
   }
 
   protected reintentar(): void {

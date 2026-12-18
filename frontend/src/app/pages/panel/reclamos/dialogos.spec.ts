@@ -17,8 +17,11 @@ const texto = (f: ComponentFixture<unknown>) => el(f).textContent?.replace(/\s+/
 const boton = (f: ComponentFixture<unknown>, nombre: string) =>
   Array.from(el(f).querySelectorAll('button')).find((b) => b.textContent?.replace(/\s+/g, ' ').trim().startsWith(nombre)) as HTMLButtonElement;
 function elegir(f: ComponentFixture<unknown>, etiqueta: string) {
-  const radio = Array.from(el(f).querySelectorAll('label.opcion')).find((l) => l.textContent?.trim() === etiqueta)?.querySelector('input') as HTMLInputElement;
-  radio.click();
+  (Array.from(el(f).querySelectorAll<HTMLButtonElement>('button.opcion')).find((b) => b.textContent?.trim() === etiqueta) as HTMLButtonElement).click();
+  f.detectChanges();
+}
+function elegirEstado(f: ComponentFixture<unknown>, nombre: string) {
+  (Array.from(el(f).querySelectorAll<HTMLButtonElement>('button.opcion')).find((b) => b.querySelector('.nombre')?.textContent === nombre) as HTMLButtonElement).click();
   f.detectChanges();
 }
 function escribir(f: ComponentFixture<unknown>, selector: string, valor: string) {
@@ -56,15 +59,39 @@ describe('Ventanas del panel', () => {
     it('ofreceLosCuatroEstadosYNoDescartado', () => {
       const { f } = crear([{ numero: 12, estado: 'RECIBIDO' }]);
 
-      const opciones = Array.from(el(f).querySelectorAll('label.opcion')).map((l) => l.textContent?.trim());
+      const opciones = Array.from(el(f).querySelectorAll('button.opcion .nombre')).map((l) => l.textContent?.trim());
       expect(opciones).toEqual(['Recibido', 'Asignado', 'En reparación', 'Resuelto']);
-      expect(texto(f)).toContain('Reclamo N° 12 (ahora: Recibido)');
+    });
+
+    it('elEstadoQueYaTieneSeVeComoActualYNoSePuedeElegir', () => {
+      const { f } = crear([{ numero: 12, estado: 'RECIBIDO' }]);
+
+      const [recibido, ...otros] = Array.from(el(f).querySelectorAll<HTMLButtonElement>('button.opcion'));
+      expect(recibido.textContent?.replace(/\s+/g, ' ').trim()).toBe('Recibido Actual');
+      expect(recibido.disabled).toBe(true);
+      expect(otros.some((b) => b.disabled)).toBe(false);
+    });
+
+    it('variosConEstadosDistintosPuedenIrACualquiera', () => {
+      const { f } = crear([{ numero: 1, estado: 'RECIBIDO' }, { numero: 2, estado: 'ASIGNADO' }]);
+
+      expect(el(f).querySelectorAll('button.opcion:disabled').length).toBe(0);
+      expect(texto(f)).not.toContain('Actual');
+    });
+
+    it('elNumeroDelReclamoSeEscribeSoloSiSeLoPiden', () => {
+      const { f } = crear([{ numero: 12, estado: 'RECIBIDO' }]);
+      expect(texto(f)).not.toContain('N° 12');
+
+      f.componentRef.setInput('mostrarNumero', true);
+      f.detectChanges();
+      expect(texto(f)).toContain('Reclamo N° 12');
     });
 
     it('sinElegirNadaPideElegirUnEstadoYNoEnvia', () => {
       const { f } = crear([{ numero: 12, estado: 'RECIBIDO' }]);
 
-      boton(f, 'Cambiar estado').click();
+      boton(f, 'Guardar').click();
       f.detectChanges();
 
       expect(alertas(f)).toEqual(['Elegí el estado nuevo.']);
@@ -75,9 +102,9 @@ describe('Ventanas del panel', () => {
       const { f } = crear([{ numero: 12, estado: 'RECIBIDO' }]);
       expect(el(f).querySelector('#agente-nuevo')).toBeNull();
 
-      elegir(f, 'Asignado');
+      elegirEstado(f, 'Asignado');
       expect(el(f).querySelector('#agente-nuevo')).not.toBeNull();
-      boton(f, 'Cambiar estado').click();
+      boton(f, 'Guardar').click();
       f.detectChanges();
 
       expect(alertas(f)).toEqual(['Elegí a qué agente se lo asignás.']);
@@ -87,13 +114,13 @@ describe('Ventanas del panel', () => {
 
     it('asignadoConAgenteMandaElIdDelAgenteYMuestraElResultado', () => {
       const { f, aplicado } = crear([{ numero: 12, estado: 'RECIBIDO' }, { numero: 14, estado: 'RECIBIDO' }]);
-      elegir(f, 'Asignado');
+      elegirEstado(f, 'Asignado');
       const select = el(f).querySelector('#agente-nuevo') as HTMLSelectElement;
       select.value = '9';
       select.dispatchEvent(new Event('change'));
       f.detectChanges();
 
-      boton(f, 'Cambiar estado').click();
+      boton(f, 'Guardar').click();
       const pedido = http.expectOne(URL_ESTADO);
       expect(pedido.request.body).toEqual({ numeros: [12, 14], estado: 'ASIGNADO', idAgente: 9 });
       const resultado: ResultadoEnLoteDto = { aplicados: [12], omitidos: [{ numero: 14, codigo: 'TRANSICION_INVALIDA', motivo: 'El N° 14 no puede pasar de Recibido a Resuelto' }] };
@@ -109,12 +136,12 @@ describe('Ventanas del panel', () => {
 
     it('muestraCualquierCodigoDeOmitidoConSuMotivoAunqueSeaNuevo', () => {
       const { f } = crear([{ numero: 12, estado: 'RECIBIDO' }]);
-      elegir(f, 'Asignado');
+      elegirEstado(f, 'Asignado');
       const select = el(f).querySelector('#agente-nuevo') as HTMLSelectElement;
       select.value = '9';
       select.dispatchEvent(new Event('change'));
       f.detectChanges();
-      boton(f, 'Cambiar estado').click();
+      boton(f, 'Guardar').click();
       http.expectOne(URL_ESTADO).flush({
         aplicados: [],
         omitidos: [
@@ -133,9 +160,9 @@ describe('Ventanas del panel', () => {
 
     it('otroEstadoNoMandaAgente', () => {
       const { f } = crear([{ numero: 12, estado: 'ASIGNADO' }]);
-      elegir(f, 'En reparación');
+      elegirEstado(f, 'En reparación');
 
-      boton(f, 'Cambiar estado').click();
+      boton(f, 'Guardar').click();
 
       expect(http.expectOne(URL_ESTADO).request.body).toEqual({ numeros: [12], estado: 'EN_REPARACION' });
     });
@@ -147,7 +174,7 @@ describe('Ventanas del panel', () => {
 
     it('cadaAgenteMuestraCuantosReclamosTieneEnCurso', () => {
       const { f } = crear([{ numero: 12, estado: 'RECIBIDO' }]);
-      elegir(f, 'Asignado');
+      elegirEstado(f, 'Asignado');
 
       const opciones = Array.from(el(f).querySelectorAll('#agente-nuevo option')).map((o) => o.textContent?.trim());
       expect(opciones).toEqual(['Elegí un agente', 'Marcos Díaz, 3 en curso', 'Lucía Paz, 0 en curso']);
@@ -155,7 +182,7 @@ describe('Ventanas del panel', () => {
 
     it('sinAgentesActivosLoExplicaEnLugarDeUnDesplegableVacio', () => {
       const { f } = crear([{ numero: 12, estado: 'RECIBIDO' }], []);
-      elegir(f, 'Asignado');
+      elegirEstado(f, 'Asignado');
 
       expect(el(f).querySelector('#agente-nuevo')).toBeNull();
       expect(texto(f)).toContain('No hay agentes disponibles. Para aparecer acá, el agente tiene que estar activo y haber aceptado la invitación.');
@@ -167,7 +194,7 @@ describe('Ventanas del panel', () => {
       f.componentRef.setInput('agentesFallo', true);
       const reintentar = vi.fn();
       f.componentInstance.reintentarAgentes.subscribe(reintentar);
-      elegir(f, 'Asignado');
+      elegirEstado(f, 'Asignado');
 
       expect(texto(f)).toContain('No se pudo cargar la lista de agentes.');
       expect(texto(f)).not.toContain('No hay agentes disponibles');
@@ -177,23 +204,23 @@ describe('Ventanas del panel', () => {
 
     it('unErrorDelServidorSeMuestraYSePuedeReintentar', () => {
       const { f } = crear([{ numero: 12, estado: 'RECIBIDO' }]);
-      elegir(f, 'Resuelto');
+      elegirEstado(f, 'Resuelto');
 
-      boton(f, 'Cambiar estado').click();
+      boton(f, 'Guardar').click();
       http.expectOne(URL_ESTADO).flush({ detail: 'El agente no está activo.' }, { status: 400, statusText: 'Bad Request' });
       f.detectChanges();
 
       expect(alertas(f)).toEqual(['El agente no está activo.']);
-      expect(boton(f, 'Cambiar estado').disabled).toBe(false);
+      expect(boton(f, 'Guardar').disabled).toBe(false);
     });
 
     it('noEnviaDosVecesMientrasEspera', () => {
       const { f } = crear([{ numero: 12, estado: 'RECIBIDO' }]);
-      elegir(f, 'Recibido');
+      elegirEstado(f, 'Resuelto');
 
-      boton(f, 'Cambiar estado').click();
+      boton(f, 'Guardar').click();
       f.detectChanges();
-      boton(f, 'Cambiando').click();
+      boton(f, 'Guardando').click();
 
       http.expectOne(URL_ESTADO).flush({ aplicados: [12], omitidos: [] });
     });
@@ -222,13 +249,35 @@ describe('Ventanas del panel', () => {
     it('ofreceLosCuatroMotivosYAvisaQueElVecinoLeeElTexto', () => {
       const { f } = crear(UNO);
 
-      expect(Array.from(el(f).querySelectorAll('label.opcion')).map((l) => l.textContent?.trim())).toEqual([
+      expect(Array.from(el(f).querySelectorAll('button.opcion')).map((l) => l.textContent?.trim())).toEqual([
         'Ya había un reclamo por el mismo problema',
         'No le corresponde a la comuna',
         'La comuna no lo puede atender',
         'Otro motivo',
       ]);
-      expect(texto(f)).toContain('El vecino lee este texto: no pongas datos de otras personas.');
+      const ayuda = el(f).querySelector('app-ayuda-info') as HTMLElement;
+      expect(ayuda.querySelector('[role="tooltip"]')?.textContent).toBe('El vecino va a leer esta observación. No incluyas nombres ni datos de otras personas.');
+      expect(ayuda.querySelector('button')?.getAttribute('aria-label')).toBe('Más información sobre la observación');
+    });
+
+    it('elNumeroDelReclamoADescartarSeEscribeSoloSiSeLoPiden', () => {
+      const { f } = crear(UNO);
+      expect(texto(f)).not.toContain('N° 12');
+
+      f.componentRef.setInput('mostrarNumero', true);
+      f.detectChanges();
+      expect(texto(f)).toContain('Reclamo N° 12');
+    });
+
+    it('elMotivoElegidoQuedaMarcadoYEsUnoSolo', () => {
+      const { f } = crear(UNO);
+      const marcados = () => Array.from(el(f).querySelectorAll('button.opcion[aria-pressed="true"]')).map((b) => b.textContent?.trim());
+      expect(marcados()).toEqual([]);
+
+      elegir(f, 'Otro motivo');
+      elegir(f, 'No le corresponde a la comuna');
+
+      expect(marcados()).toEqual(['No le corresponde a la comuna']);
     });
 
     it('sinMotivoNoEnvia', () => {

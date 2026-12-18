@@ -9,6 +9,7 @@ import { ComunaDto } from '../../../auth/modelos';
 import { MapaUbicacion, VistaMapa } from '../../../mapas/mapa-ubicacion/mapa-ubicacion';
 import { Coordenadas } from '../../../reclamos/modelos';
 import { ReclamoPanelDetalleDto } from '../../../reclamos/modelos-panel';
+import { VisorAmpliado } from '../../../compartido/visor-ampliado/visor-ampliado';
 import { DetallePanel } from './detalle-panel';
 
 // Leaflet no se monta en las pruebas: este mapa falso tiene las mismas entradas y salidas.
@@ -17,6 +18,7 @@ class MapaFalso {
   readonly vista = input.required<VistaMapa>();
   readonly limite = input<unknown>(null);
   readonly interactivo = input(true);
+  readonly anclado = input(false);
   readonly altura = input('300px');
   readonly etiqueta = input('Mapa');
   readonly falla = output<void>();
@@ -68,6 +70,7 @@ describe('DetallePanel', () => {
     vi.spyOn(URL, 'createObjectURL').mockImplementation(() => `blob:foto-${++n}`);
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation((u) => void liberadas.push(u));
     TestBed.overrideComponent(DetallePanel, { remove: { imports: [MapaUbicacion] }, add: { imports: [MapaFalso] } });
+    TestBed.overrideComponent(VisorAmpliado, { remove: { imports: [MapaUbicacion] }, add: { imports: [MapaFalso] } });
     TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
     http = TestBed.inject(HttpTestingController);
     TestBed.inject(AuthService).guardarSesion({
@@ -122,7 +125,8 @@ describe('DetallePanel', () => {
   const el = (f: ComponentFixture<unknown>) => f.nativeElement as HTMLElement;
   const texto = (f: ComponentFixture<unknown>) => el(f).textContent?.replace(/\s+/g, ' ').trim() ?? '';
   const seccion = (f: ComponentFixture<unknown>, titulo: string) =>
-    Array.from(el(f).querySelectorAll('section')).find((s) => s.querySelector('h2')?.textContent?.trim() === titulo);
+    // El título del historial lleva además el ícono de la flecha (oculto para los lectores de pantalla).
+    Array.from(el(f).querySelectorAll('section')).find((s) => s.querySelector('h2')?.textContent?.replace('arrow_downward', '').trim() === titulo);
   const boton = (f: ComponentFixture<unknown>, nombre: string) =>
     Array.from(el(f).querySelectorAll('button')).find((b) => b.textContent?.trim() === nombre) as HTMLButtonElement;
   const fotos = () => http.match((p) => p.url.includes('/fotos/'));
@@ -152,8 +156,8 @@ describe('DetallePanel', () => {
 
     const filas = Array.from(seccion(f, 'Historial')?.querySelectorAll('li') ?? []).map((li) => li.textContent?.replace(/\s+/g, ' ').trim());
     expect(filas).toEqual([
-      'Recibido 3/11/2026 9:12 Lo envió Ana López',
       'Asignado 4/11/2026 10:30 Lo cambió Marta Gil Observación (interna) Urgente',
+      'Recibido 3/11/2026 9:12 Lo envió Ana López',
     ]);
   });
 
@@ -172,7 +176,7 @@ describe('DetallePanel', () => {
     }));
 
     const obs = Array.from((f.nativeElement as HTMLElement).querySelectorAll('.h-obs')).map((e) => e.textContent?.replace(/\s+/g, ' ').trim());
-    expect(obs).toEqual(['Motivo del descarte (interno) Duplicado del N° 1', 'Motivo del descarte (interno) No se puede atender: <b>está en un terreno privado</b>']);
+    expect(obs).toEqual(['Motivo del descarte (interno) No se puede atender: <b>está en un terreno privado</b>', 'Motivo del descarte (interno) Duplicado del N° 1']);
     expect((f.nativeElement as HTMLElement).querySelector('.h-obs b')).toBeNull();
   });
 
@@ -185,8 +189,47 @@ describe('DetallePanel', () => {
     pedidos.forEach((p) => p.flush(new Blob(['x'], { type: 'image/jpeg' })));
     f.detectChanges();
 
-    expect(el(f).querySelectorAll('.fotos img').length).toBe(2);
-    expect(el(f).querySelector('.fotos li.grande img')?.getAttribute('alt')).toBe('Foto 1 que subió el vecino');
+    expect(el(f).querySelectorAll('.miniaturas img').length).toBe(2);
+    expect(el(f).querySelector('.galeria > .ampliar img')?.getAttribute('alt')).toBe('Foto 1 que subió el vecino');
+  });
+
+  it('laMiniaturaElegidaPasaAVerseEnGrandeYSeQuedaSinBajarlaDeNuevo', () => {
+    const f = crear('42', reclamo({ fotos: [{ id: 101, origen: 'VECINO', orden: 1 }, { id: 102, origen: 'VECINO', orden: 2 }] }));
+    fotos().forEach((p) => p.flush(new Blob(['x'], { type: 'image/jpeg' })));
+    f.detectChanges();
+    const miniaturas = [...el(f).querySelectorAll<HTMLButtonElement>('.miniatura')];
+    expect(miniaturas.map((m) => m.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
+
+    miniaturas[1].click();
+    f.detectChanges();
+
+    const grande = el(f).querySelector<HTMLButtonElement>('.galeria > .ampliar')!;
+    expect(grande.getAttribute('aria-label')).toBe('Ampliar: foto 2 que subió el vecino');
+    expect(grande.querySelector('img')?.getAttribute('src')).toBe(miniaturas[1].querySelector('img')?.getAttribute('src'));
+    expect(miniaturas.map((m) => m.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
+    expect(el(f).querySelector('dialog.visor')).toBeNull();
+    expect(fotos()).toEqual([]);
+  });
+
+  it('laMarcaDeLaMiniaturaAbreEsaFotoAmpliadaSinCambiarLaGrande', () => {
+    const f = crear('42', reclamo({ fotos: [{ id: 101, origen: 'VECINO', orden: 1 }, { id: 102, origen: 'VECINO', orden: 2 }] }));
+    fotos().forEach((p) => p.flush(new Blob(['x'], { type: 'image/jpeg' })));
+    f.detectChanges();
+
+    el(f).querySelectorAll<HTMLButtonElement>('.ampliar-mini')[1].click();
+    f.detectChanges();
+
+    expect(el(f).querySelector('dialog.visor h2')?.textContent).toBe('Foto 2 que subió el vecino');
+    expect(el(f).querySelector('.galeria > .ampliar')?.getAttribute('aria-label')).toBe('Ampliar: foto 1 que subió el vecino');
+  });
+
+  it('conUnaSolaFotoNoHayMiniaturas', () => {
+    const f = crear('42', reclamo({ fotos: [{ id: 101, origen: 'VECINO', orden: 1 }] }));
+    fotos().forEach((p) => p.flush(new Blob(['x'], { type: 'image/jpeg' })));
+    f.detectChanges();
+
+    expect(el(f).querySelector('.galeria > .ampliar')).not.toBeNull();
+    expect(el(f).querySelector('.miniatura')).toBeNull();
   });
 
   it('elVecinoSinFotosLoDice', () => {
@@ -224,6 +267,112 @@ describe('DetallePanel', () => {
     const mapa = f.debugElement.query(By.directive(MapaFalso)).componentInstance as MapaFalso;
     expect(mapa.interactivo()).toBe(false);
     expect(mapa.vista().centro).toEqual({ latitud: -31.12, longitud: -64.3 });
+  });
+
+  describe('vistaAmpliada', () => {
+    const visor = (f: ComponentFixture<unknown>) => el(f).querySelector<HTMLElement>('dialog.visor');
+    const tocar = (f: ComponentFixture<unknown>, nombre: string) => {
+      const b = el(f).querySelector<HTMLButtonElement>(`button[aria-label="${nombre}"]`)!;
+      b.click();
+      f.detectChanges();
+      return b;
+    };
+    const conDosFotos = () => {
+      const f = crear('42', reclamo({ fotos: [{ id: 101, origen: 'VECINO', orden: 1 }, { id: 102, origen: 'VECINO', orden: 2 }] }));
+      fotos().forEach((p) => p.flush(new Blob(['x'], { type: 'image/jpeg' })));
+      f.detectChanges();
+      return f;
+    };
+    const tecla = (f: ComponentFixture<unknown>, key: string) => {
+      visor(f)!.dispatchEvent(new KeyboardEvent('keydown', { key }));
+      f.detectChanges();
+    };
+
+    it('tocarUnaFotoLaAmpliaSinBajarlaDeNuevo', () => {
+      const f = conDosFotos();
+      tocar(f, 'Ver en grande: foto 2');
+      tocar(f, 'Ampliar: foto 2 que subió el vecino');
+
+      expect(visor(f)!.querySelector('h2')?.textContent).toBe('Foto 2 que subió el vecino');
+      expect(visor(f)!.querySelector('img')?.getAttribute('src')).toBe(el(f).querySelectorAll('.miniaturas img')[1].getAttribute('src'));
+      expect(visor(f)!.textContent).toContain('2 de 2');
+      expect(fotos()).toEqual([]);
+    });
+
+    it('seRecorrenLasFotosConLosBotonesYConLasFlechas', () => {
+      const f = conDosFotos();
+      tocar(f, 'Ampliar: foto 1 que subió el vecino');
+      tocar(f, 'Foto siguiente');
+      expect(visor(f)!.querySelector('h2')?.textContent).toContain('Foto 2');
+      tecla(f, 'ArrowRight');
+      expect(visor(f)!.querySelector('h2')?.textContent).toContain('Foto 1');
+      tecla(f, 'ArrowLeft');
+      expect(visor(f)!.querySelector('h2')?.textContent).toContain('Foto 2');
+    });
+
+    it('conUnaSolaFotoNoHayFlechas', () => {
+      const f = crear('42', reclamo({ fotos: [{ id: 101, origen: 'VECINO', orden: 1 }] }));
+      fotos().forEach((p) => p.flush(new Blob(['x'], { type: 'image/jpeg' })));
+      f.detectChanges();
+      tocar(f, 'Ampliar: foto 1 que subió el vecino');
+
+      expect(visor(f)!.querySelector('.lado')).toBeNull();
+      expect(visor(f)!.textContent).not.toContain('1 de 1');
+    });
+
+    it('escapeCierraEnElMomentoYDevuelveElFoco', () => {
+      const f = conDosFotos();
+      const miniatura = tocar(f, 'Ampliar: foto 1 que subió el vecino');
+      visor(f)!.dispatchEvent(new Event('cancel', { cancelable: true }));
+      f.detectChanges();
+
+      expect(visor(f)).toBeNull();
+      expect(document.activeElement).toBe(miniatura);
+    });
+
+    it('laXYElFondoCierranDespuesDeLaSalida', () => {
+      vi.useFakeTimers();
+      try {
+        const f = conDosFotos();
+        for (const cerrar of [() => tocar(f, 'Cerrar'), () => visor(f)!.querySelector<HTMLElement>('.marco')!.click()]) {
+          tocar(f, 'Ampliar: foto 1 que subió el vecino');
+          cerrar();
+          f.detectChanges();
+          expect(visor(f)!.classList).toContain('cerrando');
+          vi.advanceTimersByTime(200);
+          f.detectChanges();
+          expect(visor(f)).toBeNull();
+        }
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('elMapaSeAmpliaInteractivoConElPinEnElPunto', () => {
+      const f = crear();
+      tocar(f, 'Ampliar el mapa');
+
+      const grande = f.debugElement.queryAll(By.directive(MapaFalso)).map((m) => m.componentInstance as MapaFalso).find((m) => m.anclado())!;
+      const limite = { type: 'Polygon', coordinates: [[[-64.31, -31.13], [-64.29, -31.13], [-64.29, -31.11], [-64.31, -31.13]]] };
+      http.expectOne('/api/mi-comuna/limite').flush(limite);
+      f.detectChanges();
+      expect(grande.limite()).toEqual(limite);
+      expect(grande.interactivo()).toBe(true);
+      expect(grande.vista().centro).toEqual({ latitud: -31.12, longitud: -64.3 });
+      expect(visor(f)!.textContent).toContain('San Martín 450');
+
+      grande.falla.emit();
+      f.detectChanges();
+      expect(visor(f)!.querySelector('[role="alert"]')?.textContent).toContain('No pudimos mostrar el mapa');
+      // El mapa chico sigue en su lugar.
+      expect(el(f).querySelector('.mapa-chico')).not.toBeNull();
+    });
+  });
+
+  it('conElReclamoCerradoLaPrioridadSeSigueViendoAlLadoDelTitulo', () => {
+    const f = crear('42', reclamo({ estado: 'RESUELTO', prioridad: { valor: 'ALTA', origen: 'PERSONAL', fijadaPor: 'Marta Gil', fijadaEn: '2026-11-26T10:00:00' } }));
+
+    expect(el(f).querySelector('#t-prioridad')?.parentElement?.querySelector('app-chip-prioridad')?.textContent).toContain('Alta');
   });
 
   it('sinCoordenadasNoHayMapaPeroSigueLaDireccion', () => {
@@ -272,14 +421,17 @@ describe('DetallePanel', () => {
 
     boton(f, 'Cambiar estado').click();
     f.detectChanges();
-    expect(el(f).querySelector('app-dialogo-cambiar-estado')?.textContent).toContain('Reclamo N° 42 (ahora: Asignado)');
+    expect(el(f).querySelector('app-dialogo-cambiar-estado .opcion.actual .nombre')?.textContent).toBe('Asignado');
+    // El número ya está en el título de la pantalla.
+    expect(el(f).querySelector('app-dialogo-cambiar-estado')?.textContent).not.toContain('N° 42');
     (Array.from(el(f).querySelectorAll('app-dialogo-cambiar-estado button')).find((b) => b.textContent?.trim() === 'Cancelar') as HTMLButtonElement).click();
     f.detectChanges();
     expect(el(f).querySelector('app-dialogo-cambiar-estado')).toBeNull();
 
     boton(f, 'Descartar').click();
     f.detectChanges();
-    expect(el(f).querySelector('app-dialogo-descartar')?.textContent).toContain('Reclamo N° 42');
+    expect(el(f).querySelector('app-dialogo-descartar')?.textContent).toContain('Motivo');
+    expect(el(f).querySelector('app-dialogo-descartar')?.textContent).not.toContain('N° 42');
   });
 
   describe('asignar a un agente', () => {
@@ -476,13 +628,13 @@ describe('DetallePanel', () => {
     it('asignadoAUnAgente', () => {
       const f = crear('42', reclamo({ historial: [{ estadoAnterior: null, estado: 'RECIBIDO', fecha: '2026-11-03T09:12:00', usuarioNombre: 'Ana López', observacion: null }, { estadoAnterior: 'RECIBIDO', estado: 'ASIGNADO', fecha: '2026-11-04T10:30:00', usuarioNombre: 'Marta Gil', observacion: null, agente: { id: 4, nombre: 'Marcos Díaz' }, agenteAnterior: null }] }));
 
-      expect(historial(f)[1]).toBe('Asignado 4/11/2026 10:30 Asignado a Marcos Díaz Lo cambió Marta Gil');
+      expect(historial(f)[0]).toBe('Asignado 4/11/2026 10:30 Asignado a Marcos Díaz Lo cambió Marta Gil');
     });
 
     it('reasignadoDeUnAgenteAOtro', () => {
       const f = crear('42', reclamo({ historial: [{ estadoAnterior: null, estado: 'RECIBIDO', fecha: '2026-11-03T09:12:00', usuarioNombre: 'Ana López', observacion: null }, { estadoAnterior: 'ASIGNADO', estado: 'ASIGNADO', fecha: '2026-11-05T08:00:00', usuarioNombre: 'Marta Gil', observacion: null, agente: { id: 4, nombre: 'Marcos Díaz' }, agenteAnterior: { id: 7, nombre: 'Ana Agente' } }] }));
 
-      expect(historial(f)[1]).toBe('Asignado 5/11/2026 8:00 Reasignado de Ana Agente a Marcos Díaz Lo cambió Marta Gil');
+      expect(historial(f)[0]).toBe('Asignado 5/11/2026 8:00 Reasignado de Ana Agente a Marcos Díaz Lo cambió Marta Gil');
     });
 
     it('sinAgenteNoAgregaNada', () => {
@@ -513,9 +665,9 @@ describe('DetallePanel', () => {
     boton(f, 'Cambiar estado').click();
     f.detectChanges();
     const ventana = el(f).querySelector('app-dialogo-cambiar-estado') as HTMLElement;
-    (Array.from(ventana.querySelectorAll('label.opcion')).find((l) => l.textContent?.trim() === 'En reparación')?.querySelector('input') as HTMLInputElement).click();
+    (Array.from(ventana.querySelectorAll('button.opcion')).find((b) => b.textContent?.trim() === 'En reparación') as HTMLButtonElement).click();
     f.detectChanges();
-    (Array.from(ventana.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Cambiar estado') as HTMLButtonElement).click();
+    (Array.from(ventana.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Guardar') as HTMLButtonElement).click();
 
     http.expectOne('/api/panel/reclamos/cambios-de-estado').flush({ aplicados: [42], omitidos: [] });
     f.detectChanges();
@@ -569,7 +721,7 @@ describe('DetallePanel', () => {
     const largo = 'Avenida Presidente Doctor Don Arturo Umberto Illia y Libertador General San Martín '.repeat(5);
     const f = crear('42', reclamo({ numero: 42, direccion: largo, descripcion: 'x'.repeat(500), historial: Array.from({ length: 40 }, (_, i) => ({ estadoAnterior: null, estado: 'ASIGNADO' as const, fecha: '2026-11-04T10:30:00', usuarioNombre: `Persona ${i}`, observacion: 'o'.repeat(300) })) }));
 
-    expect(seccion(f, 'Historial')?.querySelectorAll('li').length).toBe(5);
+    expect(seccion(f, 'Historial')?.querySelectorAll('li').length).toBe(6);
     boton(f, 'Ver historial completo (40)').click();
     f.detectChanges();
     expect(seccion(f, 'Historial')?.querySelectorAll('li').length).toBe(40);
@@ -584,7 +736,7 @@ describe('DetallePanel', () => {
       ],
     }));
 
-    const filas = Array.from(seccion(f, 'Historial')?.querySelectorAll('li') ?? []);
+    const filas = Array.from(seccion(f, 'Historial')?.querySelectorAll('li') ?? []).reverse();
     expect(filas[1].textContent?.replace(/\s+/g, ' ').trim()).toBe('Cambio de tipo 4/11/2026 10:30 Lo cambió Marta Gil Cambió el tipo de Bache o calle rota a Luz quemada');
     expect(filas[1].querySelector('app-chip-estado')).toBeNull();
     expect(filas[1].textContent).not.toContain('easignado');
@@ -639,7 +791,7 @@ describe('DetallePanel', () => {
 
       const ventana = el(f).querySelector('app-dialogo-descartar') as HTMLElement;
       expect(ventana).not.toBeNull();
-      expect((ventana.querySelector('input[type="radio"]:checked') as HTMLInputElement)?.parentElement?.textContent).toContain('Ya había un reclamo por el mismo problema');
+      expect(ventana.querySelector('button.opcion[aria-pressed="true"]')?.textContent).toContain('Ya había un reclamo por el mismo problema');
       expect((ventana.querySelector('#original') as HTMLInputElement).value).toBe('7');
     });
 
@@ -647,13 +799,13 @@ describe('DetallePanel', () => {
       const f = crear('42', conCandidatos());
       (tarjeta(f)!.querySelectorAll('li')[0].querySelector('button') as HTMLButtonElement).click();
       f.detectChanges();
-      (el(f).querySelector('app-dialogo-descartar button.sec') as HTMLButtonElement).click();
+      (el(f).querySelector('app-dialogo-descartar .acciones button.texto') as HTMLButtonElement).click();
       f.detectChanges();
 
       boton(f, 'Descartar').click();
       f.detectChanges();
 
-      expect(el(f).querySelector('app-dialogo-descartar input[type="radio"]:checked')).toBeNull();
+      expect(el(f).querySelector('app-dialogo-descartar button.opcion[aria-pressed="true"]')).toBeNull();
       expect(el(f).querySelector('app-dialogo-descartar #original')).toBeNull();
     });
 
@@ -752,6 +904,9 @@ describe('DetallePanel', () => {
     const tarjeta = (f: ComponentFixture<unknown>) => seccion(f, 'Sugerencia de la IA')!;
     const textoTarjeta = (f: ComponentFixture<unknown>) => tarjeta(f).textContent?.replace(/\s+/g, ' ').trim() ?? '';
     const botonesDeTarjeta = (f: ComponentFixture<unknown>) => Array.from(tarjeta(f).querySelectorAll('button:not(.info)')).map((b) => b.textContent?.trim());
+    const tarjetaDe = (f: ComponentFixture<unknown>, valor: string) => tarjeta(f).querySelector(`dialog .opcion[data-valor="${valor}"]`) as HTMLButtonElement;
+    const opcionesDeTipo = (f: ComponentFixture<unknown>) =>
+      Array.from(tarjeta(f).querySelectorAll('dialog .opcion')).map((l) => l.textContent?.replace(/\s+/g, ' ').trim());
     const decidida = (tipo: string, nombre: string, decision: 'ACEPTADA' | 'CORREGIDA') =>
       sugiere({ decision, tipoDecidido: tipo, tipoDecididoNombre: nombre, decididaPor: 'Marta Gil', decididaEn: '2026-11-25T10:05:00' });
 
@@ -765,11 +920,11 @@ describe('DetallePanel', () => {
       expect(botonesDeTarjeta(f)).toEqual(['Cambiar tipo']);
     });
 
-    it('siNoCoincideOfreceAceptarMantenerYElegirOtro', () => {
+    it('siNoCoincideOfreceAceptarYElegirOtro', () => {
       const f = crear('42', reclamo({ sugerenciaIa: sugiere() }));
 
       expect(textoTarjeta(f)).toContain('La IA sugiere: Luz quemada');
-      expect(botonesDeTarjeta(f)).toEqual(['Aceptar Luz quemada', 'Mantener Bache o calle rota', 'Elegir otro tipo']);
+      expect(botonesDeTarjeta(f)).toEqual(['Aceptar Luz quemada', 'Elegir otro tipo']);
     });
 
     it('aceptarMandaElTipoSugeridoYRefrescaTodaLaPantalla', () => {
@@ -781,7 +936,7 @@ describe('DetallePanel', () => {
       expect(p.request.method).toBe('PUT');
       expect(p.request.body).toEqual({ tipo: 'LUZ' });
       expect(boton(f, 'Guardando…').disabled).toBe(true);
-      expect(boton(f, 'Mantener Bache o calle rota').disabled).toBe(true);
+      expect(boton(f, 'Elegir otro tipo').disabled).toBe(true);
       p.flush(reclamo({ tipo: 'LUZ', tipoNombre: 'Luz quemada', sugerenciaIa: { ...decidida('LUZ', 'Luz quemada', 'ACEPTADA'), coincide: true } }));
       f.detectChanges();
 
@@ -790,10 +945,16 @@ describe('DetallePanel', () => {
       expect(botonesDeTarjeta(f)).toEqual(['Cambiar tipo']);
     });
 
-    it('mantenerMandaElTipoActual', () => {
+    it('elegirElTipoActualMantieneLoQueDijoElVecino', () => {
       const f = crear('42', reclamo({ sugerenciaIa: sugiere() }));
 
-      boton(f, 'Mantener Bache o calle rota').click();
+      boton(f, 'Elegir otro tipo').click();
+      f.detectChanges();
+      http.expectOne('/api/tipos-reclamo').flush(TIPOS);
+      f.detectChanges();
+      tarjetaDe(f, 'BACHE').click();
+      f.detectChanges();
+      boton(f, 'Guardar').click();
       const p = http.expectOne('/api/panel/reclamos/42/tipo');
       expect(p.request.body).toEqual({ tipo: 'BACHE' });
       p.flush(reclamo({ sugerenciaIa: decidida('BACHE', 'Bache o calle rota', 'CORREGIDA') }));
@@ -814,10 +975,10 @@ describe('DetallePanel', () => {
       http.expectNone('/api/panel/reclamos/42/tipo');
       expect(textoTarjeta(f)).toContain('Elegí un tipo.');
 
-      const select = tarjeta(f).querySelector('select') as HTMLSelectElement;
-      expect(Array.from(select.options).map((o) => o.textContent?.trim())).toEqual(['Elegí un tipo', 'Bache o calle rota', 'Luz quemada', 'Pérdida de agua']);
-      select.value = 'AGUA';
-      select.dispatchEvent(new Event('change'));
+      // Con la sugerencia sin decidir, el tipo que ya tiene se puede elegir: así se mantiene.
+      expect(opcionesDeTipo(f)).toEqual(['Bache o calle rota Actual', 'Luz quemada Sugerido por la IA', 'Pérdida de agua']);
+      expect(tarjetaDe(f, 'BACHE').disabled).toBe(false);
+      tarjetaDe(f, 'AGUA').click();
       f.detectChanges();
       boton(f, 'Guardar').click();
       const p = http.expectOne('/api/panel/reclamos/42/tipo');
@@ -826,7 +987,7 @@ describe('DetallePanel', () => {
       f.detectChanges();
 
       expect(textoTarjeta(f)).toContain('La IA sugería Luz quemada; Marta Gil dejó Pérdida de agua el 25/11/2026 10:05.');
-      expect(tarjeta(f).querySelector('select')).toBeNull();
+      expect(tarjeta(f).querySelector('dialog')).toBeNull();
     });
 
     it('conDecisionPermiteCambiarElTipoOtraVez', () => {
@@ -838,7 +999,42 @@ describe('DetallePanel', () => {
       http.expectOne('/api/tipos-reclamo').flush(TIPOS);
       f.detectChanges();
 
-      expect(tarjeta(f).querySelector('select')).not.toBeNull();
+      expect(tarjeta(f).querySelector('dialog h2')?.textContent).toBe('Cambiar tipo');
+      expect(tarjetaDe(f, 'BACHE').disabled).toBe(true);
+      expect(tarjetaDe(f, 'LUZ').disabled).toBe(false);
+      boton(f, 'Cancelar').click();
+      f.detectChanges();
+      expect(tarjeta(f).querySelector('dialog')).toBeNull();
+    });
+
+    it('siNoCarganLosTiposLaVentanaDejaReintentar', () => {
+      const f = crear('42', reclamo({ sugerenciaIa: decidida('LUZ', 'Luz quemada', 'ACEPTADA') }));
+      boton(f, 'Cambiar tipo').click();
+      f.detectChanges();
+      http.expectOne('/api/tipos-reclamo').flush(null, { status: 500, statusText: 'Error' });
+      f.detectChanges();
+
+      expect(tarjeta(f).querySelector('dialog [role="alert"]')?.textContent).toBe('No pudimos cargar los tipos.');
+      boton(f, 'Reintentar').click();
+      http.expectOne('/api/tipos-reclamo').flush(TIPOS);
+      f.detectChanges();
+      expect(opcionesDeTipo(f).length).toBe(3);
+    });
+
+    it('unErrorAlGuardarElTipoSeVeEnLaVentanaYNoSePierdeLoElegido', () => {
+      const f = crear('42', reclamo({ sugerenciaIa: decidida('LUZ', 'Luz quemada', 'ACEPTADA') }));
+      boton(f, 'Cambiar tipo').click();
+      f.detectChanges();
+      http.expectOne('/api/tipos-reclamo').flush(TIPOS);
+      f.detectChanges();
+      tarjetaDe(f, 'AGUA').click();
+      boton(f, 'Guardar').click();
+      http.expectOne('/api/panel/reclamos/42/tipo').flush(null, { status: 500, statusText: 'Error' });
+      f.detectChanges();
+
+      expect(tarjeta(f).querySelectorAll('[role="alert"]').length).toBe(1);
+      expect(tarjeta(f).querySelector('dialog [role="alert"]')).not.toBeNull();
+      expect(tarjetaDe(f, 'AGUA').getAttribute('aria-pressed')).toBe('true');
     });
 
     it('sinAnalizarOfreceActualizarYCambiarTipo', () => {
@@ -890,22 +1086,28 @@ describe('DetallePanel', () => {
     const textoPrioridad = (f: ComponentFixture<unknown>) => tarjetaPrioridad(f).textContent?.replace(/\s+/g, ' ').trim() ?? '';
     const opcion = (f: ComponentFixture<unknown>, nombre: string) =>
       Array.from(tarjetaPrioridad(f).querySelectorAll<HTMLButtonElement>('button.opcion')).find((b) => b.textContent?.trim().startsWith(nombre))!;
+    const elegirYGuardar = (f: ComponentFixture<unknown>, abrir: string, nombre: string) => {
+      for (const b of [() => boton(f, abrir), () => opcion(f, nombre), () => boton(f, 'Guardar')]) {
+        b().click();
+        f.detectChanges();
+      }
+    };
 
-    it('muestraLaPrioridadEfectivaDeLaIAComoSugeridaYElegirlaLaConfirma', () => {
+    it('muestraLaPrioridadEfectivaDeLaIAComoSugeridaYAceptarlaLaConfirma', () => {
       const f = crear('42', reclamo({ prioridad: { valor: 'ALTA', origen: 'IA' } }));
 
       expect(textoPrioridad(f)).toContain('Alta');
-      expect(tarjetaPrioridad(f).querySelector('app-chip-prioridad .marca')?.textContent).toBe('Sugerida');
+      expect(tarjetaPrioridad(f).querySelector('.titulo-ayuda app-chip-prioridad .marca')?.textContent).toBe('Sugerida');
       const ayuda = tarjetaPrioridad(f).querySelector('app-ayuda-info [role="tooltip"]');
-      expect(ayuda?.textContent).toContain('Si la elegís abajo, la confirmás');
+      expect(ayuda?.textContent).toContain('Si la aceptás, queda fijada');
       expect(tarjetaPrioridad(f).querySelector('app-ayuda-info button')?.getAttribute('aria-label')).toBe('Más información sobre la prioridad');
-      expect(tarjetaPrioridad(f).querySelector('p.linea')).toBeNull();
     });
 
-    it('conPrioridadDelPersonalDiceQuienYCuando', () => {
+    it('conPrioridadDelPersonalDiceQuienYCuandoEnLaAyuda', () => {
       const f = crear('42', reclamo({ prioridad: personal }));
 
-      expect(textoPrioridad(f)).toContain('Fijada por Marta Gil el 26/11/2026 ');
+      expect(textoPrioridad(f)).not.toContain('Fijada por');
+      expect(tarjetaPrioridad(f).querySelector('app-ayuda-info [role="tooltip"]')?.textContent).toContain('La fijó Marta Gil el 26/11/2026 10:00.');
       expect(tarjetaPrioridad(f).querySelector('app-chip-prioridad .marca')).toBeNull();
     });
 
@@ -918,15 +1120,15 @@ describe('DetallePanel', () => {
     it('fijarLaPrioridadMandaElPutYRefrescaConLaRespuesta', () => {
       const f = crear('42', reclamo({ prioridad: { valor: 'MEDIA', origen: 'IA' } }));
 
-      opcion(f, 'Alta').click();
+      elegirYGuardar(f, 'Elegir otra', 'Alta');
       const p = http.expectOne('/api/panel/reclamos/42/prioridad');
       expect(p.request.method).toBe('PUT');
       expect(p.request.body).toEqual({ prioridad: 'ALTA' });
       p.flush(reclamo({ prioridad: { valor: 'ALTA', origen: 'PERSONAL', fijadaPor: 'Marta Gil', fijadaEn: '2026-11-26T11:00:00' } }));
       f.detectChanges();
 
-      expect(textoPrioridad(f)).toContain('Fijada por Marta Gil el 26/11/2026 ');
-      expect(opcion(f, 'Alta').getAttribute('aria-pressed')).toBe('true');
+      expect(tarjetaPrioridad(f).querySelector('app-chip-prioridad')?.textContent).toContain('Alta');
+      expect(textoPrioridad(f)).toContain('Cambiar prioridad');
     });
 
     it('conElReclamoCerradoSeVeSinPoderCambiarla', () => {
@@ -942,7 +1144,7 @@ describe('DetallePanel', () => {
     it('unConflictoDelServidorMuestraElErrorEnEspañolYVuelveAPedirElDetalle', () => {
       const f = crear('42', reclamo({ prioridad: { valor: null, origen: 'NINGUNA' } }));
 
-      opcion(f, 'Baja').click();
+      elegirYGuardar(f, 'Fijar prioridad', 'Baja');
       http.expectOne('/api/panel/reclamos/42/prioridad').flush({ codigo: 'RECLAMO_CERRADO' }, { status: 409, statusText: 'Conflicto' });
       f.detectChanges();
 
@@ -972,9 +1174,22 @@ describe('DetallePanel', () => {
         ],
       }));
 
-      const fila = Array.from(seccion(f, 'Historial')?.querySelectorAll('li') ?? [])[1];
+      const fila = Array.from(seccion(f, 'Historial')?.querySelectorAll('li') ?? [])[0];
       expect(fila.textContent?.replace(/\s+/g, ' ').trim()).toBe('Cambio de prioridad 26/11/2026 10:30 Lo cambió Marta Gil Cambió la prioridad de Media a Alta');
       expect(fila.querySelector('app-chip-estado')).toBeNull();
+      expect(fila.classList).toContain('h-prioridad');
+    });
+
+    it('aceptarLaPrioridadDeLaIaSeVeEnElHistorial', () => {
+      const f = crear('42', reclamo({
+        historial: [
+          { estadoAnterior: 'RECIBIDO', estado: 'RECIBIDO', fecha: '2026-11-26T10:30:00', usuarioNombre: 'Marta Gil', observacion: 'Aceptó la prioridad sugerida por la IA: Alta', agente: null, agenteAnterior: null },
+        ],
+      }));
+
+      const fila = seccion(f, 'Historial')!.querySelector('li')!;
+      expect(fila.textContent?.replace(/\s+/g, ' ').trim()).toBe('Prioridad aceptada 26/11/2026 10:30 La aceptó Marta Gil Aceptó la prioridad sugerida por la IA: Alta');
+      expect(fila.classList).toContain('h-prioridad');
     });
   });
 
@@ -987,7 +1202,7 @@ describe('DetallePanel', () => {
         ],
       }));
 
-      const fila = Array.from(seccion(f, 'Historial')?.querySelectorAll('li') ?? [])[1];
+      const fila = Array.from(seccion(f, 'Historial')?.querySelectorAll('li') ?? [])[0];
       expect(fila.textContent?.replace(/\s+/g, ' ').trim()).toBe('Ubicación en el mapa 6/12/2026 3:40 Lo ubicó Julián Ortega Ubicó el reclamo en el mapa');
     });
 
@@ -1187,11 +1402,11 @@ describe('DetallePanel', () => {
     const filasHistorial = (f: ComponentFixture<unknown>) => Array.from(seccion(f, 'Historial')!.querySelectorAll('ol > li'));
     const cand = (n: number) => ({ numero: n, estado: 'RECIBIDO' as const, distanciaMetros: 10 + n, creadoEn: '2026-11-01T08:00:00', direccion: null, descripcion: `Descripción ${n} ` + 'x'.repeat(500) });
 
-    it('conMasDeCincoMovimientosMuestraLosUltimosCincoYUnBotonParaVerTodos', () => {
+    it('conMasDeSeisMovimientosMuestraLosUltimosSeisYUnBotonParaVerTodos', () => {
       const f = crear('42', reclamo({ historial: Array.from({ length: 13 }, (_, i) => movimiento(i)) }));
 
-      expect(filasHistorial(f).length).toBe(5);
-      expect(filasHistorial(f)[4].textContent).toContain('Persona 12');
+      expect(filasHistorial(f).length).toBe(6);
+      expect(filasHistorial(f)[0].textContent).toContain('Persona 12');
       const b = boton(f, 'Ver historial completo (13)');
       expect(b.getAttribute('aria-expanded')).toBe('false');
       expect(b.getAttribute('aria-controls')).toBe('lista-historial');
@@ -1200,8 +1415,34 @@ describe('DetallePanel', () => {
       f.detectChanges();
 
       expect(filasHistorial(f).length).toBe(13);
+      // La lista completa se desplaza en su tarjeta: se llega con el teclado.
+      const lista = el(f).querySelector('#lista-historial')!;
+      expect(lista.classList).toContain('completo');
+      expect(lista.getAttribute('tabindex')).toBe('0');
       expect(boton(f, 'Ver menos').getAttribute('aria-expanded')).toBe('true');
       expect(boton(f, 'Ver historial completo (13)')).toBeUndefined();
+    });
+
+    it('laFlechaInvierteElOrdenDelHistorial', () => {
+      const f = crear('42', reclamo({ historial: Array.from({ length: 13 }, (_, i) => movimiento(i)) }));
+      const flecha = seccion(f, 'Historial')!.querySelector<HTMLButtonElement>('.orden-historial')!;
+      expect(flecha.title).toContain('Más nuevos primero.');
+
+      flecha.click();
+      f.detectChanges();
+
+      // Cerrado, se ven los primeros seis del orden elegido.
+      expect(flecha.title).toContain('Más viejos primero.');
+      expect(flecha.querySelector('.flecha-orden')?.classList.contains('asc')).toBe(true);
+      expect(filasHistorial(f).length).toBe(6);
+      expect(filasHistorial(f)[0].textContent).toContain('Persona 0');
+      expect(filasHistorial(f)[4].textContent).toContain('Persona 4');
+    });
+
+    it('conUnSoloMovimientoNoHayNadaQueOrdenar', () => {
+      const f = crear('42', reclamo({ historial: [movimiento(0)] }));
+
+      expect(seccion(f, 'Historial')!.querySelector('.orden-historial')).toBeNull();
     });
 
     it('unaNotaLargaSeCortaYTieneVerMasQueLaDespliega', () => {
@@ -1238,12 +1479,27 @@ describe('DetallePanel', () => {
       expect(t.querySelectorAll('.dup-lista > li').length).toBe(3);
     });
 
-    it('unaDescripcionLargaDelVecinoSeCortaConVerMas', () => {
-      const f = crear('42', reclamo({ descripcion: 'Pozo enorme. '.repeat(40) }));
-      const d = seccion(f, 'Qué reportó el vecino')!.querySelector('app-texto-recortable') as HTMLElement;
+    it('unReporteLargoSeAcortaYVerMasAbreUnaVentanaConTodo', () => {
+      const descripcion = 'Pozo enorme. '.repeat(40).trim();
+      const f = crear('42', reclamo({ descripcion, referencia: 'Frente a la panadería' }));
+      const s = seccion(f, 'Qué reportó el vecino')!;
+      expect(s.querySelector('.texto')?.classList.contains('corto')).toBe(true);
 
-      expect(d.querySelector('.t')?.classList.contains('recortado')).toBe(true);
-      expect(d.querySelector('button.mas')?.textContent?.trim()).toBe('Ver más');
+      const mas = s.querySelector<HTMLButtonElement>('button.mas')!;
+      mas.focus();
+      mas.click();
+      f.detectChanges();
+
+      const ventana = el(f).querySelector('app-dialogo dialog')!;
+      expect(ventana.querySelector('h2')?.textContent).toBe('Qué reportó el vecino');
+      expect(ventana.querySelector('.texto')?.textContent).toBe(descripcion);
+      expect(ventana.querySelector('.texto')?.classList.contains('corto')).toBe(false);
+      expect(ventana.textContent).toContain('Frente a la panadería');
+
+      boton(f, 'Cerrar').click();
+      f.detectChanges();
+      expect(el(f).querySelector('app-dialogo')).toBeNull();
+      expect(document.activeElement).toBe(mas);
     });
 
     it('unReclamoCortoNoTraeBotonesDeVerMas', () => {

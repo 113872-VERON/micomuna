@@ -3,7 +3,6 @@
 .chip-p {
   display: inline-flex; align-items: center; flex-wrap: nowrap; gap: 6px; padding: 3px 12px 3px 8px; white-space: nowrap; border: 2px solid currentColor; border-radius: 999px;
   font-size: 15px; font-weight: 700; line-height: 1.3; background: var(--fondo); color: var(--texto);
-  svg { flex: none; }
 }
 // Textos y fondos con contraste de 7:1 o más.
 [data-prioridad='ALTA'] { --texto: #8a1c1c; --fondo: #fbe3e3; }

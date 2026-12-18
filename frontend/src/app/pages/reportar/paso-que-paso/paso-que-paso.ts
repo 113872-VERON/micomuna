@@ -1,7 +1,7 @@
 import { Component, ElementRef, inject } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { IconoTipo } from '../../../compartido/icono-tipo/icono-tipo';
-import { MAX_DESCRIPCION } from '../../../reclamos/modelos';
+import { CodigoTipo, MAX_DESCRIPCION } from '../../../reclamos/modelos';
 import { BorradorReclamo } from '../borrador-reclamo';
 
 // Paso 1: el tipo de problema (seis botones con ícono y palabra) y la descripción con sus palabras.
@@ -19,11 +19,16 @@ export class PasoQuePaso {
   protected readonly tipo = this.b.form.controls.tipo;
   protected readonly descripcion = this.b.form.controls.descripcion;
 
+  protected elegir(codigo: CodigoTipo): void {
+    this.tipo.setValue(codigo);
+    this.tipo.markAsDirty();
+  }
+
   protected siguiente(): void {
     this.tipo.markAsTouched();
     this.descripcion.markAsTouched();
     if (this.b.tipos().length > 0 && this.tipo.invalid) {
-      this.enfocar('input[name="tipo"]');
+      this.enfocar('button.tipo');
       return;
     }
     if (this.tipo.invalid) {

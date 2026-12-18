@@ -67,7 +67,7 @@ export class NuevaComuna {
   // Mientras nadie toque el enlace, se arma solo con el nombre y la provincia.
   private enlaceEditadoAMano = false;
 
-  private readonly valores = toSignal(this.form.valueChanges.pipe(startWith(this.form.getRawValue())), {
+  protected readonly valores = toSignal(this.form.valueChanges.pipe(startWith(this.form.getRawValue())), {
     initialValue: this.form.getRawValue(),
   });
 

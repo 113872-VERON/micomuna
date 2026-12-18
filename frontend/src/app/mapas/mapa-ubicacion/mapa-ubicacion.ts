@@ -27,6 +27,10 @@ import {
 import { bordesParaDibujar } from '../geo';
 import { crearMascara } from '../mascara';
 
+// El mismo pin del centro, para cuando va clavado en el mapa.
+const PIN =
+  '<svg viewBox="0 0 24 29" fill="none"><path d="M12 28s9-8 9-16A9 9 0 1 0 3 12c0 8 9 16 9 16z" fill="currentColor" stroke="#fff" stroke-width="2" /><circle cx="12" cy="12" r="3.6" fill="#fff" /></svg>';
+
 // Dónde y a qué altura mira el mapa.
 export interface VistaMapa {
   centro: Coordenadas;
@@ -48,6 +52,8 @@ export class MapaUbicacion {
   readonly limite = input<unknown>(null);
   // false: mapa chico de solo lectura (para el resumen).
   readonly interactivo = input(true);
+  // true: el pin queda clavado en el punto y se mueve con el mapa (para mirar el lugar, no para elegirlo).
+  readonly anclado = input(false);
   readonly altura = input('300px');
   readonly etiqueta = input('Mapa');
 
@@ -60,15 +66,18 @@ export class MapaUbicacion {
   private mapa: L.Map | null = null;
   private lineas: L.LayerGroup | null = null;
   private mascara: L.Polygon | null = null;
+  // El pin clavado en el punto (solo con `anclado`).
+  private marcador: L.Marker | null = null;
   // Último punto conocido: el que se pidió desde afuera o el último que informó el mapa.
   private conocido: Coordenadas | null = null;
   // Mientras la pantalla mueve el mapa por su cuenta, el fin del movimiento no es cosa del vecino.
   private programatico = false;
   private temporizador: ReturnType<typeof setTimeout> | undefined;
+  private observador: ResizeObserver | undefined;
 
   // El cartel "Arrastrá el mapa" se va apenas el vecino lo mueve.
   protected readonly sugerencia = signal(true);
-  protected readonly mostrarCartel = computed(() => this.interactivo() && this.sugerencia());
+  protected readonly mostrarCartel = computed(() => this.interactivo() && !this.anclado() && this.sugerencia());
 
   constructor() {
     afterNextRender(() => this.iniciar());
@@ -83,6 +92,7 @@ export class MapaUbicacion {
     });
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(this.temporizador);
+      this.observador?.disconnect();
       this.mapa?.remove();
       this.mapa = null;
     });
@@ -114,8 +124,23 @@ export class MapaUbicacion {
       this.mapa = mapa;
       this.ponerCapas(mapa);
       this.dibujarLimite(untracked(() => this.limite()));
+      if (this.anclado()) {
+        this.marcador = L.marker([vista.centro.latitud, vista.centro.longitud], {
+          icon: L.divIcon({ className: 'pin-anclado', html: PIN, iconSize: [48, 58], iconAnchor: [24, 58] }),
+          interactive: false,
+          keyboard: false,
+        }).addTo(mapa);
+      }
       mapa.on('dragstart', () => this.sugerencia.set(false));
       mapa.on('moveend', () => this.alDetenerse());
+      // El mapa de solo lectura se estira con su tarjeta: Leaflet tiene que enterarse para completar el dibujo y volver a centrar el punto.
+      if (!activo && typeof ResizeObserver !== 'undefined') {
+        this.observador = new ResizeObserver(() => {
+          mapa.invalidateSize({ animate: false });
+          this.mover(this.vista());
+        });
+        this.observador.observe(this.lienzo().nativeElement);
+      }
     } catch {
       this.falla.emit();
     }
@@ -150,6 +175,7 @@ export class MapaUbicacion {
     if (!this.mapa) {
       return;
     }
+    this.marcador?.setLatLng([vista.centro.latitud, vista.centro.longitud]);
     this.programatico = true;
     try {
       this.mapa.setView([vista.centro.latitud, vista.centro.longitud], vista.zoom, { animate: false });
@@ -184,7 +210,7 @@ export class MapaUbicacion {
   }
 
   private alDetenerse(): void {
-    if (!this.mapa || this.programatico || !this.interactivo()) {
+    if (!this.mapa || this.programatico || !this.interactivo() || this.anclado()) {
       return;
     }
     const c = this.mapa.getCenter();

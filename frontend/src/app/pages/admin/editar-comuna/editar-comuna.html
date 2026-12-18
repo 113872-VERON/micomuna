@@ -65,11 +65,11 @@
         <legend>Color</legend>
         <div class="paleta">
           @for (col of colores; track col.clave) {
-            <label class="muestra">
-              <input type="radio" name="color" [value]="col.clave" [attr.value]="col.clave" formControlName="color" />
+            <!-- Botones y no radios: Tab pasa por cada color. -->
+            <button type="button" class="muestra" [attr.data-color]="col.clave" [attr.aria-pressed]="valores().color === col.clave" (click)="c.color.setValue(col.clave)">
               <i [style.background]="col.hex"></i>
               {{ col.nombre }}
-            </label>
+            </button>
           }
         </div>
       </fieldset>

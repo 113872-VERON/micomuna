@@ -1497,9 +1497,9 @@ paths:
       description: "Personal administrativo y administrador de la comuna (MC-27). La IA\
         \ solo sugiere: mientras nadie la fije, el reclamo usa la prioridad de la sugerencia\
         \ vigente de la IA. Al fijarla queda quién y cuándo, y desde ahí vale la del personal.\
-        \ Elegir la misma que sugirió la IA la confirma. Si la prioridad efectiva cambia\
-        \ se agrega una fila al historial (por ejemplo, Cambió la prioridad de Media a Alta),\
-        \ sin cambiar el estado. No manda correo; el vecino no ve la prioridad. Devuelve\
+        \ Elegir la misma que sugirió la IA la confirma. Siempre se agrega una fila al historial\
+        \ (por ejemplo, Cambió la prioridad de Media a Alta, o Aceptó la prioridad sugerida por la IA,\
+        \ con su nombre), sin cambiar el estado. No manda correo; el vecino no ve la prioridad. Devuelve\
         \ el detalle actualizado."
       operationId: cambiarPrioridad
       parameters:
@@ -1968,10 +1968,36 @@ paths:
         - resueltos: los que pasaron a RESUELTO dentro del rango (por la última vez\
         \ que pasaron), aunque se hayan creado antes.\n- tiempoPromedioResolucionHoras:\
         \ de esos resueltos, el promedio entre la creación y esa resolución. Vacío\
-        \ si no hay resueltos.\n- sinAsignar: de los creados en el rango, los que hoy\
-        \ siguen en RECIBIDO.\n- porTipo y porSemana: sobre los creados en el rango.\
-        \ Las semanas van de lunes a domingo; la primera y la última se recortan al\
-        \ rango y se incluyen las semanas con 0."
+        \ si no hay resueltos. Queda por compatibilidad: los tiempos se informan con\
+        \ mediana.\n- sinAsignar: de los creados en el rango, los que hoy siguen en\
+        \ RECIBIDO.\n- porTipo y porSemana: sobre los creados en el rango. Las semanas\
+        \ van de lunes a domingo; la primera y la última se recortan al rango y se\
+        \ incluyen las semanas con 0.\n- tasaResolucion: resueltos sobre reclamosDelPeriodo\
+        \ por 100, con un decimal; vacío si no hubo creados.\n- medianaDiasHastaAsignar:\
+        \ de los reclamos que pasaron a ASIGNADO por primera vez dentro del rango,\
+        \ la mediana de días entre la creación y esa primera asignación (un decimal;\
+        \ vacío si no hubo). Las medianas se calculan con MEDIAN() de la base.\n-\
+        \ medianaDiasHastaResolver: de los resueltos del rango, la mediana de días\
+        \ entre la creación y la resolución (un decimal; vacío si no hubo).\n- anterior:\
+        \ los mismos números del período inmediatamente anterior, del mismo largo\
+        \ (por ejemplo, el rango del 9/11 al 8/12 se compara con el del 10/10 al 8/11).\n\
+        - pendientes: el estado de hoy, no depende del rango. porEstado cuenta los\
+        \ RECIBIDO, ASIGNADO y EN_REPARACION; porAntiguedad trae siempre los cuatro\
+        \ tramos (0-2, 3-7, 8-30 y MAS_30), por días completos desde la creación hasta\
+        \ hoy; masAntiguo es el pendiente más viejo, o vacío si no hay.\n- resolucionPorTipo:\
+        \ los seis tipos, con los resueltos del rango y su mediana de días (vacía\
+        \ si no hubo).\n- descartesPorMotivo: todos los motivos, con 0 si no hubo,\
+        \ de los reclamos que pasaron a DESCARTADO dentro del rango.\n- porAgente:\
+        \ los agentes activos de la comuna, por nombre. enCurso son los asignados\
+        \ hoy en ASIGNADO o EN_REPARACION; resueltos, los que el agente pasó a RESUELTO\
+        \ en el rango; medianaDiasReparacion, la mediana de días desde la última vez\
+        \ que pasaron a EN_REPARACION hasta la resolución.\n- ia: sobre los reclamos\
+        \ creados en el rango. tipo: aceptados (la sugerencia coincidió con el tipo\
+        \ elegido o el personal la confirmó) y corregidos (el personal eligió otro\
+        \ tipo). prioridad: iguales y distintas, solo de los que tienen prioridad\
+        \ fijada por el personal y sugerencia hecha. duplicados: vinculados (descartados\
+        \ como duplicado) y nuevos (marcados como reclamo nuevo). La IA solo sugiere:\
+        \ se mide lo que decidió el personal."
       operationId: metricasDelPanel
       parameters:
       - name: desde
@@ -2918,7 +2944,7 @@ components:
           type:
           - string
           - "null"
-          description: Qué vio o leyó la IA para sugerirlo (hasta 300 caracteres). Solo con HECHA
+          description: Qué vio o leyó la IA para sugerirlo (hasta 250 caracteres). Solo con HECHA
         coincide:
           type: boolean
           description: "true si la sugerencia es HECHA y el tipo sugerido es el tipo actual del reclamo"
@@ -3258,6 +3284,16 @@ components:
           description: Opcional. Una foto del trabajo terminado
     MetricasDto:
       type: object
+      required:
+      - tasaResolucion
+      - medianaDiasHastaAsignar
+      - medianaDiasHastaResolver
+      - anterior
+      - pendientes
+      - resolucionPorTipo
+      - descartesPorMotivo
+      - porAgente
+      - ia
       properties:
         desde:
           type: string
@@ -3280,7 +3316,7 @@ components:
           - number
           - "null"
           format: double
-          description: Con un decimal. Vacío si no hubo resueltos en el período
+          description: "Con un decimal. Vacío si no hubo resueltos en el período. Queda por compatibilidad: usar medianaDiasHastaResolver"
         sinAsignar:
           type: integer
           format: int64
@@ -3294,6 +3330,45 @@ components:
           description: Una fila por semana del rango, en orden, con 0 si no hubo
           items:
             $ref: "#/components/schemas/CantidadPorSemanaDto"
+        tasaResolucion:
+          type:
+          - number
+          - "null"
+          format: double
+          description: "Resueltos sobre creados del rango por 100, con un decimal. Vacío si no hubo creados"
+        medianaDiasHastaAsignar:
+          type:
+          - number
+          - "null"
+          format: double
+          description: "Mediana de días entre la creación y la primera asignación, de los reclamos que pasaron a ASIGNADO por primera vez dentro del rango. Un decimal; vacío si no hubo"
+        medianaDiasHastaResolver:
+          type:
+          - number
+          - "null"
+          format: double
+          description: "Mediana de días entre la creación y la resolución, de los resueltos del rango. Un decimal; vacío si no hubo"
+        anterior:
+          $ref: "#/components/schemas/ResumenPeriodoDto"
+        pendientes:
+          $ref: "#/components/schemas/PendientesDto"
+        resolucionPorTipo:
+          type: array
+          description: "Los seis tipos, en el orden de /api/tipos-reclamo, con los resueltos del rango"
+          items:
+            $ref: "#/components/schemas/ResolucionPorTipoDto"
+        descartesPorMotivo:
+          type: array
+          description: "Todos los motivos de descarte, en orden fijo y con 0 si no hubo, de los reclamos que pasaron a DESCARTADO dentro del rango"
+          items:
+            $ref: "#/components/schemas/DescartePorMotivoDto"
+        porAgente:
+          type: array
+          description: Los agentes activos de la comuna, ordenados por nombre
+          items:
+            $ref: "#/components/schemas/MetricasAgenteDto"
+        ia:
+          $ref: "#/components/schemas/PrecisionIaDto"
     CantidadPorTipoDto:
       type: object
       properties:
@@ -3318,6 +3393,252 @@ components:
         cantidad:
           type: integer
           format: int64
+    ResumenPeriodoDto:
+      type: object
+      description: "Los números de un período, para compararlos con el actual (MC-102). Los mismos que MetricasDto trae al nivel raíz para el período pedido."
+      required:
+      - desde
+      - hasta
+      - reclamosDelPeriodo
+      - resueltos
+      - tasaResolucion
+      - medianaDiasHastaAsignar
+      - medianaDiasHastaResolver
+      properties:
+        desde:
+          type: string
+          format: date
+        hasta:
+          type: string
+          format: date
+        reclamosDelPeriodo:
+          type: integer
+          format: int64
+          description: Los creados en el período, en cualquier estado
+        resueltos:
+          type: integer
+          format: int64
+          description: Los que pasaron a RESUELTO dentro del período (por la última vez que pasaron)
+        tasaResolucion:
+          type:
+          - number
+          - "null"
+          format: double
+          description: "Resueltos sobre creados del período por 100, con un decimal. Vacío si no hubo creados. Puede pasar de 100"
+        medianaDiasHastaAsignar:
+          type:
+          - number
+          - "null"
+          format: double
+          description: "Mediana de días entre la creación y la primera asignación, de los reclamos que pasaron a ASIGNADO por primera vez dentro del período. Un decimal; vacío si no hubo"
+        medianaDiasHastaResolver:
+          type:
+          - number
+          - "null"
+          format: double
+          description: "Mediana de días entre la creación y la resolución, de los resueltos del período. Un decimal; vacío si no hubo"
+    PendientesPorEstadoDto:
+      type: object
+      description: Cuántos reclamos hay hoy en cada estado abierto
+      required:
+      - RECIBIDO
+      - ASIGNADO
+      - EN_REPARACION
+      properties:
+        RECIBIDO:
+          type: integer
+          format: int64
+        ASIGNADO:
+          type: integer
+          format: int64
+        EN_REPARACION:
+          type: integer
+          format: int64
+    TramoAntiguedadDto:
+      type: object
+      required:
+      - tramo
+      - cantidad
+      properties:
+        tramo:
+          type: string
+          enum:
+          - 0-2
+          - 3-7
+          - 8-30
+          - MAS_30
+          description: Días completos desde la creación hasta hoy
+        cantidad:
+          type: integer
+          format: int64
+    ReclamoMasAntiguoDto:
+      type: object
+      description: El pendiente más viejo de la comuna, para enlazar a su detalle
+      required:
+      - numero
+      - estado
+      - dias
+      properties:
+        numero:
+          type: integer
+          format: int32
+          description: Número de seguimiento
+        estado:
+          type: string
+          enum:
+          - RECIBIDO
+          - ASIGNADO
+          - EN_REPARACION
+        dias:
+          type: integer
+          format: int64
+          description: Días completos desde la creación hasta hoy
+    PendientesDto:
+      type: object
+      description: Lo que sigue abierto hoy (RECIBIDO, ASIGNADO y EN_REPARACION). No depende del período pedido.
+      required:
+      - porEstado
+      - porAntiguedad
+      - masAntiguo
+      properties:
+        porEstado:
+          $ref: "#/components/schemas/PendientesPorEstadoDto"
+        porAntiguedad:
+          type: array
+          description: "Siempre los cuatro tramos, en este orden: 0-2, 3-7, 8-30 y MAS_30"
+          items:
+            $ref: "#/components/schemas/TramoAntiguedadDto"
+        masAntiguo:
+          oneOf:
+          - $ref: "#/components/schemas/ReclamoMasAntiguoDto"
+          - type: "null"
+          description: El pendiente más viejo; vacío si no hay pendientes
+    ResolucionPorTipoDto:
+      type: object
+      required:
+      - tipo
+      - tipoNombre
+      - resueltos
+      - medianaDias
+      properties:
+        tipo:
+          type: string
+        tipoNombre:
+          type: string
+        resueltos:
+          type: integer
+          format: int64
+          description: Los que pasaron a RESUELTO dentro del período
+        medianaDias:
+          type:
+          - number
+          - "null"
+          format: double
+          description: Mediana de días desde la creación hasta la resolución, con un decimal. Vacío si no hubo resueltos de ese tipo
+    DescartePorMotivoDto:
+      type: object
+      required:
+      - motivo
+      - motivoNombre
+      - cantidad
+      properties:
+        motivo:
+          type: string
+          enum:
+          - DUPLICADO
+          - NO_ES_DE_LA_COMUNA
+          - NO_SE_PUEDE_ATENDER
+          - OTRO
+        motivoNombre:
+          type: string
+        cantidad:
+          type: integer
+          format: int64
+          description: Los que pasaron a DESCARTADO dentro del período, con ese motivo
+    MetricasAgenteDto:
+      type: object
+      required:
+      - id
+      - nombre
+      - enCurso
+      - resueltos
+      - medianaDiasReparacion
+      properties:
+        id:
+          type: integer
+          format: int64
+        nombre:
+          type: string
+        enCurso:
+          type: integer
+          format: int64
+          description: Reclamos asignados hoy al agente, en ASIGNADO o EN_REPARACION
+        resueltos:
+          type: integer
+          format: int64
+          description: Los que el agente pasó a RESUELTO dentro del período
+        medianaDiasReparacion:
+          type:
+          - number
+          - "null"
+          format: double
+          description: Mediana de días desde la última vez que pasaron a EN_REPARACION hasta la resolución, con un decimal. Vacío si no hubo
+    PrecisionIaTipoDto:
+      type: object
+      required:
+      - aceptados
+      - corregidos
+      properties:
+        aceptados:
+          type: integer
+          format: int64
+          description: La sugerencia coincidió con el tipo elegido o el personal la confirmó
+        corregidos:
+          type: integer
+          format: int64
+          description: El personal eligió otro tipo
+    PrecisionIaPrioridadDto:
+      type: object
+      required:
+      - iguales
+      - distintas
+      properties:
+        iguales:
+          type: integer
+          format: int64
+          description: La prioridad que fijó el personal es la que sugirió la IA
+        distintas:
+          type: integer
+          format: int64
+          description: El personal fijó otra prioridad
+    PrecisionIaDuplicadosDto:
+      type: object
+      required:
+      - vinculados
+      - nuevos
+      properties:
+        vinculados:
+          type: integer
+          format: int64
+          description: Reclamos descartados como duplicado (vinculados al original)
+        nuevos:
+          type: integer
+          format: int64
+          description: Reclamos que el personal marcó como "es un reclamo nuevo"
+    PrecisionIaDto:
+      type: object
+      description: Cuánto acertó la IA sobre los reclamos creados en el período. La IA solo sugiere; se mide lo que decidió el personal.
+      required:
+      - tipo
+      - prioridad
+      - duplicados
+      properties:
+        tipo:
+          $ref: "#/components/schemas/PrecisionIaTipoDto"
+        prioridad:
+          $ref: "#/components/schemas/PrecisionIaPrioridadDto"
+        duplicados:
+          $ref: "#/components/schemas/PrecisionIaDuplicadosDto"
     PaginaUsuariosDto:
       type: object
       description: Una página de usuarios de la comuna, con las cantidades para las insignias de los filtros.

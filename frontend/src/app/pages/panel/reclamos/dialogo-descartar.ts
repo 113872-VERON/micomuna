@@ -1,5 +1,6 @@
 import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { mensajeDeError } from '../../../auth/errores';
+import { AyudaInfo } from '../../../compartido/ayuda-info/ayuda-info';
 import { Dialogo } from '../../../compartido/dialogo/dialogo';
 import { MotivoDescarte } from '../../../reclamos/modelos';
 import { ESTADOS_CERRADOS, MAX_OBSERVACION, ReclamoElegido, ResultadoEnLoteDto, sePuedeDescartar } from '../../../reclamos/modelos-panel';
@@ -39,7 +40,7 @@ export function textoDeAplicables(elegidos: readonly ReclamoElegido[]): string |
 // Los resueltos, descartados y en reparación quedan afuera y la ventana lo explica antes de confirmar.
 @Component({
   selector: 'app-dialogo-descartar',
-  imports: [Dialogo, ResultadoLote],
+  imports: [AyudaInfo, Dialogo, ResultadoLote],
   template: `
     <app-dialogo titulo="Descartar" [bloqueado]="enviando()" (cerrar)="cerrar.emit()">
       @if (resultado(); as r) {
@@ -48,7 +49,9 @@ export function textoDeAplicables(elegidos: readonly ReclamoElegido[]): string |
           <button type="button" class="btn pri" (click)="cerrar.emit()">Cerrar</button>
         </div>
       } @else {
-        <p class="quien">{{ quien() }}</p>
+        @if (quien(); as q) {
+          <p class="quien">{{ q }}</p>
+        }
 
         @if (explicacion(); as t) {
           <div class="aviso alerta" role="status">{{ t }}</div>
@@ -57,11 +60,12 @@ export function textoDeAplicables(elegidos: readonly ReclamoElegido[]): string |
         @if (aplicables().length > 0) {
           <fieldset [attr.aria-describedby]="errorMotivo() ? 'error-motivo' : null">
             <legend>Motivo</legend>
+            <!-- Son botones y no radios para recorrerlos de a uno con Tab, como en las ventanas de tipo, prioridad y estado. -->
             @for (m of motivos; track m) {
-              <label class="opcion">
-                <input type="radio" name="motivo" [value]="m" [checked]="motivo() === m" (change)="elegirMotivo(m)" />
+              <button type="button" class="opcion" [attr.aria-pressed]="motivo() === m" [disabled]="enviando()" (click)="elegirMotivo(m)">
+                <span class="circulo" aria-hidden="true"></span>
                 {{ textos[m] }}
-              </label>
+              </button>
             }
           </fieldset>
           @if (errorMotivo(); as m) {
@@ -83,11 +87,13 @@ export function textoDeAplicables(elegidos: readonly ReclamoElegido[]): string |
             <p id="sin-observacion" class="ayuda sin-obs">Con este motivo no se escribe observación: el vecino ve que otro vecino ya avisó y sigue el avance, sin datos del otro reclamo.</p>
           } @else {
           <div>
-            <label for="observacion">Observación</label>
+            <div class="rotulo">
+              <label for="observacion">Observación</label>
+              <app-ayuda-info tema="la observación" [texto]="ayudaObservacion" />
+            </div>
             <textarea id="observacion" rows="4" [attr.maxlength]="maximo" [value]="observacion()" [attr.aria-invalid]="errorObservacion() ? 'true' : null"
               [attr.aria-describedby]="'ayuda-observacion' + (errorObservacion() ? ' error-observacion' : '')" (input)="escribirObservacion($event)"></textarea>
             <p id="ayuda-observacion" class="ayuda">
-              El vecino lee este texto: no pongas datos de otras personas.
               <span class="contador" [class.lleno]="observacion().length >= maximo">{{ observacion().length }}/{{ maximo }}</span>
             </p>
             @if (errorObservacion(); as m) {
@@ -102,10 +108,10 @@ export function textoDeAplicables(elegidos: readonly ReclamoElegido[]): string |
         }
 
         <div class="acciones">
+          <button type="button" class="btn texto" [disabled]="enviando()" (click)="cerrar.emit()">Cancelar</button>
           <button type="button" class="btn peligro" [disabled]="enviando() || aplicables().length === 0" (click)="confirmar()">
             {{ enviando() ? 'Descartando…' : aplicables().length === 1 ? 'Descartar reclamo' : 'Descartar ' + aplicables().length + ' reclamos' }}
           </button>
-          <button type="button" class="btn sec" [disabled]="enviando()" (click)="cerrar.emit()">Cancelar</button>
         </div>
       }
     </app-dialogo>
@@ -116,29 +122,37 @@ export function textoDeAplicables(elegidos: readonly ReclamoElegido[]): string |
     .quien { color: var(--sub); overflow-wrap: anywhere; }
     fieldset { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 4px; }
     legend { padding: 0; margin-bottom: 6px; font-weight: 700; }
-    .opcion { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; font-weight: 500; font-size: 18px; cursor: pointer; }
-    .opcion input { width: 24px; height: 24px; margin: 0; accent-color: var(--p); }
+    .opcion { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0 -8px; padding: 4px 8px; border: 0; border-radius: 10px; background: none; color: var(--tinta); font: inherit; font-weight: 500; font-size: 18px; text-align: left; cursor: pointer; touch-action: manipulation; }
+    .opcion:focus-visible { outline: 3px solid var(--p); outline-offset: -2px; }
+    .opcion:disabled { cursor: default; }
+    .circulo { flex: none; box-sizing: border-box; width: 24px; height: 24px; border: 2px solid var(--borde); border-radius: 50%; }
+    .opcion[aria-pressed='true'] { font-weight: 700; }
+    .opcion[aria-pressed='true'] .circulo { border: 7px solid var(--p); }
+    @media (hover: hover) and (pointer: fine) { .opcion:hover:not(:disabled) { background: var(--ayuda); } }
     label[for] { display: block; margin-bottom: 6px; font-weight: 700; }
     input[type='text'] { width: 100%; box-sizing: border-box; height: 52px; padding: 0 14px; border: 2px solid var(--borde); border-radius: 12px; font: inherit; font-size: 18px; color: var(--tinta); }
     textarea { width: 100%; box-sizing: border-box; padding: 10px 14px; border: 2px solid var(--borde); border-radius: 12px; font: inherit; font-size: 18px; color: var(--tinta); resize: vertical; }
     [aria-invalid='true'] { border-color: var(--error); background: var(--error-fondo); }
-    .ayuda { display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; font-size: 15px; color: var(--sub); }
+    .rotulo { display: flex; align-items: center; gap: 4px; margin-bottom: 6px; label { margin: 0; } }
+    .ayuda { display: flex; justify-content: flex-end; gap: 12px; margin-top: 6px; font-size: 15px; color: var(--sub); }
     .sin-obs { display: block; margin: 0; }
     .contador { flex: none; font-variant-numeric: tabular-nums; }
     .contador.lleno { font-weight: 700; color: var(--tinta); }
     .msg-error { margin-top: 6px; color: var(--error); font-weight: 500; font-size: 16px; }
     .caja-error { padding: 12px 14px; border: 3px solid var(--error); border-radius: 14px; background: var(--error-fondo); overflow-wrap: anywhere; }
     .aviso.alerta { padding: 12px 14px; border-radius: 14px; background: #fff4d6; border: 2px solid #e0a81b; color: #3d2a00; font-size: 17px; }
-    .acciones { display: flex; gap: 10px; flex-wrap: wrap; }
-    .btn { min-height: 52px; padding: 0 22px; border: 2px solid transparent; border-radius: 16px; font: inherit; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+    .acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+    .btn { min-height: 48px; padding: 0 22px; border: 2px solid transparent; border-radius: 16px; font: inherit; font-weight: 700; cursor: pointer; touch-action: manipulation; }
     .btn.pri { background: var(--p); color: #fff; }
     .btn.peligro { background: var(--error); color: #fff; }
-    .btn.sec { background: #fff; color: var(--p); border-color: var(--p); }
+    .btn.texto { background: transparent; color: var(--p); text-decoration: none; }
     .btn:disabled { opacity: 0.6; cursor: default; }
   `,
 })
 export class DialogoDescartar implements OnInit {
   readonly reclamos = input.required<readonly ReclamoElegido[]>();
+  // En el detalle el número ya está en el título de la pantalla; en la lista hay que decir de cuál se trata.
+  readonly mostrarNumero = input(false);
   // Valores iniciales opcionales (MC-26): "Es duplicado de este" abre la ventana con DUPLICADO y el original ya cargados.
   readonly motivoInicial = input<MotivoDescarte | null>(null);
   readonly originalInicial = input<number | null>(null);
@@ -150,6 +164,7 @@ export class DialogoDescartar implements OnInit {
   protected readonly motivos = MOTIVOS;
   protected readonly textos = TEXTO_MOTIVO;
   protected readonly maximo = MAX_OBSERVACION;
+  protected readonly ayudaObservacion = 'El vecino va a leer esta observación. No incluyas nombres ni datos de otras personas.';
   protected readonly motivo = signal<MotivoDescarte | null>(null);
   protected readonly observacion = signal('');
   protected readonly original = signal('');
@@ -162,7 +177,10 @@ export class DialogoDescartar implements OnInit {
   protected readonly explicacion = computed(() => textoDeAplicables(this.reclamos()));
   protected readonly quien = computed(() => {
     const lista = this.reclamos();
-    return lista.length === 1 ? `Reclamo N° ${lista[0].numero}` : `${lista.length} reclamos seleccionados`;
+    if (lista.length === 1) {
+      return this.mostrarNumero() ? `Reclamo N° ${lista[0].numero}` : null;
+    }
+    return `${lista.length} reclamos seleccionados`;
   });
 
   protected readonly errorMotivo = computed(() => (this.intentado() && !this.motivo() ? 'Elegí un motivo.' : null));

@@ -1,0 +1,35 @@
+:host { display: contents; --salida: cubic-bezier(0.23, 1, 0.32, 1); }
+p { margin: 0; }
+
+// Una tarjeta por opción, de a tres.
+fieldset { margin: 4px 0 0; padding: 0; border: 0; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.opcion {
+  --color: var(--p); --fondo: var(--ayuda);
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 108px; box-sizing: border-box; margin: 0; padding: 18px 6px 10px;
+  border: 2px solid transparent; border-radius: 16px; background: #f1f4f7; color: var(--tinta); font: inherit; text-align: center; cursor: pointer; touch-action: manipulation; user-select: none;
+  transition: transform 120ms var(--salida), border-color 120ms ease, background-color 120ms ease;
+  app-icono-tipo, app-icono-prioridad, app-icono-estado { flex: none; color: var(--color); }
+  &:active:not(:disabled) { transform: scale(0.97); }
+  // La elegida se distingue por el borde y la tilde, además del color.
+  &[aria-pressed='true'] { border-color: var(--color); background: var(--fondo); .tilde { visibility: visible; } }
+  &:focus-visible { outline: 3px solid var(--p); outline-offset: 2px; }
+  &:disabled { cursor: default; }
+  // La que ya tiene: sin fondo, se lee como un dato y no como algo para tocar.
+  &.actual { background: transparent; }
+}
+// Los mismos colores que la insignia de prioridad.
+[data-valor='ALTA'] { --color: #8a1c1c; --fondo: #fbe3e3; }
+[data-valor='MEDIA'] { --color: #7a4300; --fondo: #fcebcf; }
+[data-valor='BAJA'] { --color: #0f3f6e; --fondo: #dcebfa; }
+@media (hover: hover) and (pointer: fine) { .opcion:hover:not(:disabled) { border-color: var(--color); } }
+@media (prefers-reduced-motion: reduce) { .opcion:active:not(:disabled) { transform: none; } }
+.nombre { max-width: 100%; font-size: 17px; font-weight: 600; line-height: 1.2; text-wrap: balance; overflow-wrap: anywhere; }
+.nota { font-size: 15px; font-weight: 500; line-height: 1.2; text-wrap: balance; color: var(--sub); }
+.tilde { position: absolute; top: 6px; right: 6px; box-sizing: border-box; width: 20px; height: 20px; padding: 3px; border-radius: 50%; background: var(--color); color: #fff; visibility: hidden; }
+// Cuatro opciones (los estados): dos y dos, para no dejar una sola en la segunda fila.
+fieldset.de-a-dos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 420px) { fieldset { gap: 8px; } .nombre { font-size: 16px; } .nota { font-size: 14px; } }
+
+.msg-error { color: var(--error); font-weight: 500; font-size: 16px; }
+.caja-error { padding: 12px 14px; border: 3px solid var(--error); border-radius: 14px; background: var(--error-fondo); overflow-wrap: anywhere; }
+.acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 4px; .btn { min-height: 48px; } .texto { text-decoration: none; } }

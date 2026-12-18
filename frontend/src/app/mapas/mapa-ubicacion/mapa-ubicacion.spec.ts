@@ -63,6 +63,22 @@ describe('MapaUbicacion (con Leaflet)', () => {
     expect(el().querySelector('.leaflet-marker-icon')).toBeNull();
   });
 
+  it('ancladoElPinQuedaEnElPuntoAunqueSeMuevaElMapa', async () => {
+    await montar({ anclado: true });
+    const movidas: Coordenadas[] = [];
+    componente.detenido.subscribe((c) => movidas.push(c));
+
+    mapa().panBy([120, 80], { animate: false });
+
+    const marcadores: L.Marker[] = [];
+    mapa().eachLayer((c) => c instanceof L.Marker && marcadores.push(c));
+    expect(marcadores.map((m) => m.getLatLng())).toEqual([L.latLng(CENTRO.latitud, CENTRO.longitud)]);
+    expect(el().querySelector('.pin')).toBeNull();
+    expect(el().querySelector('.chip')).toBeNull();
+    // Mirar el lugar no es elegir otro punto.
+    expect(movidas).toEqual([]);
+  });
+
   it('elMapaBaseEsArgenmapConLaYInvertidaDelTms', async () => {
     await montar();
 
