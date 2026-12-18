@@ -1,7 +1,15 @@
-<a class="volver" [routerLink]="['/', slug(), 'agente']">
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
-  Volver a mis reclamos
-</a>
+<!-- "Volver", el número, el estado y la prioridad en una línea, como en el panel (en el celular "Volver" va en su propio renglón). -->
+<header class="titulo">
+  <a class="volver" [routerLink]="['/', slug(), 'agente']">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+    Volver a mis reclamos
+  </a>
+  @if (carga() === 'lista' && reclamo(); as r) {
+    <h1>Reclamo N° {{ r.numero }}</h1>
+    <app-chip-estado [estado]="r.estado" />
+    <app-chip-prioridad [prioridad]="r.prioridad" />
+  }
+</header>
 
 @switch (carga()) {
   @case ('cargando') {
@@ -22,12 +30,6 @@
   }
   @case ('lista') {
     @if (reclamo(); as r) {
-      <header class="titulo">
-        <h1>Reclamo N° {{ r.numero }}</h1>
-        <app-chip-estado [estado]="r.estado" />
-        <app-chip-prioridad [prioridad]="r.prioridad" />
-      </header>
-
       @if (errorAccion(); as m) {
         <div class="caja-error" role="alert">{{ m }}</div>
       }
