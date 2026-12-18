@@ -86,3 +86,11 @@ p { margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   .btn, .tarjeta { transition: none; }
 }
+
+// Desde 900 px: el último reclamo y el botón de reportar a la izquierda; los otros reclamos y la ayuda a la derecha.
+.cuerpo, .col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+@media (min-width: 900px) {
+  .cuerpo { flex-direction: row; align-items: flex-start; gap: 28px; }
+  .col { flex: 1 1 0; }
+  .col:empty { display: none; }
+}

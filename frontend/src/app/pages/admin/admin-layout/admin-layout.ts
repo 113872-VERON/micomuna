@@ -39,7 +39,14 @@ import { LogoMicomuna } from '../../../compartido/logo-micomuna/logo-micomuna';
       .yo { grid-area: yo; }
       nav { grid-area: nav; }
     }
-    @media (max-width: 640px) { .top { padding: 12px 16px; } .cont { padding: 20px 16px 28px; } }
+    @media (max-width: 640px) {
+      .top { padding: 12px 16px; }
+      .cont { padding: 20px 16px 28px; }
+      // En el celular el menú del usuario se achica (recorta el nombre) para no tapar la marca.
+      .marca { min-width: 0; }
+      .marca b { font-size: 20px; }
+      .yo { min-width: 0; max-width: 48vw; }
+    }
   `,
 })
 export class AdminLayout {}

@@ -44,8 +44,9 @@ tr.propia td { background: #f9fafb; }
 
 .estado-vacio { padding: 32px 16px; text-align: center; color: var(--sub); background: #fff; border: 2px dashed #cbd2d9; border-radius: 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 
-// En el celular cada usuario es una tarjeta: nombre y correo arriba, y debajo rol, estado y acciones.
-@media (max-width: 760px) {
+// En el celular y la tablet (hasta 1023 px, donde la tabla no entra) cada usuario es una tarjeta: nombre y correo arriba,
+// y debajo rol, estado y acciones.
+@media (max-width: 1023px) {
   .ayudas-movil { display: flex; }
   thead .icono { display: none; }
   .tarjeta { background: transparent; border: 0; border-radius: 0; overflow: visible; }

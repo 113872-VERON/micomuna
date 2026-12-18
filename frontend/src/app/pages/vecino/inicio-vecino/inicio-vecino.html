@@ -11,6 +11,8 @@
     </div>
   }
   @case ('lista') {
+    <div class="cuerpo">
+    <div class="col">
     @if (ultimo(); as u) {
       <section class="ultimo" aria-labelledby="titulo-ultimo">
         <h2 id="titulo-ultimo">Tu último reclamo</h2>
@@ -46,6 +48,8 @@
     }
 
     <a class="btn pri reportar" [routerLink]="['/', slug(), 'reportar']">Reportar un problema</a>
+    </div>
+    <div class="col">
 
     @if (otros().length > 0) {
       <section aria-labelledby="titulo-otros">
@@ -89,5 +93,7 @@
         </div>
       </section>
     }
+    </div>
+    </div>
   }
 }

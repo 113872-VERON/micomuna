@@ -63,3 +63,12 @@ p { margin: 0; }
 .solo-lectores { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) { .btn, .tarjeta { transition: none; } }
+
+// En pantallas anchas las tarjetas se acomodan en grilla y los controles no se estiran de punta a punta.
+@media (min-width: 760px) {
+  .lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .pestanas { max-width: 480px; }
+  .aviso { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .aviso > p:first-child { flex: 1 1 420px; }
+  .aviso > .ayuda { flex-basis: 100%; }
+}

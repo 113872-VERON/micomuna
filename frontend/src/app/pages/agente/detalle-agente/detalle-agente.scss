@@ -35,3 +35,12 @@ p { margin: 0; }
 }
 .accion { min-height: 64px; font-size: 22px; }
 @media (prefers-reduced-motion: reduce) { .btn { transition: none; } }
+
+// Desde 900 px: lo que pasa (con el mapa) a la izquierda, las fotos y el trabajo a la derecha.
+.cuerpo, .col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+@media (min-width: 900px) {
+  .cuerpo { flex-direction: row; align-items: flex-start; gap: 24px; }
+  .col { flex: 1 1 0; }
+  .col:empty { display: none; }
+  .accion { align-self: flex-start; min-width: 320px; }
+}

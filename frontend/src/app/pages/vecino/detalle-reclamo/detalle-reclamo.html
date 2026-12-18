@@ -27,12 +27,16 @@
         <app-chip-estado [estado]="r.estado" />
       </header>
 
+      <div class="cuerpo">
+      <div class="col a-estado">
       <section class="bloque" aria-labelledby="t-estado">
         <h2 id="t-estado">Cómo va</h2>
         <app-estado-reclamo [estado]="r.estado" [historial]="r.historial" [descarte]="r.descarte" [trabajoRealizado]="r.trabajoRealizado" [telefono]="telefono()" [whatsapp]="whatsapp()" />
         <p class="aviso-correo">Te avisamos por correo cada vez que haya novedades.</p>
       </section>
 
+      </div>
+      <div class="col a-datos">
       <section class="bloque" aria-labelledby="t-datos">
         <h2 id="t-datos">Qué reportaste</h2>
         <p class="tipo"><app-icono-tipo [codigo]="r.tipo" [tamano]="24" /> {{ r.tipoNombre }}</p>
@@ -76,6 +80,8 @@
         </section>
       }
 
+      </div>
+      <div class="col a-historial">
       <section class="bloque" aria-labelledby="t-historial">
         <h2 id="t-historial">Historial</h2>
         <ol class="historial">
@@ -90,8 +96,10 @@
           }
         </ol>
       </section>
+      </div>
+      </div>
 
-      <a class="btn sec" [routerLink]="['/', slug(), 'inicio']">Volver al inicio</a>
+      <a class="btn sec volver-inicio" [routerLink]="['/', slug(), 'inicio']">Volver al inicio</a>
     }
   }
 }

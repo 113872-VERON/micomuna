@@ -38,6 +38,8 @@
         <button type="button" class="btn pri accion" (click)="resolviendo.set(true)">Marcar como resuelto</button>
       }
 
+      <div class="cuerpo">
+      <div class="col">
       <section class="bloque" aria-labelledby="t-datos">
         <h2 id="t-datos">Qué pasa</h2>
         <p class="tipo"><app-icono-tipo [codigo]="r.tipo" [tamano]="24" />{{ r.tipoNombre }}</p>
@@ -60,6 +62,8 @@
         }
       </section>
 
+      </div>
+      <div class="col">
       @if (fotosDelVecino().length > 0) {
         <section class="bloque" aria-labelledby="t-fotos">
           <h2 id="t-fotos">Fotos del vecino</h2>
@@ -88,6 +92,9 @@
           }
         </section>
       }
+
+      </div>
+      </div>
 
       @if (resolviendo()) {
         <app-dialogo-resolver [numero]="r.numero" (cerrar)="resolviendo.set(false)" (resuelto)="alResolver($event)" (desactualizado)="reintentar()" />

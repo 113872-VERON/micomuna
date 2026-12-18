@@ -79,3 +79,19 @@ p { margin: 0; }
 }
 .aviso-correo { margin: 12px 0 0; color: var(--sub); }
 .a-confirmar { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+
+// Bloques: en el celular uno debajo del otro; desde 900 px el estado y el historial van a la izquierda
+// y lo que pasó (mapa y fotos) a la derecha.
+.cuerpo, .col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+@media (min-width: 900px) {
+  .cuerpo {
+    display: grid; gap: 20px 24px; align-items: start;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: 'estado datos' 'historial datos';
+  }
+  .a-estado { grid-area: estado; }
+  .a-datos { grid-area: datos; }
+  .a-historial { grid-area: historial; }
+  .volver-inicio { align-self: flex-start; min-width: 280px; }
+}

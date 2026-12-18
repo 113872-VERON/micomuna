@@ -1,8 +1,9 @@
-// Marco del recorrido: una columna angosta también en la computadora (es un trámite de celular).
+// Marco del recorrido: una columna angosta (es un trámite pensado para el celular); en la computadora se ensancha un poco.
 // Los campos, botones y errores vienen de `.hoja` en styles.scss.
 :host { display: block; min-height: 100dvh; background: var(--fondo); color: var(--tinta); }
 
 .marco { max-width: 520px; min-height: 100dvh; margin: 0 auto; display: flex; flex-direction: column; }
+@media (min-width: 900px) { .marco { max-width: 760px; } }
 
 .barra {
   display: flex;
