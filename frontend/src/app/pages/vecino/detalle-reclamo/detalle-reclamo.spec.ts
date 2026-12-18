@@ -63,7 +63,11 @@ describe('DetalleReclamo', () => {
     });
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    // El límite de la comuna se pide siempre al abrir; acá no importa su contenido.
+    http.match((r) => r.url === '/api/mi-comuna/limite').forEach((r) => r.flush(null));
+    http.verify();
+  });
 
   function crear(numero = '12'): ComponentFixture<DetalleReclamo> {
     const f = TestBed.createComponent(DetalleReclamo);

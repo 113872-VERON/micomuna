@@ -44,6 +44,8 @@ export class DetalleReclamo {
   protected readonly telefono = computed(() => soloDigitos(this.comuna().telefono));
   protected readonly whatsapp = computed(() => soloDigitos(this.comuna().whatsapp));
   protected readonly sinMapa = signal(false);
+  // El límite de la comuna, para dibujarlo en el mapa como en el panel. Si no llega, el mapa se ve igual, sin el borde.
+  protected readonly limite = signal<unknown>(null);
   private readonly intento = signal(0);
 
   protected readonly fotosDelVecino = computed(() => (this.reclamo()?.fotos ?? []).filter((f) => f.origen === 'VECINO'));
@@ -86,6 +88,7 @@ export class DetalleReclamo {
   });
 
   constructor() {
+    this.reclamosApi.limiteDeMiComuna().subscribe({ next: (f) => this.limite.set(f ?? null), error: () => this.limite.set(null) });
     effect((alLimpiar) => {
       const texto = this.numero();
       this.intento();
