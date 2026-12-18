@@ -66,7 +66,11 @@ describe('DetalleAgente', () => {
     });
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    // El límite de la comuna se pide siempre al abrir; acá no importa su contenido.
+    http.match((r) => r.url === '/api/mi-comuna/limite').forEach((r) => r.flush(null));
+    http.verify();
+  });
 
   function crear(numero = '12', datos: ReclamoAgenteDetalleDto | 'no-existe' | 'falla' = reclamo()): ComponentFixture<DetalleAgente> {
     const f = TestBed.createComponent(DetalleAgente);
@@ -483,5 +487,34 @@ describe('DetalleAgente', () => {
       expect(dialogo(f)!.querySelector('.caja-error')?.textContent).toContain('ya cambió de estado');
       expect(el(f).querySelector('app-chip-estado')?.textContent?.trim()).toBe('Resuelto');
     });
+  });
+  describe('en la computadora', () => {
+    let original: typeof window.matchMedia | undefined;
+    beforeEach(() => {
+      original = window.matchMedia;
+      window.matchMedia = ((q: string) => ({ matches: q === '(min-width: 900px)', addEventListener: () => undefined, removeEventListener: () => undefined })) as unknown as typeof window.matchMedia;
+    });
+    afterEach(() => {
+      window.matchMedia = original as typeof window.matchMedia;
+    });
+
+    it('tocarUnaFotoOElMapaLosAbreEnGrande', () => {
+      const f = crear('12', reclamo({ fotos: [{ id: 101, origen: 'VECINO', orden: 1 }] }));
+      fotos().forEach((p) => p.flush(new Blob(['x'], { type: 'image/jpeg' })));
+      f.detectChanges();
+
+      const botones = Array.from(el(f).querySelectorAll<HTMLButtonElement>('button.ampliar'));
+      expect(botones.map((b) => b.getAttribute('aria-label'))).toEqual(['Ampliar el mapa', 'Ampliar: foto 1 que subió el vecino']);
+      botones[0].click();
+      f.detectChanges();
+      expect(el(f).querySelector('app-visor-ampliado')).not.toBeNull();
+    });
+  });
+
+  it('enElTelefonoLasFotosYElMapaNoSeAmplian', () => {
+    const f = crear('12', reclamo({ fotos: [{ id: 101, origen: 'VECINO', orden: 1 }] }));
+    fotos().forEach((p) => p.flush(new Blob(['x'], { type: 'image/jpeg' })));
+    f.detectChanges();
+    expect(el(f).querySelector('button.ampliar')).toBeNull();
   });
 });
