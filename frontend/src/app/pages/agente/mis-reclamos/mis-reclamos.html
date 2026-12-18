@@ -78,8 +78,8 @@
           @if (hayFiltro()) {
             <button type="button" class="btn sec chico" (click)="limpiarFiltro()">Limpiar filtro</button>
           }
+          <p class="cantidad" aria-live="polite">{{ filas().length === 1 ? '1 reclamo' : filas().length + ' reclamos' }}@if (hayFiltro()) { de {{ reclamos().length }}}</p>
         </div>
-        <p class="cantidad" aria-live="polite">{{ filas().length === 1 ? '1 reclamo' : filas().length + ' reclamos' }}@if (hayFiltro()) { de {{ reclamos().length }}}</p>
         <div class="tabla-marco">
           <table class="tabla">
             <caption class="solo-lectores">{{ paraHacer() ? 'Reclamos para hacer' : 'Reclamos resueltos' }}. Los encabezados ordenan la tabla.</caption>

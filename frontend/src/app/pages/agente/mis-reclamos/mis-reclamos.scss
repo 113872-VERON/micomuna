@@ -100,8 +100,8 @@ p { margin: 0; }
     input:focus-visible, select:focus-visible { outline: 3px solid var(--p); outline-offset: 1px; border-color: var(--p); }
   }
   .buscar { flex: 1 1 320px; max-width: 420px; }
-  // La cantidad, debajo de los filtros, como en las tablas del panel.
-  .cantidad { margin: -6px 0 0; color: var(--sub); font-size: 15px; }
+  // La cantidad, a la derecha justo arriba de la tabla, como en las tablas del panel.
+  .cantidad { margin: 0 0 0 auto; align-self: flex-end; color: var(--sub); font-size: 16px; white-space: nowrap; }
   .tabla-marco { background: #fff; border: 2px solid #c9d1d9; border-radius: 16px; overflow: hidden; }
   .tabla { width: 100%; border-collapse: collapse; font-size: 16px;
     th { text-align: left; background: #f1f3f5; border-bottom: 2px solid #c9d1d9; padding: 0; white-space: nowrap; }

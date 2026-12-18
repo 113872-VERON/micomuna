@@ -40,14 +40,15 @@
   font: inherit; white-space: nowrap; cursor: pointer; touch-action: manipulation; user-select: none; transition: transform 120ms var(--salida), color 120ms ease;
   &:active { transform: scale(0.97); }
   &:focus-visible { outline: 3px solid var(--p); outline-offset: 0; }
-  .flecha-orden { opacity: 0; }
+  // La flecha se ve tenue en todas las columnas que ordenan (así se nota que se pueden tocar) y fuerte en la activa.
+  .flecha-orden { opacity: 0.3; }
   &.activo { color: var(--tinta); font-weight: 700; .flecha-orden { opacity: 1; } }
-  &:focus-visible .flecha-orden { opacity: 0.5; }
+  &:focus-visible .flecha-orden { opacity: 0.6; }
   &.activo:focus-visible .flecha-orden { opacity: 1; }
 }
 @media (hover: hover) and (pointer: fine) {
   .orden-col:hover { color: var(--tinta); }
-  .orden-col:not(.activo):hover .flecha-orden { opacity: 0.5; }
+  .orden-col:not(.activo):hover .flecha-orden { opacity: 0.6; }
 }
 @media (prefers-reduced-motion: reduce) {
   .flecha-orden { transition: opacity 150ms var(--salida); }
