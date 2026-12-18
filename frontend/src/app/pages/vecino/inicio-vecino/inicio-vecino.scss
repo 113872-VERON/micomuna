@@ -87,10 +87,25 @@ p { margin: 0; }
   .btn, .tarjeta { transition: none; }
 }
 
-// Desde 900 px: el último reclamo y el botón de reportar a la izquierda; los otros reclamos y la ayuda a la derecha.
+// Desde 900 px: a la izquierda el saludo, el último reclamo (que se estira hasta abajo), el botón de reportar y la ayuda;
+// a la derecha los otros reclamos, paginados, empezando a la altura del saludo. En el celular, el orden de siempre.
 .cuerpo, .col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.paginas { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+.pagina { color: var(--sub); font-size: 17px; font-weight: 500; text-align: center; }
+.btn.chico { min-height: 48px; padding: 0 16px; font-size: 17px; }
 @media (min-width: 900px) {
-  .cuerpo { flex-direction: row; align-items: flex-start; gap: 28px; }
-  .col { flex: 1 1 0; }
-  .col:empty { display: none; }
+  :host {
+    display: grid; gap: 20px 28px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto auto;
+    grid-template-areas: 'saludo otros' 'ultimo otros' 'reportar otros' 'contacto otros';
+  }
+  :host > * { grid-column: 1 / -1; }
+  :host > h1 { grid-area: saludo; }
+  .cuerpo, .col { display: contents; }
+  .ultimo, .vacio { grid-area: ultimo; }
+  .reportar { grid-area: reportar; }
+  .contacto { grid-area: contacto; }
+  .otros { grid-area: otros; align-self: start; }
+  .ultimo > .btn { margin-top: auto; }
 }
