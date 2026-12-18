@@ -387,6 +387,22 @@ describe('DetalleReclamo', () => {
     expect(enlaces[0].closest('header.titulo')?.querySelector('h1')?.textContent).toContain('Reclamo N° 12');
   });
 
+  it('tocarUnaFotoOElMapaLosAbreEnGrande', () => {
+    const f = crear();
+    http.expectOne('/api/reclamos/mios/12').flush(reclamo({ fotos: [{ id: 101, origen: 'VECINO', orden: 1 }] }));
+    f.detectChanges();
+    http.match((p) => p.url.includes('/fotos/')).forEach((p) => p.flush(new Blob(['x'], { type: 'image/jpeg' })));
+    f.detectChanges();
+
+    const botones = Array.from(el(f).querySelectorAll<HTMLButtonElement>('button.ampliar'));
+    expect(botones.map((b) => b.getAttribute('aria-label'))).toEqual(['Ampliar el mapa', 'Ampliar: foto 1 que enviaste']);
+    expect(el(f).querySelector('app-visor-ampliado')).toBeNull();
+    botones[1].click();
+    f.detectChanges();
+    http.match((p) => p.url.includes('/fotos/')).forEach((p) => p.flush(new Blob(['x'], { type: 'image/jpeg' })));
+    expect(el(f).querySelector('app-visor-ampliado')).not.toBeNull();
+  });
+
   it('textoLargoDelVecinoOLaComunaSeMuestraComoTextoPlano', () => {
     const f = crear();
     http.expectOne('/api/reclamos/mios/12').flush(reclamo({ descripcion: '<img src=x onerror=alert(1)> ' + 'pozo '.repeat(100), referencia: '<script>alert(1)</script>' }));
