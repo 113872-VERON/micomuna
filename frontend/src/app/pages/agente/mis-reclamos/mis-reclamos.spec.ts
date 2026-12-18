@@ -82,6 +82,76 @@ describe('MisReclamos', () => {
     await esperar(f);
   }
 
+  describe('en la computadora', () => {
+    let original: typeof window.matchMedia | undefined;
+    beforeEach(() => {
+      original = window.matchMedia;
+      window.matchMedia = ((q: string) => ({ matches: q === '(min-width: 900px)', addEventListener: () => undefined, removeEventListener: () => undefined })) as unknown as typeof window.matchMedia;
+    });
+    afterEach(() => {
+      window.matchMedia = original as typeof window.matchMedia;
+    });
+    const filas = (f: ComponentFixture<unknown>) => Array.from(el(f).querySelectorAll('tbody tr a.n')).map((a) => a.textContent?.trim());
+    const encabezado = (f: ComponentFixture<unknown>, nombre: string) =>
+      Array.from(el(f).querySelectorAll<HTMLButtonElement>('th .orden-col')).find((b) => b.textContent?.trim().startsWith(nombre)) as HTMLButtonElement;
+
+    it('muestraUnaTablaSinActualizarNiOrdenarPorYLasPestanasJuntoAlTitulo', async () => {
+      const f = await crear();
+      expect(el(f).querySelector('table')).not.toBeNull();
+      expect(el(f).querySelector('.tarjeta')).toBeNull();
+      expect(boton(f, 'Actualizar')).toBeUndefined();
+      expect(boton(f, 'Ordenar por')).toBeUndefined();
+      expect(el(f).querySelector('.titulo [role="tablist"]')).not.toBeNull();
+      // Por defecto, por fecha del más antiguo al más nuevo.
+      expect(filas(f)).toEqual(['3', '2', '1']);
+      expect(el(f).querySelector('th[aria-sort="ascending"]')?.textContent).toContain('Reportado');
+    });
+
+    it('cadaEncabezadoOrdenaYTocarloDeNuevoInvierte', async () => {
+      const f = await crear();
+      encabezado(f, 'N°').click();
+      f.detectChanges();
+      expect(filas(f)).toEqual(['1', '2', '3']);
+      encabezado(f, 'N°').click();
+      f.detectChanges();
+      expect(filas(f)).toEqual(['3', '2', '1']);
+      expect(el(f).querySelector('th[aria-sort="descending"]')?.textContent).toContain('N°');
+
+      encabezado(f, 'Distancia').click();
+      f.detectChanges();
+      // 2 está más cerca que 1; el 3 no tiene coordenadas y va al final.
+      expect(filas(f)).toEqual(['2', '1', '3']);
+
+      encabezado(f, 'Tipo').click();
+      f.detectChanges();
+      expect(filas(f)).toEqual(['3', '1', '2']);
+    });
+
+    it('elFiltroPorTextoYPorTipoAchicaLaLista', async () => {
+      const f = await crear();
+      const buscar = el(f).querySelector<HTMLInputElement>('input[type="search"]') as HTMLInputElement;
+      buscar.value = 'luz';
+      buscar.dispatchEvent(new Event('input'));
+      f.detectChanges();
+      expect(filas(f)).toEqual(['2']);
+      expect(texto(f)).toContain('1 de 3');
+
+      boton(f, 'Limpiar filtro').click();
+      f.detectChanges();
+      const tipo = el(f).querySelector<HTMLSelectElement>('select') as HTMLSelectElement;
+      tipo.value = 'BACHE';
+      tipo.dispatchEvent(new Event('change'));
+      f.detectChanges();
+      expect(filas(f)).toEqual(['3', '1']);
+
+      tipo.value = 'NADA';
+      buscar.value = 'zzz';
+      buscar.dispatchEvent(new Event('input'));
+      f.detectChanges();
+      expect(texto(f)).toContain('Ningún reclamo coincide con el filtro.');
+    });
+  });
+
   describe('pestañas', () => {
     it('empiezaEnParaHacerYPideEseGrupo', async () => {
       const f = await crear();
