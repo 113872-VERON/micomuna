@@ -6,7 +6,8 @@ import { MenuUsuario } from '../../compartido/menu-usuario/menu-usuario';
 import { TemaComunaService } from '../../tema/tema-comuna.service';
 
 // Marco de las pantallas del vecino y del agente con sesión (inicio, detalle de reclamos, mis datos): una barra chica con
-// la marca de la comuna y el menú de quien ingresó, y una columna angosta pensada para el celular también en la computadora.
+// la marca de la comuna y el menú de quien ingresó. En el celular es una columna; desde 900 px la columna se ensancha
+// y cada pantalla reparte sus bloques en dos columnas.
 @Component({
   selector: 'app-marco-vecino',
   imports: [RouterOutlet, MenuUsuario],
@@ -32,7 +33,10 @@ import { TemaComunaService } from '../../tema/tema-comuna.service';
     .nombre small { display: block; font-size: 14px; font-weight: 500; }
     .nombre b { display: block; font-size: 20px; line-height: 1.1; overflow-wrap: anywhere; }
     app-menu-usuario { flex: none; max-width: 55%; }
+    @media (min-width: 900px) { .barra { padding-inline: max(32px, calc((100% - 1120px) / 2 + 32px)); } }
     .columna { max-width: 520px; margin: 0 auto; box-sizing: border-box; padding: 20px 16px calc(32px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 20px; }
+    @media (min-width: 700px) { .columna { max-width: 720px; padding-inline: 24px; } }
+    @media (min-width: 900px) { .columna { max-width: 1120px; padding: 28px 32px 24px; } }
   `,
 })
 export class MarcoVecino {

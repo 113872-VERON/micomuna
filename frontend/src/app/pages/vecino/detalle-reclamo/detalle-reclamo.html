@@ -1,7 +1,14 @@
-<a class="volver" [routerLink]="['/', slug(), 'inicio']">
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
-  Volver al inicio
-</a>
+<!-- "Volver", el número y el estado en una línea (en el celular "Volver" va en su propio renglón). -->
+<header class="titulo">
+  <a class="volver" [routerLink]="['/', slug(), 'inicio']">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+    Volver al inicio
+  </a>
+  @if (carga() === 'lista' && reclamo(); as r) {
+    <h1>Reclamo N° {{ r.numero }}</h1>
+    <app-chip-estado [estado]="r.estado" />
+  }
+</header>
 
 @switch (carga()) {
   @case ('cargando') {
@@ -22,17 +29,16 @@
   }
   @case ('lista') {
     @if (reclamo(); as r) {
-      <header class="titulo">
-        <h1>Reclamo N° {{ r.numero }}</h1>
-        <app-chip-estado [estado]="r.estado" />
-      </header>
-
+      <div class="cuerpo">
+      <div class="col a-estado">
       <section class="bloque" aria-labelledby="t-estado">
         <h2 id="t-estado">Cómo va</h2>
         <app-estado-reclamo [estado]="r.estado" [historial]="r.historial" [descarte]="r.descarte" [trabajoRealizado]="r.trabajoRealizado" [telefono]="telefono()" [whatsapp]="whatsapp()" />
         <p class="aviso-correo">Te avisamos por correo cada vez que haya novedades.</p>
       </section>
 
+      </div>
+      <div class="col a-datos">
       <section class="bloque" aria-labelledby="t-datos">
         <h2 id="t-datos">Qué reportaste</h2>
         <p class="tipo"><app-icono-tipo [codigo]="r.tipo" [tamano]="24" /> {{ r.tipoNombre }}</p>
@@ -49,7 +55,8 @@
         }
         @if (vistaMapa(); as vista) {
           <div class="mapa">
-            <app-mapa-ubicacion [vista]="vista" [interactivo]="false" altura="190px" etiqueta="Mapa con el lugar del reclamo" (falla)="sinMapa.set(true)" />
+            <app-mapa-ubicacion [vista]="vista" [limite]="limite()" [interactivo]="false" altura="190px" etiqueta="Mapa con el lugar del reclamo" (falla)="sinMapa.set(true)" />
+            <button type="button" class="ampliar sobre-mapa" aria-label="Ampliar el mapa" (click)="ampliarMapa($event)"><span class="lupa" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" /></svg></span></button>
           </div>
         }
       </section>
@@ -59,7 +66,12 @@
           <h2 id="t-fotos">Tus fotos</h2>
           <ul class="fotos">
             @for (f of fotosDelVecino(); track f.id) {
-              <li><app-foto-reclamo class="foto" [numero]="r.numero" [idFoto]="f.id" alt="Foto {{ f.orden }} que enviaste" /></li>
+              <li>
+                <button type="button" class="ampliar" [attr.aria-label]="'Ampliar: foto ' + f.orden + ' que enviaste'" (click)="ampliarFoto(fotosDelVecino(), $index, $event)">
+                  <app-foto-reclamo class="foto" [numero]="r.numero" [idFoto]="f.id" alt="Foto {{ f.orden }} que enviaste" />
+                  <span class="lupa" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" /></svg></span>
+                </button>
+              </li>
             }
           </ul>
         </section>
@@ -70,12 +82,19 @@
           <h2 id="t-trabajo">Fotos del trabajo</h2>
           <ul class="fotos">
             @for (f of fotosDelTrabajo(); track f.id) {
-              <li><app-foto-reclamo class="foto" [numero]="r.numero" [idFoto]="f.id" alt="Foto {{ f.orden }} del trabajo" /></li>
+              <li>
+                <button type="button" class="ampliar" [attr.aria-label]="'Ampliar: foto ' + f.orden + ' del trabajo'" (click)="ampliarFoto(fotosDelTrabajo(), $index, $event)">
+                  <app-foto-reclamo class="foto" [numero]="r.numero" [idFoto]="f.id" alt="Foto {{ f.orden }} del trabajo" />
+                  <span class="lupa" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" /></svg></span>
+                </button>
+              </li>
             }
           </ul>
         </section>
       }
 
+      </div>
+      <div class="col a-historial">
       <section class="bloque" aria-labelledby="t-historial">
         <h2 id="t-historial">Historial</h2>
         <ol class="historial">
@@ -90,8 +109,13 @@
           }
         </ol>
       </section>
-
-      <a class="btn sec" [routerLink]="['/', slug(), 'inicio']">Volver al inicio</a>
+      </div>
+      </div>
     }
   }
+}
+
+<!-- Tocar una foto o el mapa los abre en grande, igual que en el panel de la comuna. -->
+@if (ampliado(); as a) {
+  <app-visor-ampliado [numero]="a.numero" [limite]="limite()" [fotos]="a.fotos" [inicial]="a.inicial" [mapa]="a.mapa" [direccion]="a.direccion" [desde]="a.desde" (cerrar)="ampliado.set(null)" />
 }

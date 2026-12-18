@@ -63,7 +63,11 @@ describe('DetalleReclamo', () => {
     });
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    // El límite de la comuna se pide siempre al abrir; acá no importa su contenido.
+    http.match((r) => r.url === '/api/mi-comuna/limite').forEach((r) => r.flush(null));
+    http.verify();
+  });
 
   function crear(numero = '12'): ComponentFixture<DetalleReclamo> {
     const f = TestBed.createComponent(DetalleReclamo);
@@ -376,14 +380,31 @@ describe('DetalleReclamo', () => {
     expect(el(f).querySelector('h1')?.textContent).toContain('Reclamo N° 12');
   });
 
-  it('tieneElBotonVolverAlInicioArribaYAbajo', () => {
+  it('tieneUnSoloVolverAlInicioArribaEnLaMismaLineaQueElNumero', () => {
     const f = crear();
     http.expectOne('/api/reclamos/mios/12').flush(reclamo());
     f.detectChanges();
 
     const enlaces = Array.from(el(f).querySelectorAll('a')).filter((a) => a.textContent?.includes('Volver al inicio'));
-    expect(enlaces.length).toBe(2);
-    expect(enlaces.every((a) => a.getAttribute('href') === '/salsipuedes-cordoba/inicio')).toBe(true);
+    expect(enlaces.length).toBe(1);
+    expect(enlaces[0].getAttribute('href')).toBe('/salsipuedes-cordoba/inicio');
+    expect(enlaces[0].closest('header.titulo')?.querySelector('h1')?.textContent).toContain('Reclamo N° 12');
+  });
+
+  it('tocarUnaFotoOElMapaLosAbreEnGrande', () => {
+    const f = crear();
+    http.expectOne('/api/reclamos/mios/12').flush(reclamo({ fotos: [{ id: 101, origen: 'VECINO', orden: 1 }] }));
+    f.detectChanges();
+    http.match((p) => p.url.includes('/fotos/')).forEach((p) => p.flush(new Blob(['x'], { type: 'image/jpeg' })));
+    f.detectChanges();
+
+    const botones = Array.from(el(f).querySelectorAll<HTMLButtonElement>('button.ampliar'));
+    expect(botones.map((b) => b.getAttribute('aria-label'))).toEqual(['Ampliar el mapa', 'Ampliar: foto 1 que enviaste']);
+    expect(el(f).querySelector('app-visor-ampliado')).toBeNull();
+    botones[1].click();
+    f.detectChanges();
+    http.match((p) => p.url.includes('/fotos/')).forEach((p) => p.flush(new Blob(['x'], { type: 'image/jpeg' })));
+    expect(el(f).querySelector('app-visor-ampliado')).not.toBeNull();
   });
 
   it('textoLargoDelVecinoOLaComunaSeMuestraComoTextoPlano', () => {

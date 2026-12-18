@@ -97,3 +97,7 @@
 @media (prefers-reduced-motion: reduce) {
   .tipo { transition: none; }
 }
+
+@media (min-width: 640px) {
+  .tipos { grid-template-columns: repeat(3, 1fr); }
+}

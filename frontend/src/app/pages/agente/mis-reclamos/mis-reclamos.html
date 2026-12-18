@@ -1,13 +1,16 @@
+<!-- En el teléfono: título y Actualizar, y las pestañas debajo. En la computadora: título a la izquierda y pestañas a la derecha. -->
 <div class="titulo">
   <h1>Mis reclamos</h1>
-  <button type="button" class="btn sec chico" [disabled]="carga() === 'cargando'" (click)="actualizar()">Actualizar</button>
-</div>
+  @if (!escritorio()) {
+    <button type="button" class="btn sec chico" [disabled]="carga() === 'cargando'" (click)="actualizar()">Actualizar</button>
+  }
 
-<div class="pestanas" role="tablist" aria-label="Qué reclamos ver" (keydown)="teclaEnPestanas($event)">
+<div class="pestanas" [class.es-resueltos]="!paraHacer()" role="tablist" aria-label="Qué reclamos ver" (keydown)="teclaEnPestanas($event)">
   <button type="button" role="tab" id="pestana-para-hacer" class="pestana" aria-controls="panel-reclamos" [attr.aria-selected]="paraHacer()"
     [attr.tabindex]="paraHacer() ? 0 : -1" [class.on]="paraHacer()" (click)="elegirGrupo('PARA_HACER')">Para hacer</button>
   <button type="button" role="tab" id="pestana-resueltos" class="pestana" aria-controls="panel-reclamos" [attr.aria-selected]="!paraHacer()"
     [attr.tabindex]="!paraHacer() ? 0 : -1" [class.on]="!paraHacer()" (click)="elegirGrupo('RESUELTOS')">Resueltos</button>
+</div>
 </div>
 
 <div id="panel-reclamos" role="tabpanel" [attr.aria-labelledby]="paraHacer() ? 'pestana-para-hacer' : 'pestana-resueltos'" class="panel">
@@ -27,7 +30,7 @@
     </div>
   }
 
-  @if (paraHacer() && carga() === 'lista' && reclamos().length > 0) {
+  @if (!escritorio() && paraHacer() && carga() === 'lista' && reclamos().length > 0) {
     <div class="orden">
       <button type="button" class="btn sec chico" aria-haspopup="dialog" (click)="hojaAbierta.set(true)">Ordenar por: {{ nombreDelOrden() }}</button>
       @if (cayoAFecha()) {
@@ -57,6 +60,80 @@
             <p>Los que marques como resueltos van a aparecer acá.</p>
           }
         </section>
+      } @else if (escritorio()) {
+        <div class="filtro" role="search" aria-label="Filtrar mis reclamos">
+          <label class="campo buscar">
+            <span>Buscar</span>
+            <input type="search" placeholder="Número, tipo, dirección o estado" [value]="filtroTexto()" (input)="filtroTexto.set($any($event.target).value)" />
+          </label>
+          <label class="campo">
+            <span>Tipo de problema</span>
+            <select [value]="filtroTipo()" (change)="filtroTipo.set($any($event.target).value)">
+              <option value="">Todos</option>
+              @for (t of tiposCargados(); track t.codigo) {
+                <option [value]="t.codigo" [selected]="filtroTipo() === t.codigo">{{ t.nombre }}</option>
+              }
+            </select>
+          </label>
+          @if (hayFiltro()) {
+            <button type="button" class="btn sec chico" (click)="limpiarFiltro()">Limpiar filtro</button>
+          }
+          <p class="cantidad" aria-live="polite">{{ filas().length === 1 ? '1 reclamo' : filas().length + ' reclamos' }}@if (hayFiltro()) { de {{ reclamos().length }}}</p>
+        </div>
+        <div class="tabla-marco">
+          <table class="tabla">
+            <caption class="solo-lectores">{{ paraHacer() ? 'Reclamos para hacer' : 'Reclamos resueltos' }}. Los encabezados ordenan la tabla.</caption>
+            <thead>
+              <tr>
+                <th scope="col" [attr.aria-sort]="ariaSort('numero')"><button type="button" class="orden-col" [class.activo]="ariaSort('numero') !== 'none'" (click)="ordenarPor('numero')">N°<span class="material-symbols-outlined flecha-orden" [class.asc]="ariaSort('numero') === 'ascending'" aria-hidden="true">arrow_downward</span></button></th>
+                <th scope="col" [attr.aria-sort]="ariaSort('estado')"><button type="button" class="orden-col" [class.activo]="ariaSort('estado') !== 'none'" (click)="ordenarPor('estado')">Estado<span class="material-symbols-outlined flecha-orden" [class.asc]="ariaSort('estado') === 'ascending'" aria-hidden="true">arrow_downward</span></button></th>
+                <th scope="col" [attr.aria-sort]="ariaSort('prioridad')"><button type="button" class="orden-col" [class.activo]="ariaSort('prioridad') !== 'none'" (click)="ordenarPor('prioridad')">Prioridad<span class="material-symbols-outlined flecha-orden" [class.asc]="ariaSort('prioridad') === 'ascending'" aria-hidden="true">arrow_downward</span></button></th>
+                <th scope="col" [attr.aria-sort]="ariaSort('tipo')"><button type="button" class="orden-col" [class.activo]="ariaSort('tipo') !== 'none'" (click)="ordenarPor('tipo')">Tipo<span class="material-symbols-outlined flecha-orden" [class.asc]="ariaSort('tipo') === 'ascending'" aria-hidden="true">arrow_downward</span></button></th>
+                <th scope="col" [attr.aria-sort]="ariaSort('direccion')"><button type="button" class="orden-col" [class.activo]="ariaSort('direccion') !== 'none'" (click)="ordenarPor('direccion')">Dirección<span class="material-symbols-outlined flecha-orden" [class.asc]="ariaSort('direccion') === 'ascending'" aria-hidden="true">arrow_downward</span></button></th>
+                @if (paraHacer()) {
+                  <th scope="col" [attr.aria-sort]="ariaSort('distancia')"><button type="button" class="orden-col" [class.activo]="ariaSort('distancia') !== 'none'" (click)="ordenarPor('distancia')">Distancia<span class="material-symbols-outlined flecha-orden" [class.asc]="ariaSort('distancia') === 'ascending'" aria-hidden="true">arrow_downward</span></button></th>
+                }
+                <th scope="col" [attr.aria-sort]="ariaSort('fecha')"><button type="button" class="orden-col" [class.activo]="ariaSort('fecha') !== 'none'" (click)="ordenarPor('fecha')">{{ paraHacer() ? 'Reportado' : 'Resuelto' }}<span class="material-symbols-outlined flecha-orden" [class.asc]="ariaSort('fecha') === 'ascending'" aria-hidden="true">arrow_downward</span></button></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (t of filasVisibles(); track t.reclamo.numero) {
+                <tr (click)="abrir(t.reclamo.numero, $event)">
+                  <td><a class="n" [routerLink]="['/', slug(), 'agente', 'reclamos', t.reclamo.numero]">{{ t.reclamo.numero }}</a></td>
+                  <td><app-chip-estado [estado]="t.reclamo.estado" /></td>
+                  <td><app-chip-prioridad [prioridad]="t.reclamo.prioridad" /></td>
+                  <td><span class="tipo"><app-icono-tipo [codigo]="t.reclamo.tipo" [tamano]="20" />{{ t.reclamo.tipoNombre }}</span></td>
+                  <td class="direccion"><span class="recorte" [attr.title]="t.reclamo.direccion || null">{{ t.reclamo.direccion || 'Sin dirección' }}</span></td>
+                  @if (paraHacer()) {
+                    <td class="distancia">{{ distanciaDe(t.metros) ?? '—' }}</td>
+                  }
+                  <td class="fecha">{{ (paraHacer() ? t.reclamo.creadoEn : t.reclamo.estadoCambiadoEn) | date: 'dd/MM/yyyy' }}</td>
+                </tr>
+              } @empty {
+                <tr class="sin-filas"><td [attr.colspan]="paraHacer() ? 7 : 6">Ningún reclamo coincide con el filtro.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <nav class="paginas" aria-label="Páginas de mis reclamos">
+          <span class="por-pagina">
+            <label for="tamanio-tabla">Mostrar</label>
+            <select id="tamanio-tabla" (change)="cambiarTamanio($event)">
+              @for (t of tamanios; track t) {
+                <option [value]="t" [selected]="tamanioTabla() === t">{{ t }}</option>
+              }
+            </select>
+          </span>
+          <div class="grupo-paginas">
+            <button type="button" class="btn sec chico" [disabled]="paginaTabla() === 0" (click)="irAPaginaTabla(paginaTabla() - 1)">
+              <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>Anterior
+            </button>
+            <span class="pagina-actual" aria-live="polite">Página <b>{{ paginaTabla() + 1 }}</b> de {{ totalPaginasTabla() }}</span>
+            <button type="button" class="btn sec chico" [disabled]="paginaTabla() + 1 >= totalPaginasTabla()" (click)="irAPaginaTabla(paginaTabla() + 1)">
+              Siguiente<span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+            </button>
+          </div>
+        </nav>
       } @else {
         @for (g of grupos(); track $index) {
           <section [attr.aria-label]="g.titulo ?? null">

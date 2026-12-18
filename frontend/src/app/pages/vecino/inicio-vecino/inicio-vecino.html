@@ -11,6 +11,8 @@
     </div>
   }
   @case ('lista') {
+    <div class="cuerpo">
+    <div class="col">
     @if (ultimo(); as u) {
       <section class="ultimo" aria-labelledby="titulo-ultimo">
         <h2 id="titulo-ultimo">Tu último reclamo</h2>
@@ -46,12 +48,14 @@
     }
 
     <a class="btn pri reportar" [routerLink]="['/', slug(), 'reportar']">Reportar un problema</a>
+    </div>
+    <div class="col">
 
     @if (otros().length > 0) {
-      <section aria-labelledby="titulo-otros">
+      <section class="otros" aria-labelledby="titulo-otros">
         <h2 id="titulo-otros">Tus otros reclamos</h2>
         <ul class="lista">
-          @for (r of otros(); track r.numero) {
+          @for (r of otrosVisibles(); track r.numero) {
             <li>
               <a class="tarjeta" [routerLink]="['/', slug(), 'reclamos', r.numero]">
                 <span class="fila">
@@ -64,7 +68,15 @@
             </li>
           }
         </ul>
-        @if (hayMas()) {
+        @if (escritorio()) {
+          @if (totalPaginas() > 1) {
+            <nav class="paginas" aria-label="Páginas de tus otros reclamos">
+              <button type="button" class="btn sec chico" [disabled]="paginaVista() === 0 || cargandoMas()" (click)="irAPagina(paginaVista() - 1)">‹ Anterior</button>
+              <span class="pagina" aria-live="polite">{{ cargandoMas() ? 'Cargando…' : 'Página ' + (paginaVista() + 1) + ' de ' + totalPaginas() }}</span>
+              <button type="button" class="btn sec chico" [disabled]="paginaVista() + 1 >= totalPaginas() || cargandoMas()" (click)="irAPagina(paginaVista() + 1)">Siguiente ›</button>
+            </nav>
+          }
+        } @else if (hayMas()) {
           <button type="button" class="btn sec mas" [disabled]="cargandoMas()" (click)="verMas()">
             {{ cargandoMas() ? 'Cargando…' : 'Ver más' }}
           </button>
@@ -89,5 +101,7 @@
         </div>
       </section>
     }
+    </div>
+    </div>
   }
 }

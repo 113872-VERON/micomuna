@@ -3,7 +3,9 @@
 h1 { margin: 0; font-size: 28px; line-height: 1.15; }
 h2 { margin: 0; font-size: 22px; line-height: 1.2; }
 p { margin: 0; }
-.titulo { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.titulo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 12px; }
+// En el teléfono las pestañas van en su propio renglón, debajo del título.
+.titulo .pestanas { flex: 1 1 100%; }
 .aviso-carga { color: var(--sub); }
 .ayuda { font-size: 16px; color: var(--sub); }
 .panel { display: flex; flex-direction: column; gap: 16px; }
@@ -63,3 +65,83 @@ p { margin: 0; }
 .solo-lectores { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) { .btn, .tarjeta { transition: none; } }
+
+// En pantallas anchas las tarjetas se acomodan en grilla y los controles no se estiran de punta a punta.
+@media (min-width: 760px) {
+  .lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .pestanas { max-width: 480px; }
+  .aviso { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .aviso > p:first-child { flex: 1 1 420px; }
+  .aviso > .ayuda { flex-basis: 100%; }
+}
+
+// ---- Computadora (desde 900 px): pestañas a la derecha del título, filtro y tabla con encabezados que ordenan ----
+.solo-lectores { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (min-width: 900px) {
+  // Las pestañas con el mismo diseño que "Lista y mapa / Solo lista" del panel: un fondo de color que se desliza
+  // a la opción elegida.
+  .titulo .pestanas {
+    flex: 0 0 auto; position: relative; isolation: isolate; display: inline-grid; grid-template-columns: 1fr 1fr; gap: 0; padding: 0;
+    border: 2px solid var(--p); border-radius: 14px; overflow: hidden; background: #fff;
+    &::before { content: ''; position: absolute; z-index: -1; inset: 0 50% 0 0; background: var(--p); transition: transform 210ms cubic-bezier(0.23, 1, 0.32, 1); }
+    &.es-resueltos::before { transform: translateX(100%); }
+  }
+  .titulo .pestana {
+    min-height: 44px; padding: 0 22px; border-radius: 0; background: transparent; color: var(--p); font-size: 17px; box-shadow: none;
+    transition: color 200ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms cubic-bezier(0.23, 1, 0.32, 1), transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+    &.on { background: transparent; color: #fff; box-shadow: none; }
+    &:active { transform: scale(0.97); }
+    &:focus-visible { outline-offset: -5px; }
+    &.on:focus-visible { outline-color: #fff; }
+  }
+  .filtro { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; }
+  .campo { display: flex; flex-direction: column; gap: 4px; font-size: 15px; font-weight: 700; color: var(--sub);
+    input, select { min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid #c9d1d9; border-radius: 12px; background: #fff; color: var(--tinta); font: inherit; font-size: 16px; font-weight: 400; }
+    input:focus-visible, select:focus-visible { outline: 3px solid var(--p); outline-offset: 1px; border-color: var(--p); }
+  }
+  .buscar { flex: 1 1 320px; max-width: 420px; }
+  // La cantidad, a la derecha justo arriba de la tabla, como en las tablas del panel.
+  .cantidad { margin: 0 0 0 auto; align-self: flex-end; color: var(--sub); font-size: 16px; white-space: nowrap; }
+  .tabla-marco { background: #fff; border: 2px solid #c9d1d9; border-radius: 16px; overflow: hidden; }
+  .tabla { width: 100%; border-collapse: collapse; font-size: 16px;
+    th { text-align: left; background: #f1f3f5; border-bottom: 2px solid #c9d1d9; padding: 0; white-space: nowrap; }
+    td { padding: 10px 10px; border-bottom: 1px solid #e4e7eb; vertical-align: middle; }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr:not(.sin-filas) { cursor: pointer; }
+    .n { font-weight: 700; color: var(--p); text-decoration: none; font-size: 17px; &:focus-visible { outline: 3px solid var(--p); outline-offset: 2px; border-radius: 4px; } }
+    .tipo { font-weight: 500; overflow-wrap: normal; }
+    app-chip-estado, app-chip-prioridad { white-space: nowrap; }
+    // Una dirección muy larga se corta a dos renglones; la completa queda en el detalle y al pasar el mouse.
+    td.direccion { min-width: 180px; }
+    .recorte { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+    .direccion, .fecha { font-size: 16px; color: var(--sub); }
+    .fecha { white-space: nowrap; }
+    .distancia { white-space: nowrap; }
+    .sin-filas td { padding: 20px 14px; color: var(--sub); text-align: center; }
+  }
+  .orden-col {
+    width: 100%; min-height: 44px; padding: 0 10px; display: flex; align-items: center; gap: 6px; border: 0; background: none; color: var(--tinta);
+    font: inherit; font-size: 15px; font-weight: 700; text-align: left; cursor: pointer;
+    &:focus-visible { outline: 3px solid var(--p); outline-offset: -3px; }
+    // La flecha se ve tenue en todas las columnas (avisa que ordenan) y fuerte en la que ordena ahora.
+    // Apunta hacia abajo (de mayor a menor) y gira cuando es de menor a mayor.
+    .flecha-orden { flex: none; font-size: 18px; opacity: 0.3; transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1), opacity 150ms ease; &.asc { transform: rotate(180deg); } }
+    &.activo { color: var(--p); .flecha-orden { opacity: 1; } }
+  }
+  // "Mostrar" a la izquierda; Anterior, la página y Siguiente a la derecha, como en el panel.
+  .paginas { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; }
+  .por-pagina { display: inline-flex; align-items: center; gap: 8px; color: var(--sub); font-size: 16px;
+    select { min-height: 40px; padding: 0 8px; border: 2px solid #c9d1d9; border-radius: 10px; background: #fff; color: var(--tinta); font: inherit; }
+    select:focus-visible { outline: 3px solid var(--p); outline-offset: 1px; }
+  }
+  .grupo-paginas { display: inline-flex; align-items: center; gap: 12px; margin-left: auto; }
+  .paginas .btn { min-height: 40px; padding: 0 12px; gap: 2px; &:disabled { opacity: 0.45; } .material-symbols-outlined { font-size: 22px; } }
+  .pagina-actual { color: var(--sub); font-size: 16px; }
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 900px) {
+  .tabla tbody tr:not(.sin-filas):hover td { background: #f4f8f8; }
+  .orden-col:hover { background: #e7ebee; }
+  .titulo .pestana:not(.on):hover { background: var(--ayuda); }
+  .orden-col:not(.activo):hover .flecha-orden { opacity: 0.6; }
+}
+@media (prefers-reduced-motion: reduce) { .orden-col .flecha-orden, .titulo .pestanas::before { transition: none; } .titulo .pestana:active { transform: none; } }

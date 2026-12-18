@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../auth/auth.service';
 import { ComunaDto } from '../../../auth/modelos';
@@ -13,6 +13,9 @@ import { soloDigitos } from '../../../reclamos/contacto';
 import { ReclamosService } from '../../../reclamos/reclamos.service';
 
 const POR_PAGINA = 10;
+// En la computadora los otros reclamos se muestran de a 5 por página (así entra todo sin hacer scroll), con Anterior y Siguiente; en el celular sigue el "Ver más".
+export const POR_PAGINA_ESCRITORIO = 5;
+export const ESCRITORIO = '(min-width: 900px)';
 
 export { soloDigitos };
 
@@ -41,14 +44,46 @@ export class InicioVecino {
 
   private pagina = 0;
 
+  protected readonly escritorio = signal(false);
+  protected readonly paginaVista = signal(0);
+
   protected readonly ultimo = computed(() => this.reclamos()[0] ?? null);
   protected readonly otros = computed(() => this.reclamos().slice(1));
   protected readonly hayMas = computed(() => this.reclamos().length < this.total());
+  // El primero de la lista es el último reclamo, que va aparte: las páginas cuentan los demás.
+  protected readonly totalPaginas = computed(() => Math.max(1, Math.ceil(Math.max(0, this.total() - 1) / POR_PAGINA_ESCRITORIO)));
+  protected readonly otrosVisibles = computed(() => {
+    if (!this.escritorio()) {
+      return this.otros();
+    }
+    const desde = this.paginaVista() * POR_PAGINA_ESCRITORIO;
+    return this.otros().slice(desde, desde + POR_PAGINA_ESCRITORIO);
+  });
   protected readonly telefono = computed(() => soloDigitos(this.comuna().telefono));
   protected readonly whatsapp = computed(() => soloDigitos(this.comuna().whatsapp));
 
   constructor() {
+    if (typeof matchMedia === 'function') {
+      const consulta = matchMedia(ESCRITORIO);
+      this.escritorio.set(consulta.matches);
+      const alCambiar = (e: MediaQueryListEvent) => this.escritorio.set(e.matches);
+      consulta.addEventListener?.('change', alCambiar);
+      inject(DestroyRef).onDestroy(() => consulta.removeEventListener?.('change', alCambiar));
+    }
     this.cargar();
+  }
+
+  // Pasa a otra página de los otros reclamos. Si todavía no están cargados, los pide y cambia de página al llegar.
+  protected irAPagina(pagina: number): void {
+    if (pagina < 0 || pagina >= this.totalPaginas() || this.cargandoMas()) {
+      return;
+    }
+    const hacen = (pagina + 1) * POR_PAGINA_ESCRITORIO;
+    if (this.otros().length < hacen && this.hayMas()) {
+      this.verMas(() => this.paginaVista.set(pagina));
+    } else {
+      this.paginaVista.set(pagina);
+    }
   }
 
   protected cargar(): void {
@@ -56,6 +91,7 @@ export class InicioVecino {
     this.reclamosApi.misReclamos(0, POR_PAGINA).subscribe({
       next: (pagina) => {
         this.pagina = 0;
+        this.paginaVista.set(0);
         this.reclamos.set(pagina.reclamos);
         this.total.set(pagina.total);
         this.carga.set('lista');
@@ -77,7 +113,7 @@ export class InicioVecino {
     });
   }
 
-  protected verMas(): void {
+  protected verMas(alTerminar?: () => void): void {
     if (this.cargandoMas()) {
       return;
     }
@@ -91,6 +127,7 @@ export class InicioVecino {
         this.reclamos.update((lista) => [...lista, ...pagina.reclamos.filter((r) => !vistos.has(r.numero))]);
         this.total.set(pagina.total);
         this.cargandoMas.set(false);
+        alTerminar?.();
       },
       error: () => {
         this.cargandoMas.set(false);

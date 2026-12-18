@@ -22,7 +22,13 @@ p { margin: 0; }
 
 .aviso-carga { color: var(--sub); }
 
-.titulo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.titulo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+// Una raya separa "Volver" del reclamo. En angosto "Volver" va en su propio renglón y la raya sobra.
+.titulo h1 { padding-left: 18px; border-left: 2px solid #c9d1d9; }
+@media (max-width: 899px) {
+  .titulo .volver { margin-right: calc(100% - 260px); }
+  .titulo h1 { padding-left: 0; border-left: 0; }
+}
 
 .bloque, .vacio {
   display: flex;
@@ -40,7 +46,23 @@ p { margin: 0; }
 .dato { overflow-wrap: anywhere; white-space: pre-line; }
 .rotulo { display: block; font-size: 15px; font-weight: 700; color: var(--sub); }
 
-.mapa { border-radius: 14px; overflow: hidden; border: 2px solid #c9d1d9; }
+.mapa { position: relative; border-radius: 14px; overflow: hidden; border: 2px solid #c9d1d9; }
+// Tocar la foto o el mapa los amplía. La marca de la esquina lo avisa también en el celular, donde no hay hover.
+.ampliar {
+  position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--tinta); font: inherit;
+  cursor: zoom-in; touch-action: manipulation; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+  &:active { transform: scale(0.98); }
+  &:focus-visible { outline: 3px solid var(--p); outline-offset: 3px; }
+  .foto { display: block; }
+}
+// Por debajo de los créditos del mapa (z-index 1000 de Leaflet), que tienen que seguir siendo enlaces.
+.sobre-mapa { position: absolute; inset: 0; z-index: 900; border-radius: 14px; &:active { transform: none; } &:focus-visible { outline-offset: -3px; } }
+.lupa {
+  position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; background: rgb(255 255 255 / 92%);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 25%); pointer-events: none; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+@media (hover: hover) and (pointer: fine) { .ampliar:hover .lupa { transform: scale(1.1); } }
+@media (prefers-reduced-motion: reduce) { .ampliar:active, .ampliar:hover .lupa { transform: none; } }
 
 .fotos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
 .foto { aspect-ratio: 4 / 3; border-radius: 12px; }
@@ -79,3 +101,18 @@ p { margin: 0; }
 }
 .aviso-correo { margin: 12px 0 0; color: var(--sub); }
 .a-confirmar { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+
+// Bloques: en el celular uno debajo del otro; desde 900 px el estado y el historial van a la izquierda
+// y lo que pasó (mapa y fotos) a la derecha.
+.cuerpo, .col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+@media (min-width: 900px) {
+  .cuerpo {
+    display: grid; gap: 20px 24px; align-items: start;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: 'estado datos' 'historial datos';
+  }
+  .a-estado { grid-area: estado; }
+  .a-datos { grid-area: datos; }
+  .a-historial { grid-area: historial; }
+}

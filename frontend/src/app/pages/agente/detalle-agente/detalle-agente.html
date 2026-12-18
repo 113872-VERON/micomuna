@@ -1,7 +1,15 @@
-<a class="volver" [routerLink]="['/', slug(), 'agente']">
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
-  Volver a mis reclamos
-</a>
+<!-- "Volver", el número, el estado y la prioridad en una línea, como en el panel (en el celular "Volver" va en su propio renglón). -->
+<header class="titulo">
+  <a class="volver" [routerLink]="['/', slug(), 'agente']">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+    Volver a mis reclamos
+  </a>
+  @if (carga() === 'lista' && reclamo(); as r) {
+    <h1>Reclamo N° {{ r.numero }}</h1>
+    <app-chip-estado [estado]="r.estado" />
+    <app-chip-prioridad [prioridad]="r.prioridad" />
+  }
+</header>
 
 @switch (carga()) {
   @case ('cargando') {
@@ -22,12 +30,6 @@
   }
   @case ('lista') {
     @if (reclamo(); as r) {
-      <header class="titulo">
-        <h1>Reclamo N° {{ r.numero }}</h1>
-        <app-chip-estado [estado]="r.estado" />
-        <app-chip-prioridad [prioridad]="r.prioridad" />
-      </header>
-
       @if (errorAccion(); as m) {
         <div class="caja-error" role="alert">{{ m }}</div>
       }
@@ -38,6 +40,8 @@
         <button type="button" class="btn pri accion" (click)="resolviendo.set(true)">Marcar como resuelto</button>
       }
 
+      <div class="cuerpo">
+      <div class="col">
       <section class="bloque" aria-labelledby="t-datos">
         <h2 id="t-datos">Qué pasa</h2>
         <p class="tipo"><app-icono-tipo [codigo]="r.tipo" [tamano]="24" />{{ r.tipoNombre }}</p>
@@ -49,7 +53,10 @@
         <p class="dato"><span class="rotulo">Reportado el</span>{{ r.creadoEn | date: 'd/M/yyyy H:mm' }}</p>
         @if (vistaMapa(); as vista) {
           <div class="mapa">
-            <app-mapa-ubicacion [vista]="vista" [interactivo]="false" altura="190px" etiqueta="Mapa con el lugar del reclamo" (falla)="sinMapa.set(true)" />
+            <app-mapa-ubicacion [vista]="vista" [limite]="limite()" [interactivo]="false" altura="190px" etiqueta="Mapa con el lugar del reclamo" (falla)="sinMapa.set(true)" />
+            @if (escritorio()) {
+              <button type="button" class="ampliar sobre-mapa" aria-label="Ampliar el mapa" (click)="ampliarMapa($event)"><span class="lupa" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" /></svg></span></button>
+            }
           </div>
         }
         @if (sinCoordenadas()) {
@@ -60,12 +67,23 @@
         }
       </section>
 
+      </div>
+      <div class="col">
       @if (fotosDelVecino().length > 0) {
         <section class="bloque" aria-labelledby="t-fotos">
           <h2 id="t-fotos">Fotos del vecino</h2>
           <ul class="fotos">
             @for (f of fotosDelVecino(); track f.id) {
-              <li><app-foto-reclamo class="foto" origen="agente" [numero]="r.numero" [idFoto]="f.id" [alt]="'Foto ' + f.orden + ' que subió el vecino'" /></li>
+              <li>
+                @if (escritorio()) {
+                  <button type="button" class="ampliar" [attr.aria-label]="'Ampliar: foto ' + f.orden + ' que subió el vecino'" (click)="ampliarFoto(fotosDelVecino(), $index, $event)">
+                    <app-foto-reclamo class="foto" origen="agente" [numero]="r.numero" [idFoto]="f.id" [alt]="'Foto ' + f.orden + ' que subió el vecino'" />
+                    <span class="lupa" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" /></svg></span>
+                  </button>
+                } @else {
+                  <app-foto-reclamo class="foto" origen="agente" [numero]="r.numero" [idFoto]="f.id" [alt]="'Foto ' + f.orden + ' que subió el vecino'" />
+                }
+              </li>
             }
           </ul>
         </section>
@@ -82,16 +100,33 @@
           @if (fotosDelTrabajo().length > 0) {
             <ul class="fotos">
               @for (f of fotosDelTrabajo(); track f.id) {
-                <li><app-foto-reclamo class="foto" origen="agente" [numero]="r.numero" [idFoto]="f.id" [alt]="'Foto ' + f.orden + ' del trabajo'" /></li>
+                <li>
+                @if (escritorio()) {
+                  <button type="button" class="ampliar" [attr.aria-label]="'Ampliar: foto ' + f.orden + ' del trabajo'" (click)="ampliarFoto(fotosDelTrabajo(), $index, $event)">
+                    <app-foto-reclamo class="foto" origen="agente" [numero]="r.numero" [idFoto]="f.id" [alt]="'Foto ' + f.orden + ' del trabajo'" />
+                    <span class="lupa" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" /></svg></span>
+                  </button>
+                } @else {
+                  <app-foto-reclamo class="foto" origen="agente" [numero]="r.numero" [idFoto]="f.id" [alt]="'Foto ' + f.orden + ' del trabajo'" />
+                }
+              </li>
               }
             </ul>
           }
         </section>
       }
 
+      </div>
+      </div>
+
       @if (resolviendo()) {
         <app-dialogo-resolver [numero]="r.numero" (cerrar)="resolviendo.set(false)" (resuelto)="alResolver($event)" (desactualizado)="reintentar()" />
       }
     }
   }
+}
+
+<!-- En la computadora, tocar una foto o el mapa los abre en grande, como en el panel de la comuna. -->
+@if (ampliado(); as a) {
+  <app-visor-ampliado origen="agente" [numero]="a.numero" [fotos]="a.fotos" [inicial]="a.inicial" [mapa]="a.mapa" [limite]="limite()" [direccion]="a.direccion" [desde]="a.desde" (cerrar)="ampliado.set(null)" />
 }
