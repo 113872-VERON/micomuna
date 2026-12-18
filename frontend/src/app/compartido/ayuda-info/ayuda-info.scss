@@ -1,0 +1,33 @@
+:host { display: inline-flex; align-items: center; }
+
+// Área de toque de 44 px sin agrandar el ícono (margen negativo para no empujar el título).
+.info {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; margin: -10px -8px; padding: 0;
+  border: 0; border-radius: 50%; background: transparent; color: var(--sub);
+  cursor: help; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  .material-symbols-outlined { font-size: 20px; line-height: 1; }
+  &:focus-visible { outline: 3px solid var(--p); outline-offset: -4px; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .info:hover { color: var(--p); }
+}
+
+.globito {
+  position: fixed; left: 0; top: 0; z-index: 1000;
+  box-sizing: border-box; width: max-content; max-width: min(280px, calc(100vw - 16px));
+  padding: 8px 12px; border-radius: 10px;
+  background: #1f2933; color: #fff; font-size: 15px; line-height: 1.35; font-weight: 500;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .25);
+  overflow-wrap: anywhere; pointer-events: none;
+  // El origen de la animación está del lado del ícono.
+  transform-origin: top left;
+  opacity: 0; visibility: hidden; transform: scale(0.97);
+  transition: opacity 125ms cubic-bezier(0.23, 1, 0.32, 1), transform 125ms cubic-bezier(0.23, 1, 0.32, 1), visibility 0s linear 125ms;
+  &.izquierda { transform-origin: top right; }
+  &.abierto { opacity: 1; visibility: visible; transform: scale(1); transition-delay: 0s; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .globito, .globito.abierto { transform: none; transition-property: opacity, visibility; }
+}

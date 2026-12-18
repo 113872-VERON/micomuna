@@ -162,6 +162,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problema"
+        "429":
+          description: "Demasiados intentos fallidos (DEMASIADOS_INTENTOS): 5 en 15 minutos para la misma cuenta o 20 en 15 minutos desde la misma dirección. Se aplica igual exista o no la cuenta y se responde antes de verificar la contraseña."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
         "404":
           description: La comuna no existe o está inactiva
           content:
@@ -289,6 +295,12 @@ paths:
                 $ref: "#/components/schemas/Problema"
         "401":
           description: Credenciales incorrectas
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+        "429":
+          description: "Demasiados intentos fallidos (DEMASIADOS_INTENTOS): 5 en 15 minutos para la misma cuenta o 20 en 15 minutos desde la misma dirección. Se aplica igual exista o no la cuenta y se responde antes de verificar la contraseña."
           content:
             application/problem+json:
               schema:
@@ -491,19 +503,91 @@ paths:
       tags:
       - Usuarios de la comuna
       summary: Listar los usuarios de mi comuna
-      description: "Solo el administrador de la comuna. Devuelve todos los usuarios\
-        \ de la comuna del token (vecinos y personal), ordenados por nombre. La comuna\
-        \ sale siempre del token, nunca de un parámetro."
+      description: "Solo el administrador de la comuna. Devuelve una página de los usuarios de la comuna del token (vecinos y personal), con filtros y orden. Trae también las cantidades por estado y por rol, con los demás filtros aplicados, para las insignias de los filtros. La comuna sale siempre del token, nunca de un parámetro. Un valor inválido en cualquier parámetro es un 400 (VALIDACION)."
       operationId: listarUsuarios
+      parameters:
+      - name: buscar
+        in: query
+        required: false
+        description: "Texto de 2 a 100 caracteres: busca en el nombre y en el correo, sin distinguir mayúsculas ni tildes"
+        schema:
+          type: string
+          minLength: 2
+          maxLength: 100
+      - name: rol
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - VECINO
+          - ADMINISTRATIVO
+          - AGENTE
+          - ADMIN_COMUNA
+      - name: estado
+        in: query
+        required: false
+        description: "PENDIENTE: todavía no eligió su contraseña. INACTIVO: desactivado (tiene prioridad sobre PENDIENTE). ACTIVO: el resto."
+        schema:
+          type: string
+          enum:
+          - ACTIVO
+          - INACTIVO
+          - PENDIENTE
+      - name: orden
+        in: query
+        required: false
+        description: "Columna por la que se ordena. nombre (predeterminado), correo, rol (con asc: VECINO, AGENTE, ADMINISTRATIVO, ADMIN_COMUNA), estado (con asc: ACTIVO, PENDIENTE, INACTIVO) o creadoEn (fecha de alta). Nombre y correo se ordenan sin distinguir mayúsculas ni tildes. A igual valor, desempata por nombre y después por id. Un valor que no es de la lista es un 400 (VALIDACION)"
+        schema:
+          type: string
+          enum:
+          - nombre
+          - correo
+          - rol
+          - estado
+          - creadoEn
+          default: nombre
+      - name: direccion
+        in: query
+        required: false
+        description: "asc (predeterminado) o desc. Un valor que no es de la lista es un 400 (VALIDACION)"
+        schema:
+          type: string
+          enum:
+          - asc
+          - desc
+          default: asc
+      - name: pagina
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 1000
+          default: 0
+      - name: tamanio
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 100
+          default: 25
       responses:
         "200":
           description: OK
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/UsuarioComunaDto"
+                $ref: "#/components/schemas/PaginaUsuariosDto"
+        "400":
+          description: Un filtro, el orden, la dirección, la página o el tamaño son inválidos (VALIDACION)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
         "401":
           description: "Sin sesión, o el token venció o no es válido"
         "403":
@@ -951,27 +1035,37 @@ paths:
       tags:
       - Panel de reclamos
       summary: Reclamos de la comuna, con filtros
-      description: "Personal administrativo y administrador de la comuna. Solo reclamos\
-        \ de la comuna del token. Por defecto del más nuevo al más viejo; con orden=prioridad,\
-        \ por prioridad efectiva (ALTA, MEDIA, BAJA y al final sin prioridad) y a igual\
-        \ prioridad el más viejo primero (MC-27). Los filtros se combinan entre sí. Paginado."
+      description: "Personal administrativo y administrador de la comuna. Solo reclamos de la comuna del token. Se ordena por orden y direccion (por defecto, por número, del más alto al más bajo); a igual valor, siempre por número descendente. Los filtros (estado, tipo, agente, prioridad, búsqueda y ubicación a confirmar) se combinan entre sí. Paginado."
       operationId: listarReclamosDelPanel
       parameters:
       - name: orden
         in: query
         required: false
-        description: "fecha: del más nuevo al más viejo. prioridad: la prioridad efectiva\
-          \ (la que fijó el personal o, si no, la sugerida por la IA), de ALTA a BAJA, sin\
-          \ prioridad al final; a igual prioridad, el más viejo primero"
+        description: "Columna por la que se ordena. numero (predeterminado). tipo: por el nombre del tipo, sin distinguir tildes ni mayúsculas. estado: en el orden del circuito (RECIBIDO, ASIGNADO, EN_REPARACION, RESUELTO, DESCARTADO) con asc, al revés con desc. prioridad: la prioridad efectiva (la que fijó el personal o, si no, la sugerida por la IA); con desc va ALTA, MEDIA, BAJA y con asc BAJA, MEDIA, ALTA; los sin prioridad van siempre al final. agente: por el nombre del agente; los sin asignar van siempre al final. fecha: por fecha de creación. Un valor que no es de la lista es un 400 (VALIDACION)"
         schema:
           type: string
           enum:
-          - fecha
+          - numero
+          - tipo
+          - estado
           - prioridad
-          default: fecha
+          - agente
+          - fecha
+          default: numero
+      - name: direccion
+        in: query
+        required: false
+        description: "asc o desc (predeterminado). Un valor que no es de la lista es un 400 (VALIDACION)"
+        schema:
+          type: string
+          enum:
+          - asc
+          - desc
+          default: desc
       - $ref: "#/components/parameters/FiltroEstado"
       - $ref: "#/components/parameters/FiltroTipo"
       - $ref: "#/components/parameters/FiltroAgente"
+      - $ref: "#/components/parameters/FiltroPrioridad"
       - $ref: "#/components/parameters/FiltroBuscar"
       - $ref: "#/components/parameters/FiltroUbicacionAConfirmar"
       - name: pagina
@@ -1025,13 +1119,14 @@ paths:
         \ la lista), sin paginar, hasta 1000 (los más nuevos). Solo los datos para\
         \ dibujar el pin. Los reclamos sin punto (MC-75) no aparecen: sinUbicar dice\
         \ cuántos son, contando solo los abiertos (recibido, asignado o en reparación)\
-        \ entre los que cumplen los mismos filtros (estado, tipo, agente\
-        \ y búsqueda), para avisarlo y enlazar a la lista con ubicacionAConfirmar=true."
+        \ entre los que cumplen los mismos filtros (estado, tipo, agente,\
+        \ prioridad y búsqueda), para avisarlo y enlazar a la lista con ubicacionAConfirmar=true."
       operationId: mapaDeReclamosDelPanel
       parameters:
       - $ref: "#/components/parameters/FiltroEstado"
       - $ref: "#/components/parameters/FiltroTipo"
       - $ref: "#/components/parameters/FiltroAgente"
+      - $ref: "#/components/parameters/FiltroPrioridad"
       - $ref: "#/components/parameters/FiltroBuscar"
       responses:
         "200":
@@ -1063,7 +1158,7 @@ paths:
       summary: Cantidades por estado y reclamos sin asignar
       description: "Personal administrativo y administrador de la comuna. Cuenta los\
         \ reclamos de la comuna del token por estado, aplicando los filtros de tipo,\
-        \ agente y búsqueda (no el de estado, para que el desplegable muestre cuántos\
+        \ agente, prioridad y búsqueda (no el de estado, para que el desplegable muestre cuántos\
         \ hay en cada uno) y el de ubicación a confirmar (MC-101), para que las cantidades\
         \ coincidan con la lista filtrada. Los reclamos sin asignar son los que están\
         \ en RECIBIDO, sin filtros."
@@ -1071,6 +1166,7 @@ paths:
       parameters:
       - $ref: "#/components/parameters/FiltroTipo"
       - $ref: "#/components/parameters/FiltroAgente"
+      - $ref: "#/components/parameters/FiltroPrioridad"
       - $ref: "#/components/parameters/FiltroBuscar"
       - $ref: "#/components/parameters/FiltroUbicacionAConfirmar"
       responses:
@@ -2900,7 +2996,7 @@ components:
           type:
           - string
           - "null"
-          description: "Nota interna del cambio, si la hay. El vecino no la ve. En un descarte, el motivo, la observación y el reclamo original, por ejemplo \"Duplicado del n.º 1\" o \"No se puede atender: El farol es de la empresa de energía\", para que no se pierdan si el reclamo se reabre"
+          description: "Nota interna del cambio, si la hay. El vecino no la ve. En un descarte, el motivo, la observación y el reclamo original, por ejemplo \"Duplicado del N° 1\" o \"No se puede atender: El farol es de la empresa de energía\", para que no se pierdan si el reclamo se reabre"
         agente:
           oneOf:
           - $ref: "#/components/schemas/AgenteDto"
@@ -3044,7 +3140,7 @@ components:
           - ERROR
         motivo:
           type: string
-          description: "Texto para mostrar, por ejemplo \"El n.º 39 ya está cerrado\""
+          description: "Texto para mostrar, por ejemplo \"El N° 39 ya está cerrado\""
     PaginaReclamosAgenteDto:
       type: object
       properties:
@@ -3222,6 +3318,53 @@ components:
         cantidad:
           type: integer
           format: int64
+    PaginaUsuariosDto:
+      type: object
+      description: Una página de usuarios de la comuna, con las cantidades para las insignias de los filtros.
+      properties:
+        usuarios:
+          type: array
+          items:
+            $ref: "#/components/schemas/UsuarioComunaDto"
+        pagina:
+          type: integer
+          format: int32
+        tamanio:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int64
+          description: Total de usuarios que cumplen todos los filtros (no solo los de esta página)
+        porEstado:
+          type: object
+          description: "Cantidad de usuarios en cada estado (los tres, con 0 si no hay), con los demás filtros aplicados salvo el de estado"
+          properties:
+            ACTIVO:
+              type: integer
+              format: int64
+            INACTIVO:
+              type: integer
+              format: int64
+            PENDIENTE:
+              type: integer
+              format: int64
+        porRol:
+          type: object
+          description: "Cantidad de usuarios con cada rol (los cuatro, con 0 si no hay), con los demás filtros aplicados salvo el de rol"
+          properties:
+            VECINO:
+              type: integer
+              format: int64
+            ADMINISTRATIVO:
+              type: integer
+              format: int64
+            AGENTE:
+              type: integer
+              format: int64
+            ADMIN_COMUNA:
+              type: integer
+              format: int64
     UsuarioComunaDto:
       type: object
       description: Un usuario de la comuna, para el panel del administrador. Nunca trae la clave.
@@ -3690,6 +3833,18 @@ components:
       schema:
         type: integer
         format: int64
+    FiltroPrioridad:
+      name: prioridad
+      in: query
+      required: false
+      description: "Solo reclamos con esta prioridad efectiva (la que fijó el personal o, si no, la sugerida por la IA). NINGUNA es sin prioridad. Un valor que no es de la lista es un 400 (VALIDACION)"
+      schema:
+        type: string
+        enum:
+        - ALTA
+        - MEDIA
+        - BAJA
+        - NINGUNA
     FiltroBuscar:
       name: buscar
       in: query

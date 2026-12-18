@@ -3,12 +3,12 @@
 Historia: [MC-28](https://113872-micomuna.atlassian.net/browse/MC-28), "Como equipo quiero pruebas unitarias y de
 integración de las funciones principales".
 
-Resumen al 02/12/2026, sobre `main`:
+Resumen al 08/12/2026 (cierre del Sprint 4):
 
 | Parte | Herramientas | Pruebas | Cobertura |
 |---|---|---|---|
-| Backend | JUnit 5, Mockito, Spring Boot Test, base Oracle real en Docker | 879 en 66 clases | 95,9 % de líneas, 96,6 % de instrucciones (JaCoCo) |
-| Frontend | Vitest (el runner por defecto de Angular 22) | 904 en 66 archivos | 86,7 % de líneas, 83,8 % de ramas (Vitest con V8) |
+| Backend | JUnit 5, Mockito, Spring Boot Test, base Oracle real en Docker | 941 en 78 clases | 95,6 % de líneas, 96,1 % de instrucciones (JaCoCo) |
+| Frontend | Vitest (el runner por defecto de Angular 22) | 1033 en 73 archivos | 86,7 % de líneas, 83,5 % de ramas (Vitest con V8) |
 
 Todas pasan, y el CI de GitHub (`.github/workflows/ci.yml`) las corre en cada pull request: un PR no se mergea con
 pruebas en rojo.
@@ -57,7 +57,7 @@ El informe queda en `frontend/coverage/frontend/index.html` (git lo ignora). Tam
 - **De integración** (paquete `controllers` y otros): llaman a la API por HTTP contra la base Oracle real, con
   migraciones Flyway. Verifican respuestas, códigos de error, roles y lo que queda guardado. Por ejemplo
   `ReclamoControllerTests`, `PanelReclamosTests`, `AsignarAgenteTests`, `AgenteReclamosTests`,
-  `PosiblesDuplicadosTests`, `PrioridadSugeridaTests`.
+  `PosiblesDuplicadosTests`, `PrioridadSugeridaTests`, `UbicarReclamoTests`, `UbicacionReclamoTests`, `ContactoControllerTests`, `ListadoDeComunasTests`.
 - **De seguridad** (paquete `security`): acceso por rol, aislamiento entre comunas (`AislamientoEntreComunasTests`),
   tokens JWT y que cada endpoint declare quién puede usarlo (`EndpointsDeclaranSuAccesoTests`).
 - **De concurrencia**: dos personas cambiando el mismo reclamo a la vez (`*ConcurrenciaTests`), con bloqueo de fila
@@ -77,33 +77,40 @@ El informe queda en `frontend/coverage/frontend/index.html` (git lo ignora). Tam
 |---|---|
 | Pruebas del backend con JUnit 5 y Mockito para login, reclamos y asignación | Login: `AuthServiceLoginTests` (Mockito) y `AuthControllerLoginTests`. Reclamos: `MisReclamosServiceTests`, `CambioDeEstadoServiceTests` (Mockito) y `ReclamoControllerTests`, `MisReclamosTests`, `PanelReclamosTests`. Asignación: `CambioDeEstadoServiceTests`, `AgenteReclamosServiceTests` (Mockito), `AsignarAgenteTests` y `AsignarAgenteConcurrenciaTests`. Ver la cobertura abajo. |
 | Pruebas del frontend en los componentes clave | Login, reportar reclamo, vecino, panel, agente y guards, con 90 % o más de líneas (tabla abajo). El criterio original decía Jasmine; el proyecto usa Vitest, que es el que trae Angular 22. |
-| Todas las pruebas pasan antes de la presentación | 879 + 904 en verde, y el CI las exige en cada PR. |
+| Todas las pruebas pasan antes de la presentación | 941 + 1033 en verde (08/12/2026), y el CI las exige en cada PR. |
 
 ### Cobertura de las funciones principales (backend)
 
 | Servicio | Qué cubre | Líneas |
 |---|---|---|
-| `AuthService` | Login, registro y contraseña | 48 de 48 (100 %) |
-| `ReclamoService` | Alta de reclamos | 88 de 90 (97,8 %) |
+| `AuthService` | Login, registro y contraseña | 49 de 49 (100 %) |
+| `ReclamoService` | Alta de reclamos (con y sin punto en el mapa) | 90 de 92 (97,8 %) |
 | `MisReclamosService` | Reclamos del vecino | 30 de 30 (100 %) |
-| `PanelReclamosService` | Lista y detalle del panel | 82 de 82 (100 %) |
-| `CambioDeEstadoService` | Estados y asignación de agente | 139 de 140 (99,3 %) |
+| `PanelReclamosService` | Lista, detalle, filtros y mapa del panel | 85 de 85 (100 %) |
+| `CambioDeEstadoService` | Estados y asignación de agente | 145 de 146 (99,3 %) |
+| `UbicarReclamoService` | Ubicar en el mapa un reclamo sin punto | 52 de 54 (96,3 %) |
+| `ContactoService` | Formulario de contacto | 25 de 25 (100 %) |
+| `LimitadorDeLogin` | Tope de intentos fallidos de ingreso | 47 de 50 (94,0 %) |
 
-Por paquete: `controllers` 100 %, `repositories` 100 %, `security` 96,8 %, `services` 95,4 %, `client` 93,4 %.
+Por paquete: `controllers` 100 %, `repositories` 100 %, `exceptions` 100 %, `configs` 97,7 %, `security` 96,8 %, `services` 95,2 %, `client` 92,6 %.
 
 ### Cobertura de los componentes clave (frontend)
 
 | Componente | Líneas | Ramas |
 |---|---|---|
+| Inicio de la plataforma | 100 % | 86,7 % |
 | Login por comuna | 96,7 % | 85,7 % |
-| Reportar reclamo (asistente) | 96,7 % | 87,9 % |
-| Mis reclamos del vecino | 97,8 % | 93,8 % |
-| Detalle del reclamo del vecino | 100 % | 92,9 % |
-| Panel: lista | 94,8 % | 91,7 % |
-| Panel: detalle | 92,7 % | 78,4 % |
+| Registro (con términos) | 100 % | 93,8 % |
+| Reportar reclamo (asistente) | 100 % | 100 % |
+| Paso "¿Dónde está?" | 96,4 % | 88,5 % |
+| Inicio del vecino | 97,8 % | 93,8 % |
+| Detalle del reclamo del vecino | 100 % | 93,9 % |
+| Panel: lista | 94,0 % | 87,9 % |
+| Panel: detalle | 93,2 % | 80,3 % |
+| Panel: campanita de avisos | 93,9 % | 92,9 % |
 | Mis reclamos del agente | 95,8 % | 78,8 % |
 | Detalle del agente | 98,4 % | 88,4 % |
-| Guards de sesión y de vecino | 100 % / 90,9 % | 83,3 % / 90 % |
+| Formulario de contacto | 100 % | 100 % |
 
 En el informe del frontend algunas plantillas `.html` aparecen con cobertura muy baja aunque su componente `.ts`
 está casi al 100 %. Es probable que sea por cómo V8 asocia el código compilado de las plantillas; no se comprobó.

@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { UsuarioComunaDto } from '../auth/modelos';
-import { UsuariosService } from './usuarios.service';
+import { PaginaUsuariosDto, UsuariosService } from './usuarios.service';
 
 const julieta: UsuarioComunaDto = {
   id: 4, nombre: 'Julieta Romero', correo: 'julieta@correo.com', rol: 'AGENTE', estado: 'PENDIENTE', creadoEn: '2026-11-03T10:00:00Z',
@@ -20,15 +20,38 @@ describe('UsuariosService', () => {
 
   afterEach(() => http.verify());
 
-  it('listarPideLosUsuariosDeLaComunaDelToken', () => {
-    let recibidos: UsuarioComunaDto[] | undefined;
-    servicio.listar().subscribe((l) => (recibidos = l));
+  const sinFiltros = { buscar: '', rol: null, estado: null, orden: 'nombre', direccion: 'asc', pagina: 0, tamanio: 25 } as const;
+  const respuesta = (usuarios: UsuarioComunaDto[]) => ({
+    usuarios, pagina: 0, tamanio: 25, total: usuarios.length,
+    porEstado: { ACTIVO: 0, INACTIVO: 0, PENDIENTE: usuarios.length }, porRol: { VECINO: 0, ADMINISTRATIVO: 0, AGENTE: usuarios.length, ADMIN_COMUNA: 0 },
+  });
 
-    const pedido = http.expectOne('/api/usuarios');
+  it('listarPideUnaPaginaDeLosUsuariosDeLaComunaDelToken', () => {
+    let recibida: PaginaUsuariosDto | undefined;
+    servicio.listar(sinFiltros).subscribe((p) => (recibida = p));
+
+    const pedido = http.expectOne((r) => r.url === '/api/usuarios');
     expect(pedido.request.method).toBe('GET');
-    pedido.flush([julieta]);
+    pedido.flush(respuesta([julieta]));
 
-    expect(recibidos).toEqual([julieta]);
+    expect(recibida?.usuarios).toEqual([julieta]);
+    expect(recibida?.porEstado.PENDIENTE).toBe(1);
+  });
+
+  it('listarMandaSoloLosFiltrosQueEstanPuestosYSiempreOrdenPaginaYTamanio', () => {
+    servicio.listar(sinFiltros).subscribe();
+    const vacio = http.expectOne((r) => r.url === '/api/usuarios');
+    expect(vacio.request.params.keys().sort()).toEqual(['direccion', 'orden', 'pagina', 'tamanio']);
+    expect(vacio.request.params.get('orden')).toBe('nombre');
+    expect(vacio.request.params.get('pagina')).toBe('0');
+    vacio.flush(respuesta([]));
+
+    servicio.listar({ buscar: 'lucia', rol: 'AGENTE', estado: 'PENDIENTE', orden: 'creadoEn', direccion: 'desc', pagina: 2, tamanio: 10 }).subscribe();
+    const lleno = http.expectOne((r) => r.url === '/api/usuarios');
+    expect(Object.fromEntries(lleno.request.params.keys().map((k) => [k, lleno.request.params.get(k)]))).toEqual({
+      buscar: 'lucia', rol: 'AGENTE', estado: 'PENDIENTE', orden: 'creadoEn', direccion: 'desc', pagina: '2', tamanio: '10',
+    });
+    lleno.flush(respuesta([]));
   });
 
   it('crearMandaNombreCorreoYRolPorPost', () => {

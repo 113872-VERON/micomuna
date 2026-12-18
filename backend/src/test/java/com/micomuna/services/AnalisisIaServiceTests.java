@@ -402,7 +402,7 @@ class AnalisisIaServiceTests {
 		assertThat(fila.getIdReclamo()).isEqualTo(70L);
 		assertThat(asistente.pedidos).isEmpty();
 		assertThat(registro.list).anyMatch(e -> e.getFormattedMessage().contains("Cola de análisis de IA llena")
-				&& e.getFormattedMessage().contains("n.º 12") && e.getFormattedMessage().contains("salsipuedes"));
+				&& e.getFormattedMessage().contains("N° 12") && e.getFormattedMessage().contains("salsipuedes"));
 	}
 
 	@Test
@@ -418,7 +418,7 @@ class AnalisisIaServiceTests {
 
 		verify(sugerencias, never()).save(any());
 		assertThat(registro.list).anyMatch(e -> e.getFormattedMessage().contains("Tampoco hay lugar")
-				&& e.getFormattedMessage().contains("n.º 12") && e.getFormattedMessage().contains("salsipuedes"));
+				&& e.getFormattedMessage().contains("N° 12") && e.getFormattedMessage().contains("salsipuedes"));
 	}
 
 	@Test
@@ -443,7 +443,7 @@ class AnalisisIaServiceTests {
 
 		verify(sugerencias, times(1)).save(any());
 		assertThat(registro.list).anyMatch(e -> e.getFormattedMessage().contains("No se pudo guardar la sugerencia")
-				&& e.getFormattedMessage().contains("n.º 12"));
+				&& e.getFormattedMessage().contains("N° 12"));
 	}
 
 	@Test

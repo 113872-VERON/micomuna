@@ -2,25 +2,25 @@
 
 .enc { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
 
-.filtros { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; max-width: 760px; }
-.f-buscar, .f-rol { min-width: 0; }
-.cantidad { color: var(--sub); font-size: 16px; }
 
 .tarjeta { background: #fff; border: 2px solid #cbd2d9; border-radius: 16px; overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 17px; }
 th { text-align: left; font-size: 15px; color: var(--sub); padding: 12px 14px; border-bottom: 2px solid #cbd2d9; background: #f5f7fa; white-space: nowrap; }
-td { padding: 12px 14px; border-bottom: 1px solid #cbd2d9; vertical-align: middle; }
+td { padding: 10px 14px; border-bottom: 1px solid #cbd2d9; vertical-align: middle; }
 td small { display: block; color: var(--sub); font-size: 15px; margin-top: 4px; }
 
-.c-nombre { min-width: 160px; overflow-wrap: anywhere; }
+.c-nombre { min-width: 160px; }
 .vos { margin-left: 6px; color: var(--sub); font-weight: 500; }
-.c-correo { min-width: 180px; overflow-wrap: anywhere; }
+.c-correo { min-width: 180px; }
+// Los nombres y correos largos se cortan a 2 renglones (el texto entero va en el title): la fila no se deforma.
+.recorte { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; max-width: 340px; }
+.c-nombre .vos { display: inline-block; }
 .c-rol { min-width: 210px; }
 .c-rol select { height: 48px; font-size: 17px; }
 .c-estado { white-space: nowrap; }
-.c-acciones .acciones { gap: 8px; }
+.c-acciones .iconos { gap: 8px; }
 // La fila propia: el botón y el selector se ven apagados pero reciben foco y mouse, para mostrar el motivo.
-.btn[aria-disabled='true'] { opacity: 0.6; cursor: default; }
+.btn[aria-disabled='true'], .icono[aria-disabled='true'] { opacity: 0.6; cursor: default; }
 .btn[aria-disabled='true']:active { transform: none; }
 select[aria-disabled='true'] { background: #f5f7fa; color: var(--sub); border-color: #cbd2d9; cursor: default; }
 // Las ayudas de pantalla chica solo se ven en la vista de tarjetas; en la tabla ancha van en la cabecera.
@@ -46,7 +46,6 @@ tr.propia td { background: #f9fafb; }
 
 // En el celular cada usuario es una tarjeta: nombre y correo arriba, y debajo rol, estado y acciones.
 @media (max-width: 760px) {
-  .filtros { grid-template-columns: 1fr; }
   .ayudas-movil { display: flex; }
   thead .icono { display: none; }
   .tarjeta { background: transparent; border: 0; border-radius: 0; overflow: visible; }
@@ -61,7 +60,6 @@ tr.propia td { background: #f9fafb; }
   .c-correo { padding-top: 0 !important; color: var(--sub); }
   .c-rol::before { content: 'Rol'; display: block; margin-bottom: 4px; font-size: 15px; font-weight: 700; color: var(--sub); }
   .c-estado { white-space: normal; }
-  .c-acciones .btn { flex: 1 1 auto; }
   // Lo que se abre debajo de un usuario (confirmar, corregir, avisos) queda pegado a su tarjeta.
   tr.extra { border: 2px solid #cbd2d9; border-top: 0; border-radius: 0 0 16px 16px; overflow: hidden; }
   tr.fila:has(+ tr.extra), tr.extra:has(+ tr.extra) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }

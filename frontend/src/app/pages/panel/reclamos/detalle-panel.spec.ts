@@ -130,7 +130,7 @@ describe('DetallePanel', () => {
   it('muestraLoQueReportoElVecinoYQuienLoHizo', () => {
     const f = crear();
 
-    expect(el(f).querySelector('h1')?.textContent).toContain('Reclamo n.º 42');
+    expect(el(f).querySelector('h1')?.textContent).toContain('Reclamo N° 42');
     expect(texto(f)).toContain('Bache o calle rota');
     expect(texto(f)).toContain('Hay un pozo grande frente a la panadería.');
     expect(texto(f)).toContain('Frente a la panadería');
@@ -166,13 +166,13 @@ describe('DetallePanel', () => {
   it('elHistorialMuestraLaObservacionDeLosDescartesComoTextoPlano', () => {
     const f = crear('42', reclamo({
       historial: [
-        { estadoAnterior: 'RECIBIDO', estado: 'DESCARTADO', fecha: '2026-11-04T10:30:00', usuarioNombre: 'Marta Gil', observacion: 'Duplicado del n.º 1' },
+        { estadoAnterior: 'RECIBIDO', estado: 'DESCARTADO', fecha: '2026-11-04T10:30:00', usuarioNombre: 'Marta Gil', observacion: 'Duplicado del N° 1' },
         { estadoAnterior: 'RECIBIDO', estado: 'DESCARTADO', fecha: '2026-11-05T10:30:00', usuarioNombre: 'Marta Gil', observacion: 'No se puede atender: <b>está en un terreno privado</b>' },
       ],
     }));
 
     const obs = Array.from((f.nativeElement as HTMLElement).querySelectorAll('.h-obs')).map((e) => e.textContent?.replace(/\s+/g, ' ').trim());
-    expect(obs).toEqual(['Motivo del descarte (interno) Duplicado del n.º 1', 'Motivo del descarte (interno) No se puede atender: <b>está en un terreno privado</b>']);
+    expect(obs).toEqual(['Motivo del descarte (interno) Duplicado del N° 1', 'Motivo del descarte (interno) No se puede atender: <b>está en un terreno privado</b>']);
     expect((f.nativeElement as HTMLElement).querySelector('.h-obs b')).toBeNull();
   });
 
@@ -245,7 +245,7 @@ describe('DetallePanel', () => {
 
     const caja = seccion(f, 'Descartado') as HTMLElement;
     expect(caja.textContent).toContain('Ya había un reclamo por el mismo problema');
-    expect(caja.textContent).toContain('Duplicado del reclamo n.º 7');
+    expect(caja.textContent).toContain('Duplicado del reclamo N° 7');
     expect(caja.querySelector('a')?.getAttribute('href')).toBe('/salsipuedes-cordoba/panel/reclamos/7');
     expect(caja.textContent).toContain('<b>Es el mismo pozo</b>');
     expect(caja.querySelector('b')).toBeNull();
@@ -272,14 +272,14 @@ describe('DetallePanel', () => {
 
     boton(f, 'Cambiar estado').click();
     f.detectChanges();
-    expect(el(f).querySelector('app-dialogo-cambiar-estado')?.textContent).toContain('Reclamo n.º 42 (ahora: Asignado)');
+    expect(el(f).querySelector('app-dialogo-cambiar-estado')?.textContent).toContain('Reclamo N° 42 (ahora: Asignado)');
     (Array.from(el(f).querySelectorAll('app-dialogo-cambiar-estado button')).find((b) => b.textContent?.trim() === 'Cancelar') as HTMLButtonElement).click();
     f.detectChanges();
     expect(el(f).querySelector('app-dialogo-cambiar-estado')).toBeNull();
 
     boton(f, 'Descartar').click();
     f.detectChanges();
-    expect(el(f).querySelector('app-dialogo-descartar')?.textContent).toContain('Reclamo n.º 42');
+    expect(el(f).querySelector('app-dialogo-descartar')?.textContent).toContain('Reclamo N° 42');
   });
 
   describe('asignar a un agente', () => {
@@ -524,9 +524,9 @@ describe('DetallePanel', () => {
     http.expectOne('/api/panel/reclamos/42').flush(reclamo({ estado: 'EN_REPARACION' }));
     f.detectChanges();
 
-    expect(el(f).querySelector('h1')?.textContent).toContain('Reclamo n.º 42');
+    expect(el(f).querySelector('h1')?.textContent).toContain('Reclamo N° 42');
     expect(el(f).querySelector('.titulo app-chip-estado')?.textContent).toContain('En reparación');
-    expect(el(f).querySelector('app-dialogo-cambiar-estado')?.textContent).toContain('Cambió 1 reclamo: n.º 42');
+    expect(el(f).querySelector('app-dialogo-cambiar-estado')?.textContent).toContain('Cambió 1 reclamo: N° 42');
   });
 
   it('unReclamoInexistenteODeOtraComunaDa404ConBotonParaVolver', () => {
@@ -554,7 +554,7 @@ describe('DetallePanel', () => {
     http.expectOne('/api/panel/reclamos/42').flush(reclamo());
     f.detectChanges();
 
-    expect(el(f).querySelector('h1')?.textContent).toContain('Reclamo n.º 42');
+    expect(el(f).querySelector('h1')?.textContent).toContain('Reclamo N° 42');
   });
 
   it('losTextosDelVecinoSeMuestranComoTextoPlano', () => {
@@ -569,6 +569,9 @@ describe('DetallePanel', () => {
     const largo = 'Avenida Presidente Doctor Don Arturo Umberto Illia y Libertador General San Martín '.repeat(5);
     const f = crear('42', reclamo({ numero: 42, direccion: largo, descripcion: 'x'.repeat(500), historial: Array.from({ length: 40 }, (_, i) => ({ estadoAnterior: null, estado: 'ASIGNADO' as const, fecha: '2026-11-04T10:30:00', usuarioNombre: `Persona ${i}`, observacion: 'o'.repeat(300) })) }));
 
+    expect(seccion(f, 'Historial')?.querySelectorAll('li').length).toBe(5);
+    boton(f, 'Ver historial completo (40)').click();
+    f.detectChanges();
     expect(seccion(f, 'Historial')?.querySelectorAll('li').length).toBe(40);
   });
 
@@ -748,7 +751,7 @@ describe('DetallePanel', () => {
     });
     const tarjeta = (f: ComponentFixture<unknown>) => seccion(f, 'Sugerencia de la IA')!;
     const textoTarjeta = (f: ComponentFixture<unknown>) => tarjeta(f).textContent?.replace(/\s+/g, ' ').trim() ?? '';
-    const botonesDeTarjeta = (f: ComponentFixture<unknown>) => Array.from(tarjeta(f).querySelectorAll('button')).map((b) => b.textContent?.trim());
+    const botonesDeTarjeta = (f: ComponentFixture<unknown>) => Array.from(tarjeta(f).querySelectorAll('button:not(.info)')).map((b) => b.textContent?.trim());
     const decidida = (tipo: string, nombre: string, decision: 'ACEPTADA' | 'CORREGIDA') =>
       sugiere({ decision, tipoDecidido: tipo, tipoDecididoNombre: nombre, decididaPor: 'Marta Gil', decididaEn: '2026-11-25T10:05:00' });
 
@@ -757,7 +760,8 @@ describe('DetallePanel', () => {
 
       expect(textoTarjeta(f)).toContain('La IA coincide con el tipo elegido: Bache o calle rota.');
       expect(textoTarjeta(f)).toContain('Se ve un farol apagado.');
-      expect(textoTarjeta(f)).toContain('La IA solo sugiere: el tipo y la prioridad los decide la comuna.');
+      expect(tarjeta(f).querySelector('app-ayuda-info [role="tooltip"]')?.textContent).toBe('La IA solo sugiere: el tipo y la prioridad los decide la comuna.');
+      expect(tarjeta(f).querySelector('app-ayuda-info button')?.getAttribute('aria-label')).toBe('Más información sobre la sugerencia de la IA');
       expect(botonesDeTarjeta(f)).toEqual(['Cambiar tipo']);
     });
 
@@ -874,7 +878,7 @@ describe('DetallePanel', () => {
         const f = crear('42', reclamo({ estado, sugerenciaIa: sugiere() }));
 
         expect(textoTarjeta(f)).toContain('La IA sugiere: Luz quemada');
-        expect(tarjeta(f).querySelectorAll('button').length).toBe(0);
+        expect(tarjeta(f).querySelectorAll('button:not(.info)').length).toBe(0);
         f.destroy();
       }
     });
@@ -892,7 +896,10 @@ describe('DetallePanel', () => {
 
       expect(textoPrioridad(f)).toContain('Alta');
       expect(tarjetaPrioridad(f).querySelector('app-chip-prioridad .marca')?.textContent).toBe('Sugerida');
-      expect(textoPrioridad(f)).toContain('Si la elegís abajo, la confirmás');
+      const ayuda = tarjetaPrioridad(f).querySelector('app-ayuda-info [role="tooltip"]');
+      expect(ayuda?.textContent).toContain('Si la elegís abajo, la confirmás');
+      expect(tarjetaPrioridad(f).querySelector('app-ayuda-info button')?.getAttribute('aria-label')).toBe('Más información sobre la prioridad');
+      expect(tarjetaPrioridad(f).querySelector('p.linea')).toBeNull();
     });
 
     it('conPrioridadDelPersonalDiceQuienYCuando', () => {
@@ -927,7 +934,7 @@ describe('DetallePanel', () => {
         const f = crear('42', reclamo({ estado, prioridad: personal }));
 
         expect(textoPrioridad(f)).toContain('Media');
-        expect(tarjetaPrioridad(f).querySelectorAll('button').length).toBe(0);
+        expect(tarjetaPrioridad(f).querySelectorAll('button:not(.info)').length).toBe(0);
         f.destroy();
       }
     });
@@ -942,7 +949,7 @@ describe('DetallePanel', () => {
       expect(tarjetaPrioridad(f).querySelector('[role="alert"]')?.textContent).toContain('El reclamo ya está cerrado');
       http.expectOne('/api/panel/reclamos/42').flush(reclamo({ estado: 'RESUELTO', prioridad: { valor: null, origen: 'NINGUNA' } }));
       f.detectChanges();
-      expect(tarjetaPrioridad(f).querySelectorAll('button').length).toBe(0);
+      expect(tarjetaPrioridad(f).querySelectorAll('button:not(.info)').length).toBe(0);
     });
 
     it('latarjetaDeLaIAMuestraLaPrioridadSugerida', () => {
@@ -1168,6 +1175,84 @@ describe('DetallePanel', () => {
       const f = crear('42', SIN_PUNTO({ referencia: largo.slice(0, 200) + '<b>x</b>' }));
 
       expect(seccion(f, 'Ubicación a confirmar')!.querySelector('b')).toBeNull();
+    });
+  });
+
+  describe('peor caso: textos largos y listas largas', () => {
+    const LARGO = 'Nota muy larga del personal. '.repeat(20);
+    const movimiento = (i: number, observacion: string | null = null) => ({
+      estadoAnterior: i === 0 ? null : ('ASIGNADO' as const), estado: 'ASIGNADO' as const, fecha: `2026-11-${String(i + 1).padStart(2, '0')}T10:00:00`,
+      usuarioNombre: `Persona ${i}`, observacion, agente: { id: 4, nombre: 'Marcos Díaz' }, agenteAnterior: null,
+    });
+    const filasHistorial = (f: ComponentFixture<unknown>) => Array.from(seccion(f, 'Historial')!.querySelectorAll('ol > li'));
+    const cand = (n: number) => ({ numero: n, estado: 'RECIBIDO' as const, distanciaMetros: 10 + n, creadoEn: '2026-11-01T08:00:00', direccion: null, descripcion: `Descripción ${n} ` + 'x'.repeat(500) });
+
+    it('conMasDeCincoMovimientosMuestraLosUltimosCincoYUnBotonParaVerTodos', () => {
+      const f = crear('42', reclamo({ historial: Array.from({ length: 13 }, (_, i) => movimiento(i)) }));
+
+      expect(filasHistorial(f).length).toBe(5);
+      expect(filasHistorial(f)[4].textContent).toContain('Persona 12');
+      const b = boton(f, 'Ver historial completo (13)');
+      expect(b.getAttribute('aria-expanded')).toBe('false');
+      expect(b.getAttribute('aria-controls')).toBe('lista-historial');
+
+      b.click();
+      f.detectChanges();
+
+      expect(filasHistorial(f).length).toBe(13);
+      expect(boton(f, 'Ver menos').getAttribute('aria-expanded')).toBe('true');
+      expect(boton(f, 'Ver historial completo (13)')).toBeUndefined();
+    });
+
+    it('unaNotaLargaSeCortaYTieneVerMasQueLaDespliega', () => {
+      const f = crear('42', reclamo({ historial: [movimiento(0), movimiento(1, LARGO)] }));
+      const nota = seccion(f, 'Historial')!.querySelector('app-texto-recortable') as HTMLElement;
+
+      expect(nota.querySelector('.t')?.classList.contains('recortado')).toBe(true);
+      const mas = nota.querySelector('button.mas') as HTMLButtonElement;
+      expect(mas.textContent?.trim()).toBe('Ver más');
+      expect(mas.getAttribute('aria-expanded')).toBe('false');
+      expect(mas.getAttribute('aria-controls')).toBe(nota.querySelector('.t')?.id);
+
+      mas.click();
+      f.detectChanges();
+
+      expect(nota.querySelector('.t')?.classList.contains('recortado')).toBe(false);
+      expect(nota.querySelector('button.mas')?.textContent?.trim()).toBe('Ver menos');
+    });
+
+    it('conCincoCandidatosMuestraTresYVerDosMas', () => {
+      const f = crear('42', reclamo({ posiblesDuplicados: { candidatos: [1, 2, 3, 4, 5].map(cand) } }));
+      const t = seccion(f, 'Posibles duplicados')!;
+
+      expect(t.querySelectorAll('.dup-lista > li').length).toBe(3);
+      expect(t.textContent).toContain('Hay 5 reclamos parecidos cerca');
+      expect(t.querySelector('.dup-desc')?.getAttribute('title')).toContain('Descripción 1');
+
+      boton(f, 'Ver 2 más').click();
+      f.detectChanges();
+
+      expect(t.querySelectorAll('.dup-lista > li').length).toBe(5);
+      boton(f, 'Ver menos').click();
+      f.detectChanges();
+      expect(t.querySelectorAll('.dup-lista > li').length).toBe(3);
+    });
+
+    it('unaDescripcionLargaDelVecinoSeCortaConVerMas', () => {
+      const f = crear('42', reclamo({ descripcion: 'Pozo enorme. '.repeat(40) }));
+      const d = seccion(f, 'Qué reportó el vecino')!.querySelector('app-texto-recortable') as HTMLElement;
+
+      expect(d.querySelector('.t')?.classList.contains('recortado')).toBe(true);
+      expect(d.querySelector('button.mas')?.textContent?.trim()).toBe('Ver más');
+    });
+
+    it('unReclamoCortoNoTraeBotonesDeVerMas', () => {
+      const f = crear('42', reclamo({ posiblesDuplicados: { candidatos: [{ ...cand(1), descripcion: 'Pozo' }, { ...cand(2), descripcion: 'Otro' }] } }));
+
+      expect(el(f).querySelectorAll('button.mas').length).toBe(0);
+      expect(boton(f, 'Ver menos')).toBeUndefined();
+      expect(el(f).textContent).not.toContain('Ver historial completo');
+      expect(el(f).textContent).not.toMatch(/Ver \d+ más/);
     });
   });
 });

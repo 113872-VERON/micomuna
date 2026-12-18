@@ -118,7 +118,7 @@ public class MetricasService {
 	static long milisegundosDeResolucion(Long comuna, MetricasRepository.Resuelto r) {
 		long milisegundos = r.resueltoEn().toEpochMilli() - r.creadoEn().toEpochMilli();
 		if (milisegundos < 0) {
-			log.warn("Métricas: el reclamo n.º {} de la comuna {} figura resuelto antes de haberse creado ({} ms); se cuenta como 0.",
+			log.warn("Métricas: el reclamo N° {} de la comuna {} figura resuelto antes de haberse creado ({} ms); se cuenta como 0.",
 					r.numero(), comuna, milisegundos);
 			return 0;
 		}

@@ -7,6 +7,7 @@ import { ComunaDto } from '../../../auth/modelos';
 import { ChipEstado } from '../../../compartido/estado-reclamo/chip-estado';
 import { FotoReclamo } from '../../../compartido/foto-reclamo/foto-reclamo';
 import { IconoTipo } from '../../../compartido/icono-tipo/icono-tipo';
+import { TextoRecortable } from '../../../compartido/texto-recortable/texto-recortable';
 import { EtiquetaUbicacion } from '../../../compartido/ubicacion-a-confirmar/etiqueta-ubicacion';
 import { centroDelLimite } from '../../../mapas/geo';
 import { MapaUbicacion, VistaMapa } from '../../../mapas/mapa-ubicacion/mapa-ubicacion';
@@ -19,7 +20,8 @@ import { nombreDePrioridad } from '../../../reclamos/prioridad';
 import { textoDeMotivo } from '../../../reclamos/seguimiento';
 import { DialogoCambiarEstado } from './dialogo-cambiar-estado';
 import { DialogoDescartar } from './dialogo-descartar';
-import { ControlPrioridad } from './control-prioridad';
+import { AyudaInfo } from '../../../compartido/ayuda-info/ayuda-info';
+import { ControlPrioridad, ayudaDePrioridad } from './control-prioridad';
 import { SinAgentes } from './sin-agentes';
 
 function mensajeDeAsignar(e: unknown, codigo: string | undefined): string {
@@ -94,7 +96,7 @@ function mensajeDeNoEsDuplicado(e: unknown, codigo: string | undefined): string 
 // usuarios se muestra como texto plano. Desde acá también se asigna o reasigna el agente (MC-19), con la carga de cada uno.
 @Component({
   selector: 'app-detalle-panel',
-  imports: [DatePipe, RouterLink, ChipEstado, FotoReclamo, IconoTipo, MapaUbicacion, EtiquetaUbicacion, DialogoCambiarEstado, DialogoDescartar, SinAgentes, ControlPrioridad],
+  imports: [DatePipe, RouterLink, ChipEstado, FotoReclamo, IconoTipo, MapaUbicacion, EtiquetaUbicacion, DialogoCambiarEstado, DialogoDescartar, SinAgentes, ControlPrioridad, TextoRecortable, AyudaInfo],
   providers: [FotosDeReclamos],
   templateUrl: './detalle-panel.html',
   styleUrl: './detalle-panel.scss',
@@ -194,6 +196,7 @@ export class DetallePanel {
   protected readonly guardandoTipo = signal(false);
   protected readonly errorTipo = signal<string | null>(null);
   protected readonly actualizandoSugerencia = signal(false);
+  protected readonly ayudaPrioridad = computed(() => ayudaDePrioridad(this.reclamo()?.prioridad));
   protected readonly sugerencia = computed(() => this.reclamo()?.sugerenciaIa ?? null);
   protected readonly estaCerrado = computed(() => {
     const e = this.reclamo()?.estado;
@@ -309,6 +312,17 @@ export class DetallePanel {
   protected readonly textoCandidatos = computed(() => {
     const n = this.candidatos().length;
     return n === 1 ? 'Hay 1 reclamo parecido cerca' : `Hay ${n} reclamos parecidos cerca`;
+  });
+  // Con muchos candidatos o movimientos la pantalla se alarga: se muestran unos pocos y el resto con un botón.
+  protected readonly CANDIDATOS_VISIBLES = 3;
+  protected readonly HISTORIAL_VISIBLE = 5;
+  protected readonly candidatosTodos = signal(false);
+  protected readonly historialCompleto = signal(false);
+  protected readonly candidatosVisibles = computed(() => (this.candidatosTodos() ? this.candidatos() : this.candidatos().slice(0, this.CANDIDATOS_VISIBLES)));
+  // El historial viene del más viejo al más nuevo: "los últimos 5" son los del final.
+  protected readonly historialVisible = computed(() => {
+    const h = this.reclamo()?.historial ?? [];
+    return this.historialCompleto() ? h : h.slice(-this.HISTORIAL_VISIBLE);
   });
   protected readonly marcandoNuevo = signal(false);
   protected readonly confirmandoNuevo = signal(false);

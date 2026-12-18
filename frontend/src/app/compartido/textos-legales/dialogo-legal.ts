@@ -28,7 +28,7 @@ let contador = 0;
         @if (tipo() === 'faq') {
           <details>
             <summary>¿Cómo funciona MiComuna?</summary>
-            <p>Reportás un problema de la vía pública con el lugar en el mapa. La comuna lo recibe, lo revisa y se lo asigna a un agente para que lo arregle. Vos ves en qué estado está hasta que se resuelve.</p>
+            <p>Reportás un problema de la vía pública con el lugar en el mapa (o, si no podés usar el mapa, escribiendo la dirección). La comuna lo recibe, lo revisa y se lo asigna a un agente para que lo arregle. Vos ves en qué estado está hasta que se resuelve.</p>
           </details>
           <details>
             <summary>¿Tiene algún costo?</summary>
@@ -36,7 +36,7 @@ let contador = 0;
           </details>
           <details>
             <summary>¿Qué necesito para reportar un problema?</summary>
-            <p>Una cuenta en tu comuna, marcar el lugar en el mapa y contar qué pasa. Las fotos ayudan pero no son obligatorias: podés subir hasta 3.</p>
+            <p>Una cuenta en tu comuna, marcar el lugar en el mapa y contar qué pasa. Si el mapa no carga y no podés usar tu ubicación, escribí la dirección o una referencia y la comuna lo ubica en el mapa. Las fotos ayudan pero no son obligatorias: podés subir hasta 3.</p>
           </details>
           <details>
             <summary>¿Qué problemas puedo reportar?</summary>
@@ -117,7 +117,7 @@ let contador = 0;
           <p>Las operaciones habilitadas son aquellas que estarán disponibles para los usuarios, quienes deberán cumplir los requisitos que se encuentren vigentes en su momento para operar el Servicio. Las mismas podrán ser ampliadas o restringidas por la Compañía, comunicándolo previamente con una antelación no menor a 60 días, y comprenden, entre otras y sin que pueda entenderse taxativamente:</p>
           <ul>
             <li>Crear una cuenta de vecino en una comuna adherida.</li>
-            <li>Reportar problemas de la vía pública con su ubicación en el mapa, una descripción y, si se quiere, hasta 3 fotos.</li>
+            <li>Reportar problemas de la vía pública con su ubicación en el mapa (o, si no se puede usar el mapa, con la dirección o una referencia escrita), una descripción y, si se quiere, hasta 3 fotos.</li>
             <li>Consultar el estado y el historial de los reclamos propios.</li>
             <li>Para el personal municipal: gestionar, asignar y resolver los reclamos de su comuna.</li>
           </ul>
@@ -140,7 +140,7 @@ let contador = 0;
           <p>El software de MiComuna está protegido por la Ley 11.723 de Propiedad Intelectual, que regula los derechos de autor sobre obras artísticas, literarias y científicas. Los logos de cada comuna pertenecen a ella.</p>
 
           <h3>Privacidad de la información</h3>
-          <p>Para utilizar el Servicio, los usuarios deberán facilitar determinados datos de carácter personal: su nombre, su correo electrónico y los reclamos que realicen, con sus fotos y ubicación. Esta información se procesa y almacena en servidores que mantienen estándares de seguridad y protección tanto física como tecnológica, y solo la ve el personal de la comuna del usuario. Los datos se tratan según la Ley 25.326 de Protección de los Datos Personales, y el usuario puede pedir acceder a ellos, corregirlos o eliminarlos.</p>
+          <p>Para utilizar el Servicio, los usuarios deberán facilitar determinados datos de carácter personal: su nombre, su correo electrónico y los reclamos que realicen, con sus fotos y ubicación, y los mensajes que envíen por el formulario de contacto. Esta información se procesa y almacena en servidores que mantienen estándares de seguridad y protección tanto física como tecnológica, y solo la ve el personal de la comuna del usuario. Los datos se tratan según la Ley 25.326 de Protección de los Datos Personales, y el usuario puede pedir acceder a ellos, corregirlos o eliminarlos.</p>
           <p>Para ordenar los reclamos, las fotos y la descripción pueden enviarse a un servicio de inteligencia artificial, que puede ser externo a la comuna. No se envían el nombre, el correo ni la ubicación. La inteligencia artificial solo sugiere: el tipo y la prioridad los decide siempre la comuna.</p>
 
           <h3>Emergencias</h3>

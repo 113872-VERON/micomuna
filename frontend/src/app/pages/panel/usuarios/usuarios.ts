@@ -1,13 +1,35 @@
-import { DOCUMENT } from '@angular/common';
-import { Component, Injector, OnInit, afterNextRender, computed, inject, input, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
+import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../auth/auth.service';
 import { mensajeDeError } from '../../../auth/errores';
 import { EstadoUsuario, NOMBRES_ESTADO, NOMBRES_ROL, RolDeComuna, UsuarioComunaDto } from '../../../auth/modelos';
-import { UsuariosService } from '../../../panel/usuarios.service';
+import { PaginaUsuariosDto, UsuariosService } from '../../../panel/usuarios.service';
 import { AyudaFlotante } from '../../../compartido/ayuda-flotante/ayuda-flotante';
 import { CorregirCorreo } from './corregir-correo/corregir-correo';
 import { DESCRIPCIONES_ROL } from './roles';
+import {
+  DireccionUsuarios,
+  ESTADOS_FILTRO,
+  EstadoLista,
+  MAX_BUSCAR,
+  NOMBRE_ORDEN,
+  ORDENES_VISIBLES,
+  OrdenUsuarios,
+  ROLES_FILTRO,
+  TAMANIOS_PAGINA,
+  aQueryParams,
+  buscarValido,
+  hayFiltros,
+  leerEstado,
+  textoDeDireccion,
+} from './usuarios-estado';
+
+// Pantalla de compu con alto suficiente: la página no scrollea y la lista tiene su propio desplazamiento (igual que en el SCSS).
+export const PANTALLA_FIJA = '(min-width: 1024px) and (min-height: 600px)';
+const ESPERA_BUSQUEDA_MS = 300;
+const mismos = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 // Lo que se está por confirmar en una fila: un rol nuevo, o activar/desactivar.
 type Confirmacion =
@@ -21,13 +43,6 @@ interface Aviso {
   texto: string;
 }
 
-const ORDEN_ROLES: readonly RolDeComuna[] = ['VECINO', 'AGENTE', 'ADMINISTRATIVO', 'ADMIN_COMUNA'];
-
-// Sin tildes ni mayúsculas: "lucia" encuentra a "Lucía".
-function normalizar(texto: string): string {
-  return texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
-}
-
 // Para pegar el texto del servidor con otra oración: si no cierra con un signo final, se le agrega el punto.
 export function conPuntoFinal(texto: string): string {
   const limpio = texto.trim();
@@ -36,12 +51,17 @@ export function conPuntoFinal(texto: string): string {
 
 @Component({
   selector: 'app-usuarios',
-  imports: [RouterLink, CorregirCorreo, AyudaFlotante],
+  imports: [RouterLink, NgTemplateOutlet, CorregirCorreo, AyudaFlotante],
   templateUrl: './usuarios.html',
-  styleUrl: './usuarios.scss',
+  styleUrls: ['./usuarios.scss', './usuarios-lista.scss'],
+  host: { '(window:resize)': 'medirPanel()' },
 })
-export class Usuarios implements OnInit {
+export class Usuarios {
   private readonly servicio = inject(UsuariosService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly anfitrion = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly listaScroll = viewChild<ElementRef<HTMLElement>>('listaScroll');
   // Viene de la ruta (/:slug/panel/usuarios).
   readonly slug = input.required<string>();
   protected readonly textoEstados =
@@ -52,23 +72,58 @@ export class Usuarios implements OnInit {
   private readonly documento = inject(DOCUMENT);
   private readonly injector = inject(Injector);
 
-  protected readonly roles = ORDEN_ROLES.map((clave) => ({ clave, nombre: NOMBRES_ROL[clave] }));
+  protected readonly roles = ROLES_FILTRO.map((clave) => ({ clave, nombre: NOMBRES_ROL[clave] }));
+  protected readonly estados = ESTADOS_FILTRO.map((clave) => ({ clave, nombre: NOMBRES_ESTADO[clave] }));
+  protected readonly tamanios = TAMANIOS_PAGINA;
+  protected readonly maxBuscar = MAX_BUSCAR;
+  protected readonly ordenes = ORDENES_VISIBLES.map((valor) => ({ valor, nombre: NOMBRE_ORDEN[valor] }));
 
-  protected readonly usuarios = signal<UsuarioComunaDto[]>([]);
+  // ---- La URL manda: búsqueda, filtros, orden, página y tamaño ----
+  private readonly params = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
+  protected readonly pantalla = computed<EstadoLista>(() => leerEstado(this.params()), { equal: mismos });
+  protected readonly orden = computed(() => this.pantalla().orden);
+  protected readonly direccion = computed(() => this.pantalla().direccion);
+  protected readonly pagina = computed(() => this.pantalla().pagina);
+  protected readonly tamanio = computed(() => this.pantalla().tamanio);
+  protected readonly hayFiltros = computed(() => hayFiltros(this.pantalla()));
+  protected readonly textoDireccionActual = computed(() => textoDeDireccion(this.orden(), this.direccion()));
+
+  // ---- Datos ----
+  protected readonly datos = signal<PaginaUsuariosDto | null>(null);
   protected readonly cargando = signal(true);
   protected readonly errorCarga = signal(false);
-
-  // Filtros del lado del cliente: la lista viene completa y en el orden del servidor.
-  protected readonly filtroRol = signal<RolDeComuna | ''>('');
+  private readonly recarga = signal(0);
   protected readonly busqueda = signal('');
-  protected readonly filtrados = computed(() => {
-    const rol = this.filtroRol();
-    const texto = normalizar(this.busqueda());
-    return this.usuarios().filter(
-      (u) => (!rol || u.rol === rol) && (!texto || normalizar(u.nombre).includes(texto) || normalizar(u.correo).includes(texto)),
-    );
+  // El orden con que se dibujaron las filas: si cambia, las filas se vuelven a crear (y entran con el desvanecido).
+  private readonly ordenDeFilas = signal('');
+  protected readonly usuarios = computed(() => this.datos()?.usuarios ?? []);
+  protected readonly filas = computed(() => {
+    const orden = this.ordenDeFilas();
+    return this.usuarios().map((usuario) => ({ usuario, clave: `${usuario.id}-${orden}` }));
   });
-  protected readonly hayFiltros = computed(() => this.filtroRol() !== '' || this.busqueda().trim() !== '');
+  protected readonly totalPaginas = computed(() => Math.max(1, Math.ceil((this.datos()?.total ?? 0) / this.tamanio())));
+  protected readonly busquedaCorta = computed(() => (this.busqueda().trim().length === 1 ? 'Escribí al menos 2 letras.' : null));
+  protected readonly cantidad = computed(() => {
+    const total = this.datos()?.total;
+    return total === undefined ? '' : total === 1 ? '1 usuario' : `${total} usuarios`;
+  });
+  // Las opciones de los filtros llevan cuántos usuarios hay de cada rol y de cada estado.
+  protected cuentaRol(rol: RolDeComuna): string {
+    const d = this.datos();
+    return d ? ` (${d.porRol?.[rol] ?? 0})` : '';
+  }
+  protected cuentaEstado(estado: EstadoUsuario): string {
+    const d = this.datos();
+    return d ? ` (${d.porEstado?.[estado] ?? 0})` : '';
+  }
+  protected cuentaTodos(cuentas: 'porRol' | 'porEstado'): string {
+    const c = this.datos()?.[cuentas] as Record<string, number> | undefined;
+    return c ? ` (${Object.values(c).reduce((a, b) => a + b, 0)})` : '';
+  }
+
+  private temporizador: ReturnType<typeof setTimeout> | undefined;
+  private ultimoEnviado = '';
+  private paginaMostrada = 0;
 
   protected readonly confirmacion = signal<Confirmacion | null>(null);
   protected readonly corrigiendo = signal<number | null>(null);
@@ -83,26 +138,80 @@ export class Usuarios implements OnInit {
   // Si la fila del aviso quedó fuera del filtro (o no es de una fila), el aviso va arriba de la tabla.
   protected readonly avisoArriba = computed(() => {
     const aviso = this.aviso();
-    return aviso && (aviso.usuarioId === null || !this.filtrados().some((u) => u.id === aviso.usuarioId)) ? aviso : null;
+    return aviso && (aviso.usuarioId === null || !this.usuarios().some((u) => u.id === aviso.usuarioId)) ? aviso : null;
   });
 
-  ngOnInit(): void {
-    this.cargar();
+  constructor() {
+    // Lo que se escribe en el buscador vuelve a la caja solo si el cambio vino de afuera (por ejemplo "atrás").
+    effect(() => {
+      const enUrl = this.pantalla().buscar;
+      untracked(() => {
+        if (enUrl !== this.ultimoEnviado) {
+          this.ultimoEnviado = enUrl;
+          this.busqueda.set(enUrl);
+        }
+      });
+    });
+
+    effect((alLimpiar) => {
+      const pantalla = this.pantalla();
+      this.recarga();
+      untracked(() => {
+        this.cargando.set(true);
+        this.errorCarga.set(false);
+      });
+      const sub = this.servicio.listar(pantalla).subscribe({
+        next: (d) => {
+          // Una página fuera de rango (una URL vieja, o menos usuarios al filtrar) lleva a la última con usuarios.
+          if (d.usuarios.length === 0 && pantalla.pagina > 0) {
+            this.navegar({ pagina: Math.max(0, Math.ceil(d.total / pantalla.tamanio) - 1) }, true);
+            return;
+          }
+          const claveOrden = `${pantalla.orden}-${pantalla.direccion}`;
+          const cambioElOrden = claveOrden !== this.ordenDeFilas();
+          this.datos.set(d);
+          this.ordenDeFilas.set(claveOrden);
+          this.cargando.set(false);
+          // Otra página u otro orden: la lista vuelve arriba (recién cuando ya se dibujaron las filas nuevas).
+          if (d.pagina !== this.paginaMostrada || cambioElOrden) {
+            this.paginaMostrada = d.pagina;
+            afterNextRender(() => this.volverArriba(), { injector: this.injector });
+          }
+        },
+        error: () => {
+          this.errorCarga.set(true);
+          this.cargando.set(false);
+        },
+      });
+      alLimpiar(() => sub.unsubscribe());
+    });
+
+    afterNextRender(() => this.medirPanel());
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.temporizador));
   }
 
-  protected cargar(): void {
-    this.cargando.set(true);
-    this.errorCarga.set(false);
-    this.servicio.listar().subscribe({
-      next: (lista) => {
-        this.usuarios.set(lista);
-        this.cargando.set(false);
-      },
-      error: () => {
-        this.errorCarga.set(true);
-        this.cargando.set(false);
-      },
-    });
+  // En pantalla fija el panel mide lo que queda de ventana desde donde empieza (menos el relleno de abajo del marco), así la
+  // página no scrollea y la paginación queda abajo. En angosto o bajo manda el CSS y no se pone nada.
+  protected medirPanel(): void {
+    const anfitrion = this.anfitrion.nativeElement;
+    if (typeof matchMedia !== 'function' || !matchMedia(PANTALLA_FIJA).matches) {
+      anfitrion.style.removeProperty('--alto-panel');
+      return;
+    }
+    const abajo = parseFloat(getComputedStyle(anfitrion.parentElement ?? anfitrion).paddingBottom) || 0;
+    const arriba = anfitrion.getBoundingClientRect().top + window.scrollY;
+    anfitrion.style.setProperty('--alto-panel', `${Math.max(0, Math.floor(window.innerHeight - arriba - abajo))}px`);
+  }
+
+  protected volverArriba(): void {
+    const lista = this.listaScroll()?.nativeElement;
+    if (lista) {
+      lista.scrollTop = 0;
+    }
+  }
+
+  protected reintentar(): void {
+    this.recarga.update((n) => n + 1);
   }
 
   protected esPropio(u: UsuarioComunaDto): boolean {
@@ -131,29 +240,100 @@ export class Usuarios implements OnInit {
     return enCurso?.id === u.id ? enCurso.rol : u.rol;
   }
 
-  protected cantidad(): string {
-    const total = this.usuarios().length;
-    const vistos = this.filtrados().length;
-    const usuarios = (n: number) => (n === 1 ? '1 usuario' : `${n} usuarios`);
-    return this.hayFiltros() ? `Mostrando ${vistos} de ${usuarios(total)}` : usuarios(total);
+  // ---- Navegar: todo cambio de filtro, orden o página pasa por la URL (y vuelve a la primera página) ----
+  private navegar(cambios: Partial<EstadoLista>, reemplazar = false): void {
+    const nuevo: EstadoLista = { ...this.pantalla(), ...cambios };
+    void this.router.navigate([], { relativeTo: this.route, queryParams: aQueryParams(nuevo), queryParamsHandling: 'merge', replaceUrl: reemplazar });
+  }
+
+  protected escribirBusqueda(evento: Event): void {
+    this.busqueda.set((evento.target as HTMLInputElement).value);
+    clearTimeout(this.temporizador);
+    this.temporizador = setTimeout(() => this.buscar(true), ESPERA_BUSQUEDA_MS);
+  }
+
+  protected buscar(reemplazar = false): void {
+    clearTimeout(this.temporizador);
+    const texto = this.busqueda().trim();
+    // Un texto que el servidor no aceptaría (una sola letra) no se manda; vacío limpia la búsqueda.
+    if (texto && !buscarValido(texto)) {
+      return;
+    }
+    if (texto === this.pantalla().buscar) {
+      return;
+    }
+    this.ultimoEnviado = texto;
+    this.navegar({ buscar: texto, pagina: 0 }, reemplazar);
   }
 
   protected cambiarFiltroRol(evento: Event): void {
-    this.filtroRol.set((evento.target as HTMLSelectElement).value as RolDeComuna | '');
+    const valor = (evento.target as HTMLSelectElement).value;
+    this.navegar({ rol: ROLES_FILTRO.find((r) => r === valor) ?? null, pagina: 0 });
   }
 
-  protected cambiarBusqueda(evento: Event): void {
-    this.busqueda.set((evento.target as HTMLInputElement).value);
+  protected cambiarFiltroEstado(evento: Event): void {
+    const valor = (evento.target as HTMLSelectElement).value;
+    this.navegar({ estado: ESTADOS_FILTRO.find((e) => e === valor) ?? null, pagina: 0 });
   }
 
   protected limpiarFiltros(): void {
-    this.filtroRol.set('');
+    clearTimeout(this.temporizador);
+    this.ultimoEnviado = '';
     this.busqueda.set('');
+    this.navegar({ buscar: '', rol: null, estado: null, pagina: 0 });
     this.enfocar('buscar-usuario');
   }
 
+  // ---- Orden: lo comparten los títulos de la tabla y el "Ordenar por" de las tarjetas ----
+  // Una columna nueva arranca de menor a mayor; tocar la que ya está ordenando invierte la dirección.
+  protected ordenarPor(orden: OrdenUsuarios): void {
+    if (orden === this.orden()) {
+      this.invertirOrden();
+    } else {
+      this.navegar({ orden, direccion: 'asc', pagina: 0 });
+    }
+  }
+
+  protected invertirOrden(): void {
+    this.navegar({ direccion: this.direccion() === 'asc' ? 'desc' : 'asc', pagina: 0 });
+  }
+
+  protected cambiarOrden(evento: Event): void {
+    const valor = (evento.target as HTMLSelectElement).value;
+    const orden = ORDENES_VISIBLES.find((o) => o === valor);
+    if (orden && orden !== this.orden()) {
+      this.ordenarPor(orden);
+    }
+  }
+
+  protected ariaSort(orden: OrdenUsuarios): 'ascending' | 'descending' | 'none' {
+    return orden !== this.orden() ? 'none' : this.direccion() === 'asc' ? 'ascending' : 'descending';
+  }
+
+  // La flecha apunta hacia donde va a ordenar al tocarla: en una columna inactiva, de menor a mayor.
+  protected flechaAsc(orden: OrdenUsuarios): boolean {
+    return (orden === this.orden() ? this.direccion() : 'asc') === 'asc';
+  }
+
+  // ---- Páginas ----
+  protected cambiarTamanio(evento: Event): void {
+    const tamanio = Number((evento.target as HTMLSelectElement).value);
+    if (TAMANIOS_PAGINA.includes(tamanio) && tamanio !== this.tamanio()) {
+      this.navegar({ tamanio, pagina: 0 });
+    }
+  }
+
+  protected irAPagina(pagina: number): void {
+    if (pagina >= 0 && pagina < this.totalPaginas()) {
+      this.navegar({ pagina });
+    }
+  }
+
+  // Cambia la fila en el momento (para que se vea el resultado) y vuelve a pedir la página actual: el cambio puede mover
+  // al usuario de lugar o sacarlo del filtro, y las cantidades de los filtros cambian.
   protected reemplazar(usuario: UsuarioComunaDto): void {
-    this.usuarios.update((lista) => lista.map((u) => (u.id === usuario.id ? usuario : u)));
+    this.datos.update((d) => (d ? { ...d, usuarios: d.usuarios.map((u) => (u.id === usuario.id ? usuario : u)) } : d));
+    this.recarga.update((n) => n + 1);
   }
 
   // ---- Rol y estado (con confirmación) ----

@@ -430,7 +430,7 @@ describe('Reportar un problema', () => {
       await tocar('Esperar');
       http.expectOne(URL_RECLAMOS).flush(CREADO, { status: 201, statusText: 'Created' });
       await esperar();
-      expect(texto()).toContain('Reclamo n.º 43');
+      expect(texto()).toContain('Reclamo N° 43');
     });
 
     it('alRecargarOCerrarConAlgoCargadoPideElAvisoDelNavegador', async () => {
@@ -815,7 +815,7 @@ describe('Reportar un problema', () => {
 
       expect(url()).toBe(`${BASE}/listo`);
       expect(titulo()).toBe('Recibimos tu reclamo');
-      expect(texto()).toContain('Reclamo n.º 43');
+      expect(texto()).toContain('Reclamo N° 43');
       expect(texto()).toContain('Recibido');
       expect(texto()).not.toContain('Paso');
       const enlaces = Array.from(el().querySelectorAll('a.btn'));
@@ -900,7 +900,7 @@ describe('Reportar un problema', () => {
       expect((reintento.request.body as FormData).getAll('fotos').length).toBe(2);
       reintento.flush(CREADO, { status: 201, statusText: 'Created' });
       await esperar();
-      expect(texto()).toContain('Reclamo n.º 43');
+      expect(texto()).toContain('Reclamo N° 43');
       expect(texto()).not.toContain('Otra persona estaba reportando');
     });
 

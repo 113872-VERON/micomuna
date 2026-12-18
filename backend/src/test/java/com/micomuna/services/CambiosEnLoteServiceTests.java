@@ -80,7 +80,7 @@ class CambiosEnLoteServiceTests {
 		assertThat(resultado.omitidos()).extracting(o -> o.numero(), o -> o.codigo())
 				.containsExactly(org.assertj.core.groups.Tuple.tuple(2, CodigoOmitido.ERROR),
 						org.assertj.core.groups.Tuple.tuple(3, CodigoOmitido.ERROR));
-		assertThat(resultado.omitidos().get(0).motivo()).startsWith("No se pudo cambiar el n.º 2");
+		assertThat(resultado.omitidos().get(0).motivo()).startsWith("No se pudo cambiar el N° 2");
 	}
 
 	@Test
@@ -94,7 +94,7 @@ class CambiosEnLoteServiceTests {
 		assertThat(resultado.aplicados()).containsExactly(4);
 		assertThat(resultado.omitidos()).extracting(o -> o.codigo()).containsExactly(CodigoOmitido.AGENTE_INVALIDO,
 				CodigoOmitido.ORIGINAL_INVALIDO, CodigoOmitido.ERROR);
-		assertThat(resultado.omitidos().get(0).motivo()).contains("n.º 1");
+		assertThat(resultado.omitidos().get(0).motivo()).contains("N° 1");
 	}
 
 	@Test
@@ -128,13 +128,13 @@ class CambiosEnLoteServiceTests {
 
 		ResultadoEnLoteDto otro = lotes.cambiarEstado(
 				new CambioDeEstadoEnLoteRequest(List.of(1, 3), EstadoReclamo.ASIGNADO, 9L), 5L);
-		assertThat(otro.omitidos().get(0).motivo()).isEqualTo("El n.º 1 ya está asignado a Pedro Agente.");
+		assertThat(otro.omitidos().get(0).motivo()).isEqualTo("El N° 1 ya está asignado a Pedro Agente.");
 		assertThat(otro.omitidos().get(0).codigo()).isEqualTo(CodigoOmitido.YA_ESTABA_EN_ESE_ESTADO);
-		assertThat(otro.omitidos().get(1).motivo()).isEqualTo("El n.º 3 ya estaba en ese estado.");
+		assertThat(otro.omitidos().get(1).motivo()).isEqualTo("El N° 3 ya estaba en ese estado.");
 
 		ResultadoEnLoteDto mismo = lotes.cambiarEstado(
 				new CambioDeEstadoEnLoteRequest(List.of(2), EstadoReclamo.ASIGNADO, 7L), 5L);
-		assertThat(mismo.omitidos().get(0).motivo()).isEqualTo("El n.º 2 ya estaba en ese estado.");
+		assertThat(mismo.omitidos().get(0).motivo()).isEqualTo("El N° 2 ya estaba en ese estado.");
 	}
 
 	@Test

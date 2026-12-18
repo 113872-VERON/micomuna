@@ -182,8 +182,12 @@ class OpenApiTests {
 		String lista = "$.paths['/api/panel/reclamos'].get.parameters[?(@.name=='orden')]";
 		mockMvc.perform(get("/v3/api-docs"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath(lista + ".schema.enum").value(org.hamcrest.Matchers.contains(org.hamcrest.Matchers.contains("fecha", "prioridad"))))
-				.andExpect(jsonPath(lista + ".schema.default").value(org.hamcrest.Matchers.contains("fecha")))
+				.andExpect(jsonPath(lista + ".schema.enum").value(org.hamcrest.Matchers.contains(org.hamcrest.Matchers.contains("numero", "tipo", "estado", "prioridad", "agente", "fecha"))))
+				.andExpect(jsonPath(lista + ".schema.default").value(org.hamcrest.Matchers.contains("numero")))
+				.andExpect(jsonPath("$.paths['/api/panel/reclamos'].get.parameters[?(@.name=='direccion')].schema.enum")
+						.value(org.hamcrest.Matchers.contains(org.hamcrest.Matchers.contains("asc", "desc"))))
+				.andExpect(jsonPath("$.paths['/api/panel/reclamos'].get.parameters[?(@.name=='direccion')].schema.default")
+						.value(org.hamcrest.Matchers.contains("desc")))
 				.andExpect(jsonPath(fijar + ".operationId").value("cambiarPrioridad"))
 				.andExpect(jsonPath(fijar + ".tags[0]").value("Panel de reclamos"))
 				.andExpect(jsonPath(fijar + ".requestBody.content['application/json'].schema['$ref']")
@@ -212,6 +216,48 @@ class OpenApiTests {
 				.andExpect(jsonPath("$.components.schemas.SugerenciaIaDto.properties.prioridadSugerida").exists())
 				.andExpect(jsonPath("$.components.schemas.MiReclamoResumenDto.properties.prioridad").doesNotExist())
 				.andExpect(jsonPath("$.components.schemas.MiReclamoDetalleDto.properties.prioridad").doesNotExist());
+	}
+
+	// MC-7: el filtro de prioridad (ALTA, MEDIA, BAJA, NINGUNA) en la lista, el mapa y el resumen, y la dirección del orden.
+	@Test
+	void filtroDePrioridadYDireccionDelOrdenCoincidenConElContrato() throws Exception {
+		for (String ruta : new String[] { "/api/panel/reclamos", "/api/panel/reclamos/mapa", "/api/panel/reclamos/resumen" }) {
+			mockMvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
+					.andExpect(jsonPath("$.paths['" + ruta + "'].get.parameters[?(@.name=='prioridad')].schema.enum")
+							.value(org.hamcrest.Matchers.contains(org.hamcrest.Matchers.contains("ALTA", "MEDIA", "BAJA", "NINGUNA"))));
+		}
+		mockMvc.perform(get("/v3/api-docs"))
+				.andExpect(jsonPath("$.paths['/api/panel/reclamos/mapa'].get.parameters[?(@.name=='direccion')]").isEmpty())
+				.andExpect(jsonPath("$.paths['/api/panel/reclamos/resumen'].get.parameters[?(@.name=='orden')]").isEmpty());
+	}
+
+	// MC-7: la lista de usuarios es una página con filtros, orden y cantidades, como dice docs/api/openapi.yaml.
+	@Test
+	void laListaDeUsuariosPaginadaCoincideConElContrato() throws Exception {
+		String lista = "$.paths['/api/usuarios'].get";
+		String esquema = "$.components.schemas.PaginaUsuariosDto.properties";
+		mockMvc.perform(get("/v3/api-docs"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath(lista + ".operationId").value("listarUsuarios"))
+				.andExpect(jsonPath(lista + ".parameters[*].name").value(org.hamcrest.Matchers.containsInAnyOrder("buscar", "rol",
+						"estado", "orden", "direccion", "pagina", "tamanio")))
+				.andExpect(jsonPath(lista + ".parameters[?(@.name=='orden')].schema.enum").value(org.hamcrest.Matchers
+						.contains(org.hamcrest.Matchers.contains("nombre", "correo", "rol", "estado", "creadoEn"))))
+				.andExpect(jsonPath(lista + ".parameters[?(@.name=='orden')].schema.default")
+						.value(org.hamcrest.Matchers.contains("nombre")))
+				.andExpect(jsonPath(lista + ".parameters[?(@.name=='direccion')].schema.default")
+						.value(org.hamcrest.Matchers.contains("asc")))
+				.andExpect(jsonPath(lista + ".parameters[?(@.name=='tamanio')].schema.maximum")
+						.value(org.hamcrest.Matchers.contains(100)))
+				.andExpect(jsonPath(lista + ".responses['200'].content.*.schema['$ref']")
+						.value(org.hamcrest.Matchers.contains("#/components/schemas/PaginaUsuariosDto")))
+				.andExpect(jsonPath(lista + ".responses['400']").exists())
+				.andExpect(jsonPath(lista + ".responses['401']").exists())
+				.andExpect(jsonPath(lista + ".responses['403'].description")
+						.value(org.hamcrest.Matchers.containsString("ACCESO_DENEGADO")))
+				.andExpect(jsonPath(esquema + ".keys()").value(org.hamcrest.Matchers.containsInAnyOrder("usuarios", "pagina",
+						"tamanio", "total", "porEstado", "porRol")))
+				.andExpect(jsonPath(esquema + ".usuarios.items['$ref']").value("#/components/schemas/UsuarioComunaDto"));
 	}
 
 	@Test

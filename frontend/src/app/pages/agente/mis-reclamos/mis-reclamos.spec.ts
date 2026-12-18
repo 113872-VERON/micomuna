@@ -56,7 +56,7 @@ describe('MisReclamos', () => {
   const texto = (f: ComponentFixture<unknown>) => el(f).textContent?.replace(/\s+/g, ' ').trim() ?? '';
   const boton = (f: ComponentFixture<unknown>, nombre: string) =>
     Array.from(el(f).querySelectorAll('button')).find((b) => b.textContent?.replace(/\s+/g, ' ').trim().startsWith(nombre)) as HTMLButtonElement;
-  const numeros = (f: ComponentFixture<unknown>) => Array.from(el(f).querySelectorAll('.tarjeta .n')).map((n) => n.textContent?.replace('Reclamo n.º', '').trim());
+  const numeros = (f: ComponentFixture<unknown>) => Array.from(el(f).querySelectorAll('.tarjeta .n')).map((n) => n.textContent?.replace('Reclamo N°', '').trim());
   const lista = () => http.expectOne((p) => p.url === '/api/agente/reclamos');
 
   async function esperar(f: ComponentFixture<unknown>): Promise<void> {
@@ -151,7 +151,7 @@ describe('MisReclamos', () => {
 
       const tarjetas = Array.from(el(f).querySelectorAll('.tarjeta'));
       // Por defecto, por fecha: la 3 (la más antigua) es la primera.
-      expect(tarjetas[0].textContent).toContain('Reclamo n.º 3');
+      expect(tarjetas[0].textContent).toContain('Reclamo N° 3');
       expect(tarjetas[0].querySelector('app-chip-estado')?.textContent?.trim()).toBe('En reparación');
       expect(tarjetas[0].querySelector('app-chip-estado svg')).not.toBeNull();
       expect(tarjetas[1].textContent).toContain('Luz quemada');

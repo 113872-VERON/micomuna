@@ -1,0 +1,5 @@
+<button #boton type="button" class="info" [attr.aria-label]="'Más información sobre ' + tema()" [attr.aria-describedby]="idGlobito" [attr.aria-expanded]="abierta()"
+  (focus)="alEnfocar()" (blur)="alDesenfocar()" (click)="alHacerClic()">
+  <span class="material-symbols-outlined" aria-hidden="true">info</span>
+</button>
+<div #globito [id]="idGlobito" role="tooltip" class="globito" [class.abierto]="abierta()" [class.izquierda]="haciaLaIzquierda()">{{ texto() }}</div>

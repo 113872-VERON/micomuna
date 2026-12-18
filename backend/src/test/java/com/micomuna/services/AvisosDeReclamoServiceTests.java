@@ -83,14 +83,14 @@ class AvisosDeReclamoServiceTests {
 			assertThat(enviados).hasSize(1);
 			Enviado e = enviados.get(0);
 			assertThat(e.destino()).isEqualTo("ana@mail.com");
-			assertThat(e.asunto()).startsWith("Tu reclamo n.º 12: ");
-			assertThat(e.texto()).contains("Hola Ana").contains("reclamo n.º 12").contains("Comuna de Salsipuedes")
+			assertThat(e.asunto()).startsWith("Tu reclamo N° 12: ");
+			assertThat(e.texto()).contains("Hola Ana").contains("reclamo N° 12").contains("Comuna de Salsipuedes")
 					.contains("Fecha: 25/11/2026 10:15 (hora de Argentina)")
 					.contains("http://localhost:4200/salsipuedes/reclamos/12");
 		}
 		enviados.clear();
 		avisos.avisar(cambio(EstadoReclamo.EN_REPARACION));
-		assertThat(enviados.get(0).asunto()).isEqualTo("Tu reclamo n.º 12: En reparación");
+		assertThat(enviados.get(0).asunto()).isEqualTo("Tu reclamo N° 12: En reparación");
 		assertThat(enviados.get(0).texto()).contains("Estado: En reparación").doesNotContain("se hizo cargo");
 	}
 
@@ -115,7 +115,7 @@ class AvisosDeReclamoServiceTests {
 				List.of()));
 
 		Enviado e = enviados.get(0);
-		assertThat(e.asunto()).isEqualTo("Tu reclamo n.º 12 fue descartado");
+		assertThat(e.asunto()).isEqualTo("Tu reclamo N° 12 fue descartado");
 		assertThat(e.texto()).contains("Estado: Descartado").contains("La comuna no pudo atender este reclamo.")
 				.contains("Motivo: No se puede atender").contains("Lo que nos dijo la comuna: Requiere una obra mayor")
 				.doesNotContain("Podés comunicarte");
@@ -164,8 +164,8 @@ class AvisosDeReclamoServiceTests {
 		avisos.avisar(cambio(EstadoReclamo.RESUELTO, null, null, "  Se tapó el pozo con asfalto ", List.of()));
 
 		Enviado e = enviados.get(0);
-		assertThat(e.asunto()).isEqualTo("Tu reclamo n.º 12 fue resuelto");
-		assertThat(e.texto()).contains("Buenas noticias").contains("dio por resuelto tu reclamo n.º 12")
+		assertThat(e.asunto()).isEqualTo("Tu reclamo N° 12 fue resuelto");
+		assertThat(e.texto()).contains("Buenas noticias").contains("dio por resuelto tu reclamo N° 12")
 				.contains("Estado: Resuelto").contains("Lo que se hizo: Se tapó el pozo con asfalto")
 				.contains("http://localhost:4200/salsipuedes/reclamos/12");
 
@@ -188,14 +188,14 @@ class AvisosDeReclamoServiceTests {
 		assertThat(enviados.get(0).destino()).isEqualTo("ana@mail.com");
 		Enviado bea = enviados.get(1);
 		assertThat(bea.destino()).isEqualTo("bea@mail.com");
-		assertThat(bea.asunto()).isEqualTo("Novedades de tu reclamo n.º 30");
-		assertThat(bea.texto()).contains("La comuna ya está atendiendo el problema que reportaste en el reclamo n.º 30. "
+		assertThat(bea.asunto()).isEqualTo("Novedades de tu reclamo N° 30");
+		assertThat(bea.texto()).contains("La comuna ya está atendiendo el problema que reportaste en el reclamo N° 30. "
 				+ "Hay novedades: ahora está «en reparación».").contains("http://localhost:4200/salsipuedes/reclamos/30")
 				// Ni el número del original (12) ni su vecino.
-				.doesNotContain("n.º 12").doesNotContain("/reclamos/12").doesNotContain("Ana").doesNotContain("ana@mail.com");
+				.doesNotContain("N° 12").doesNotContain("/reclamos/12").doesNotContain("Ana").doesNotContain("ana@mail.com");
 		Enviado caro = enviados.get(2);
-		assertThat(caro.asunto()).isEqualTo("Novedades de tus reclamos n.º 31, 35 y 40");
-		assertThat(caro.texto()).contains("La comuna ya está atendiendo los problemas que reportaste en los reclamos n.º 31, 35 y 40. "
+		assertThat(caro.asunto()).isEqualTo("Novedades de tus reclamos N° 31, 35 y 40");
+		assertThat(caro.texto()).contains("La comuna ya está atendiendo los problemas que reportaste en los reclamos N° 31, 35 y 40. "
 				+ "Hay novedades: ahora está «en reparación».")
 				.contains("/reclamos/31").contains("/reclamos/35").contains("/reclamos/40").doesNotContain("/reclamos/12");
 	}
@@ -210,16 +210,16 @@ class AvisosDeReclamoServiceTests {
 
 		assertThat(enviados).hasSize(3);
 		Enviado bea = enviados.get(1);
-		assertThat(bea.asunto()).isEqualTo("La comuna descartó el reclamo que seguía tu reclamo n.º 30");
-		assertThat(bea.texto()).contains("La comuna descartó el reclamo que seguía el problema que reportaste en el reclamo n.º 30. "
+		assertThat(bea.asunto()).isEqualTo("La comuna descartó el reclamo que seguía tu reclamo N° 30");
+		assertThat(bea.texto()).contains("La comuna descartó el reclamo que seguía el problema que reportaste en el reclamo N° 30. "
 				+ "Si el problema sigue, comunicate con la comuna.").contains("Teléfono: 3511234567")
 				.contains("WhatsApp: 5493511234567").contains("/reclamos/30")
 				// Nada del descarte del original: ni su motivo ni su observación, ni su número.
-				.doesNotContain("Obra mayor").doesNotContain("No se puede atender").doesNotContain("n.º 12")
+				.doesNotContain("Obra mayor").doesNotContain("No se puede atender").doesNotContain("N° 12")
 				.doesNotContain("/reclamos/12").doesNotContain("Ana");
 		Enviado caro = enviados.get(2);
-		assertThat(caro.asunto()).isEqualTo("La comuna descartó el reclamo que seguía tus reclamos n.º 31 y 35");
-		assertThat(caro.texto()).contains("los problemas que reportaste en los reclamos n.º 31 y 35");
+		assertThat(caro.asunto()).isEqualTo("La comuna descartó el reclamo que seguía tus reclamos N° 31 y 35");
+		assertThat(caro.texto()).contains("los problemas que reportaste en los reclamos N° 31 y 35");
 
 		enviados.clear();
 		avisos.avisar(cambio(EstadoReclamo.DESCARTADO, MotivoDescarte.OTRO, "x", null, duplicados));
@@ -235,11 +235,11 @@ class AvisosDeReclamoServiceTests {
 
 		assertThat(enviados).hasSize(3);
 		Enviado bea = enviados.get(1);
-		assertThat(bea.asunto()).isEqualTo("Se resolvió el problema que reportaste (reclamo n.º 30)");
-		assertThat(bea.texto()).contains("La comuna resolvió el problema que reportaste en el reclamo n.º 30.")
-				.contains("Lo que se hizo: Se tapó el pozo").contains("/reclamos/30").doesNotContain("n.º 12")
+		assertThat(bea.asunto()).isEqualTo("Se resolvió el problema que reportaste (reclamo N° 30)");
+		assertThat(bea.texto()).contains("La comuna resolvió el problema que reportaste en el reclamo N° 30.")
+				.contains("Lo que se hizo: Se tapó el pozo").contains("/reclamos/30").doesNotContain("N° 12")
 				.doesNotContain("/reclamos/12").doesNotContain("Ana");
-		assertThat(enviados.get(2).asunto()).isEqualTo("Se resolvió el problema que reportaste (reclamos n.º 31 y 35)");
+		assertThat(enviados.get(2).asunto()).isEqualTo("Se resolvió el problema que reportaste (reclamos N° 31 y 35)");
 
 		enviados.clear();
 		avisos.avisar(cambio(EstadoReclamo.RESUELTO, null, null, null, duplicados));
@@ -258,7 +258,7 @@ class AvisosDeReclamoServiceTests {
 		for (ILoggingEvent evento : registro.list) {
 			assertThat(evento.getLevel()).isEqualTo(Level.WARN);
 			String mensaje = evento.getFormattedMessage();
-			assertThat(mensaje).contains("n.º 12").contains("salsipuedes").contains("IllegalStateException")
+			assertThat(mensaje).contains("N° 12").contains("salsipuedes").contains("IllegalStateException")
 					.doesNotContain("@").doesNotContain("Ana").doesNotContain("SMTP");
 		}
 	}
@@ -284,7 +284,7 @@ class AvisosDeReclamoServiceTests {
 
 		assertThat(enviados).extracting(Enviado::destino).containsExactly("ana@mail.com", "bea@mail.com");
 		assertThat(registro.list).hasSize(1);
-		assertThat(registro.list.get(0).getFormattedMessage()).contains("n.º 12").contains("salsipuedes")
+		assertThat(registro.list.get(0).getFormattedMessage()).contains("N° 12").contains("salsipuedes")
 				.doesNotContain("roto@mail.com");
 	}
 
@@ -300,7 +300,7 @@ class AvisosDeReclamoServiceTests {
 		assertThat(enviados).isEmpty();
 		assertThat(registro.list).hasSize(1);
 		assertThat(registro.list.get(0).getLevel()).isEqualTo(Level.WARN);
-		assertThat(registro.list.get(0).getFormattedMessage()).contains("n.º 12").contains("salsipuedes").doesNotContain("@");
+		assertThat(registro.list.get(0).getFormattedMessage()).contains("N° 12").contains("salsipuedes").doesNotContain("@");
 	}
 
 	@Test

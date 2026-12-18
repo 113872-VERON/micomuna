@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, ElementRef, afterNextRender, afterRenderEffect, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, Injector, afterNextRender, afterRenderEffect, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AyudaFlotante } from '../../../compartido/ayuda-flotante/ayuda-flotante';
@@ -8,21 +8,34 @@ import { IconoTipo } from '../../../compartido/icono-tipo/icono-tipo';
 import { EtiquetaUbicacion } from '../../../compartido/ubicacion-a-confirmar/etiqueta-ubicacion';
 import { ChipPrioridad } from '../../../compartido/prioridad/chip-prioridad';
 import { ComunaDto } from '../../../auth/modelos';
+import { AvisosPanelService, textoDelAviso, textoSinUbicar } from '../../../panel/avisos-panel.service';
 import { ReclamosPanelService } from '../../../panel/reclamos-panel.service';
 import {
+  DIRECCION_INICIAL,
+  DireccionPanel,
   EstadoDePantalla,
   FiltrosPanel,
   MAX_BUSCAR,
+  NOMBRE_ORDEN,
+  ORDENES,
   OrdenPanel,
+  PRIORIDADES_FILTRO,
+  ClaveFiltro,
+  NombresFiltro,
   SIN_FILTROS,
+  TAMANIOS_PAGINA,
   VistaPanel,
   aQueryParams,
   buscarValido,
+  definicionesActivas,
   hayFiltros,
+  invertirDireccion,
   leerEstado,
+  nombreDePrioridadFiltro,
+  sinFiltrosDelDesplegable,
 } from '../../../reclamos/filtros-panel';
+import { COLOR_ESTADO } from '../../../reclamos/estilo-estados';
 import { EstadoReclamo, TipoReclamoDto } from '../../../reclamos/modelos';
-import { diasDesde } from '../../../reclamos/estilo-estados';
 import {
   AgenteConCargaDto,
   PaginaReclamosPanelDto,
@@ -38,14 +51,15 @@ import { MapaReclamos } from './mapa-reclamos';
 import { DialogoCambiarEstado } from './dialogo-cambiar-estado';
 import { DialogoDescartar, textoDeAplicables } from './dialogo-descartar';
 
-const POR_PAGINA = 25;
 const ESPERA_BUSQUEDA_MS = 400;
 const ESTADOS: readonly EstadoReclamo[] = ['RECIBIDO', 'ASIGNADO', 'EN_REPARACION', 'RESUELTO', 'DESCARTADO'];
 
-// Alto mínimo del mapa en escritorio, margen que queda debajo y ancho desde el que hay dos columnas.
+// Alto mínimo del mapa en escritorio y margen que queda debajo.
 export const ALTO_MINIMO_MAPA = 480;
 export const MARGEN_INFERIOR_MAPA = 16;
-const ESCRITORIO = '(min-width: 1001px)';
+// Pantalla de compu con alto suficiente: la página no scrollea y la lista tiene su propio desplazamiento (igual que en el SCSS).
+export const PANTALLA_FIJA = '(min-width: 1024px) and (min-height: 600px)';
+const ALTO_MINIMO_LIENZO = 240;
 
 // Alto para que el mapa entre justo debajo de lo que tiene arriba: lo que queda de ventana, sin bajar del mínimo.
 export function altoDelMapa(altoVentana: number, arriba: number, minimo = ALTO_MINIMO_MAPA, margen = MARGEN_INFERIOR_MAPA): number {
@@ -61,25 +75,34 @@ export function hayLimite(limite: unknown): boolean {
 
 const mismos =(a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-// "El más antiguo es de hace 5 días."
-export function textoDelAviso(resumen: ResumenPanelDto, ahora = new Date()): string {
-  const n = resumen.sinAsignar;
-  const principal = n === 1 ? '1 reclamo espera que lo asignes.' : `${n} reclamos esperan que los asignes.`;
-  if (!resumen.sinAsignarMasAntiguo) {
-    return principal;
+// Cómo se lee la dirección de cada orden en el botón de las tarjetas.
+export function textoDeDireccion(orden: OrdenPanel, direccion: DireccionPanel): string {
+  const desc = direccion === 'desc';
+  switch (orden) {
+    case 'numero':
+    case 'fecha':
+      return desc ? 'Más nuevos primero' : 'Más viejos primero';
+    case 'prioridad':
+      return desc ? 'Alta primero' : 'Baja primero';
+    case 'estado':
+      return desc ? 'Del resuelto al recibido' : 'Del recibido al resuelto';
+    default:
+      return desc ? 'De la Z a la A' : 'De la A a la Z';
   }
-  const dias = diasDesde(resumen.sinAsignarMasAntiguo, ahora);
-  const cuando = dias === 0 ? 'de hoy' : dias === 1 ? 'de hace 1 día' : `de hace ${dias} días`;
-  return `${principal} El más antiguo es ${cuando}.`;
 }
+
+// El texto del aviso de sin asignar vive en el servicio de avisos (lo usa también la campanita).
+export { textoDelAviso };
 
 // Panel de reclamos del personal (MC-18): dos vistas, "Lista y mapa" y "Solo lista", con los filtros en la URL.
 @Component({
   selector: 'app-reclamos-panel',
   imports: [DatePipe, RouterLink, ChipEstado, ChipPrioridad, EtiquetaUbicacion, IconoTipo, AyudaFlotante, MapaReclamos, DialogoCambiarEstado, DialogoDescartar],
   templateUrl: './reclamos-panel.html',
-  styleUrl: './reclamos-panel.scss',
-  host: { '(window:resize)': 'medirMapa()' },
+  // El estilo del desplegable es el compartido con la campanita y el menú del usuario; el propio va después y lo ajusta.
+  styleUrls: ['../../../compartido/desplegable/desplegable.scss', './filtros-panel.scss', './reclamos-panel.scss'],
+  // Escape y el clic afuera cierran el desplegable de filtros (solo hacen algo si está abierto).
+  host: { '(window:resize)': 'medirMapa()', '(document:click)': 'clicAfuera($event)', '(keydown.escape)': 'cerrarFiltros(true)' },
 })
 export class ReclamosPanel {
   readonly slug = input.required<string>();
@@ -89,11 +112,14 @@ export class ReclamosPanel {
   private readonly reclamosApi = inject(ReclamosService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly avisosPanel = inject(AvisosPanelService);
 
   protected readonly estados = ESTADOS;
   protected readonly nombres = NOMBRE_ESTADO;
   protected readonly maxBuscar = MAX_BUSCAR;
-  protected readonly porPagina = POR_PAGINA;
+  protected readonly tamanios = TAMANIOS_PAGINA;
+  protected readonly ordenes = ORDENES.map((valor) => ({ valor, nombre: NOMBRE_ORDEN[valor] }));
+  protected readonly prioridades = PRIORIDADES_FILTRO.map((valor) => ({ valor, nombre: nombreDePrioridadFiltro(valor) }));
 
   // ---- La URL manda: filtros, vista y página ----
   private readonly params = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
@@ -102,10 +128,41 @@ export class ReclamosPanel {
   // Sin límite cargado la comuna no tiene mapa: la vista es siempre "Solo lista", diga lo que diga la URL.
   protected readonly vista = computed<VistaPanel>(() => (this.sinLimite() ? 'lista' : this.pantalla().vista));
   protected readonly pagina = computed(() => this.pantalla().pagina);
+  protected readonly tamanio = computed(() => this.pantalla().tamanio);
   protected readonly orden = computed<OrdenPanel>(() => this.pantalla().orden);
+  protected readonly direccion = computed<DireccionPanel>(() => this.pantalla().direccion);
+  protected readonly textoDireccionActual = computed(() => textoDeDireccion(this.orden(), this.direccion()));
   // El resumen no lleva el filtro de estado (así el desplegable muestra cuántos hay en cada uno).
   private readonly filtrosDelResumen = computed(() => ({ ...this.filtros(), estado: null }), { equal: mismos });
   protected readonly conFiltros = computed(() => hayFiltros(this.filtros()));
+
+  // ---- Desplegable "Filtros" y etiquetas (escritorio) ----
+  protected readonly filtrosAbiertos = signal(false);
+  private readonly zonaFiltros = viewChild<ElementRef<HTMLElement>>('zonaFiltros');
+  private readonly nombresFiltro: NombresFiltro = {
+    estado: (e) => NOMBRE_ESTADO[e],
+    tipo: (codigo) => this.tipos().find((t) => t.codigo === codigo)?.nombre ?? codigo,
+    agente: (id) => this.agentes().find((a) => a.id === id)?.nombre ?? `N° ${id}`,
+  };
+  // Un filtro puesto = una etiqueta. La insignia del botón cuenta lo mismo (la búsqueda y el orden no entran).
+  protected readonly etiquetas = computed(() => {
+    const f = this.filtros();
+    return definicionesActivas(f).map((d) => ({ clave: d.clave, texto: d.etiqueta(f, this.nombresFiltro) }));
+  });
+  protected readonly cantidadActivos = computed(() => this.etiquetas().length);
+  // Las opciones del grupo de estados: "Todos" y uno por estado, con su cantidad y los colores de su etiqueta.
+  protected readonly opcionesEstado = computed(() => {
+    const r = this.resumen();
+    const actual = this.filtros().estado;
+    return [
+      { valor: null as EstadoReclamo | null, nombre: 'Todos', cantidad: r ? r.total : null, fondo: 'var(--ayuda)', texto: 'var(--tinta)', elegida: actual === null },
+      ...ESTADOS.map((e) => ({ valor: e as EstadoReclamo | null, nombre: NOMBRE_ESTADO[e], cantidad: r ? (r.porEstado?.[e] ?? 0) : null, fondo: COLOR_ESTADO[e].fondo, texto: COLOR_ESTADO[e].texto, elegida: actual === e })),
+    ];
+  });
+  protected readonly nombreBotonFiltros = computed(() => {
+    const n = this.cantidadActivos();
+    return n === 0 ? 'Filtros, ninguno activo' : n === 1 ? 'Filtros, 1 activo' : `Filtros, ${n} activos`;
+  });
 
   // ---- Datos ----
   protected readonly resumen = signal<ResumenPanelDto | null>(null);
@@ -138,7 +195,13 @@ export class ReclamosPanel {
   protected readonly elegidosEnDialogo = signal<readonly ReclamoElegido[]>([]);
 
   protected readonly reclamos = computed(() => this.datos()?.reclamos ?? []);
-  protected readonly totalPaginas = computed(() => Math.max(1, Math.ceil((this.datos()?.total ?? 0) / POR_PAGINA)));
+  // Cada fila lleva la clave con que se dibuja: N° y orden. Si cambia el orden las claves cambian, las filas se vuelven a crear y entran con el
+  // desvanecido (la clave tiene que viajar con la fila: Angular vuelve a calcular la de las filas que ya están, y así no notaría el cambio).
+  protected readonly filas = computed(() => {
+    const orden = this.ordenDeFilas();
+    return this.reclamos().map((reclamo) => ({ reclamo, clave: `${reclamo.numero}-${orden}` }));
+  });
+  protected readonly totalPaginas = computed(() => Math.max(1, Math.ceil((this.datos()?.total ?? 0) / this.tamanio())));
   protected readonly aviso = computed(() => {
     const r = this.resumen();
     return r && r.sinAsignar > 0 && !this.avisoCerrado() ? textoDelAviso(r) : null;
@@ -162,6 +225,11 @@ export class ReclamosPanel {
   protected readonly altoMapa = signal<string | null>(null);
   private readonly cuerpo = viewChild<ElementRef<HTMLElement>>('cuerpo');
   private readonly anfitrion = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly listaScroll = viewChild<ElementRef<HTMLElement>>('listaScroll');
+  private readonly injector = inject(Injector);
+  private paginaMostrada = 0;
+  // El orden con que se dibujaron las filas: si cambia, las filas se vuelven a crear (y entran con el desvanecido).
+  protected readonly ordenDeFilas = signal('');
 
   private temporizador: ReturnType<typeof setTimeout> | undefined;
   private ultimoEnviado = '';
@@ -190,22 +258,32 @@ export class ReclamosPanel {
     effect((alLimpiar) => {
       const filtros = this.filtros();
       const pagina = this.pagina();
+      const tamanio = this.tamanio();
       const orden = this.orden();
+      const direccion = this.direccion();
       this.recarga();
       untracked(() => {
         this.cargando.set(true);
         this.errorLista.set(false);
         this.seleccion.set(new Set());
       });
-      const sub = this.api.listar(filtros, pagina, POR_PAGINA, orden).subscribe({
+      const sub = this.api.listar(filtros, pagina, tamanio, orden, direccion).subscribe({
         next: (d) => {
           // Una página fuera de rango (una URL vieja, o menos resultados al filtrar) lleva a la última con reclamos.
           if (d.reclamos.length === 0 && pagina > 0) {
-            this.navegar({ pagina: Math.max(0, Math.ceil(d.total / POR_PAGINA) - 1) }, true);
+            this.navegar({ pagina: Math.max(0, Math.ceil(d.total / tamanio) - 1) }, true);
             return;
           }
+          const claveOrden = `${orden}-${direccion}`;
+          const cambioElOrden = claveOrden !== this.ordenDeFilas();
           this.datos.set(d);
+          this.ordenDeFilas.set(claveOrden);
           this.cargando.set(false);
+          // Otra página u otro orden: la lista vuelve arriba (recién cuando ya se dibujaron las filas nuevas).
+          if (d.pagina !== this.paginaMostrada || cambioElOrden) {
+            this.paginaMostrada = d.pagina;
+            afterNextRender(() => this.volverArriba(), { injector: this.injector });
+          }
         },
         error: () => {
           this.errorLista.set(true);
@@ -242,6 +320,10 @@ export class ReclamosPanel {
     // Se mide cada vez que aparece el mapa, y cuando cambia lo de arriba (aviso, filtros, barra) o la ventana.
     afterRenderEffect(() => {
       this.mostrarMapa();
+      this.recortado();
+      this.errorMapa();
+      this.puntos();
+      this.mapaSinUbicacion();
       this.medirMapa();
     });
     let observador: ResizeObserver | undefined;
@@ -249,6 +331,10 @@ export class ReclamosPanel {
       if (typeof ResizeObserver !== 'undefined') {
         observador = new ResizeObserver(() => this.medirMapa());
         observador.observe(this.anfitrion.nativeElement);
+        const cuerpo = this.cuerpo()?.nativeElement;
+        if (cuerpo) {
+          observador.observe(cuerpo);
+        }
       }
     });
 
@@ -258,16 +344,42 @@ export class ReclamosPanel {
     });
   }
 
-  // Alto visible de la ventana menos lo que hay arriba del mapa (posición en la página, no en la ventana).
+  protected volverArriba(): void {
+    const lista = this.listaScroll()?.nativeElement;
+    if (lista) {
+      lista.scrollTop = 0;
+    }
+  }
+
+  // En pantalla fija el panel mide lo que queda de ventana desde donde empieza (menos el relleno de abajo del marco), así la
+  // página no scrollea; el mapa mide lo mismo que la zona de lista y mapa. En angosto o bajo manda el CSS y no se pone nada.
   protected medirMapa(): void {
+    const anfitrion = this.anfitrion.nativeElement;
     const cuerpo = this.cuerpo()?.nativeElement;
-    const escritorio = typeof matchMedia === 'function' && matchMedia(ESCRITORIO).matches;
-    if (!cuerpo || !this.mostrarMapa() || !escritorio) {
+    const fija = typeof matchMedia === 'function' && matchMedia(PANTALLA_FIJA).matches;
+    if (!fija) {
+      anfitrion.style.removeProperty('--alto-panel');
       this.altoMapa.set(null);
       return;
     }
-    const arriba = cuerpo.getBoundingClientRect().top + window.scrollY;
-    this.altoMapa.set(`${altoDelMapa(window.innerHeight, arriba)}px`);
+    const abajo = parseFloat(getComputedStyle(anfitrion.parentElement ?? anfitrion).paddingBottom) || 0;
+    const arriba = anfitrion.getBoundingClientRect().top + window.scrollY;
+    anfitrion.style.setProperty('--alto-panel', `${Math.max(0, Math.floor(window.innerHeight - arriba - abajo))}px`);
+    if (!cuerpo || !this.mostrarMapa()) {
+      this.altoMapa.set(null);
+      return;
+    }
+    // El mapa ocupa todo el alto de su columna, menos lo que pueda haber encima (por ejemplo un error o el aviso de más de 1000).
+    // En escritorio los avisos de sin ubicar están en la campanita (display: none: no ocupan lugar).
+    const seccion = cuerpo.querySelector<HTMLElement>('section.mapa');
+    const separacion = parseFloat(seccion ? getComputedStyle(seccion).rowGap : '0') || 0;
+    let otros = 0;
+    for (const hijo of Array.from(seccion?.children ?? []) as HTMLElement[]) {
+      if (hijo.tagName !== 'APP-MAPA-RECLAMOS' && hijo.offsetHeight > 0) {
+        otros += hijo.offsetHeight + separacion;
+      }
+    }
+    this.altoMapa.set(`${altoDelMapa(cuerpo.getBoundingClientRect().height - otros, 0, ALTO_MINIMO_LIENZO, 0)}px`);
   }
 
   protected cargarAgentes(): void {
@@ -305,7 +417,7 @@ export class ReclamosPanel {
     void this.router.navigate([], { relativeTo: this.route, queryParams: aQueryParams(nuevo), queryParamsHandling: 'merge', replaceUrl: reemplazar });
   }
 
-  protected cambiarFiltro(clave: 'estado' | 'tipo' | 'agente', evento: Event): void {
+  protected cambiarFiltro(clave: 'estado' | 'prioridad' | 'tipo' | 'agente', evento: Event): void {
     const valor = (evento.target as HTMLSelectElement).value;
     const filtros = { ...this.filtros(), [clave]: valor ? (clave === 'agente' ? Number(valor) : valor) : null } as FiltrosPanel;
     this.navegar({ filtros, pagina: 0 });
@@ -317,12 +429,71 @@ export class ReclamosPanel {
     this.navegar({ filtros: { ...this.filtros(), ubicacionAConfirmar }, pagina: 0 });
   }
 
-  // El orden se guarda en la URL; al cambiarlo se vuelve a la primera página.
-  protected cambiarOrden(evento: Event): void {
-    const orden: OrdenPanel = (evento.target as HTMLSelectElement).value === 'prioridad' ? 'prioridad' : 'fecha';
-    if (orden !== this.orden()) {
-      this.navegar({ orden, pagina: 0 });
+  // Un grupo de botones de selección única para el estado: elegir el que ya está puesto no hace nada.
+  protected elegirEstado(estado: EstadoReclamo | null): void {
+    if (estado !== this.filtros().estado) {
+      this.navegar({ filtros: { ...this.filtros(), estado }, pagina: 0 });
     }
+  }
+
+  // Flechas, Inicio y Fin mueven la selección (y el foco) dentro del grupo, como en cualquier grupo de opciones.
+  protected teclaEnEstados(evento: KeyboardEvent): void {
+    const opciones = this.opcionesEstado();
+    const actual = opciones.findIndex((o) => o.elegida);
+    let nuevo: number;
+    switch (evento.key) {
+      case 'ArrowRight':
+      case 'ArrowDown':
+        nuevo = (actual + 1) % opciones.length;
+        break;
+      case 'ArrowLeft':
+      case 'ArrowUp':
+        nuevo = (actual - 1 + opciones.length) % opciones.length;
+        break;
+      case 'Home':
+        nuevo = 0;
+        break;
+      case 'End':
+        nuevo = opciones.length - 1;
+        break;
+      default:
+        return;
+    }
+    evento.preventDefault();
+    this.elegirEstado(opciones[nuevo].valor);
+    this.anfitrion.nativeElement.querySelector<HTMLElement>(`#estado-opcion-${nuevo}`)?.focus();
+  }
+
+  // ---- Orden: lo comparten los títulos de la tabla y el "Ordenar por" de las tarjetas ----
+  // El orden y la dirección van a la URL y se vuelve a la primera página. Una columna nueva arranca con su dirección inicial;
+  // tocar la que ya está ordenando invierte la dirección.
+  protected ordenarPor(orden: OrdenPanel): void {
+    if (orden === this.orden()) {
+      this.invertirOrden();
+    } else {
+      this.navegar({ orden, direccion: DIRECCION_INICIAL[orden], pagina: 0 });
+    }
+  }
+
+  protected invertirOrden(): void {
+    this.navegar({ direccion: invertirDireccion(this.direccion()), pagina: 0 });
+  }
+
+  protected cambiarOrden(evento: Event): void {
+    const valor = (evento.target as HTMLSelectElement).value;
+    const orden = ORDENES.find((o) => o === valor);
+    if (orden && orden !== this.orden()) {
+      this.ordenarPor(orden);
+    }
+  }
+
+  protected ariaSort(orden: OrdenPanel): 'ascending' | 'descending' | 'none' {
+    return orden !== this.orden() ? 'none' : this.direccion() === 'asc' ? 'ascending' : 'descending';
+  }
+
+  // La flecha de una columna inactiva ya apunta hacia donde va a ordenar al tocarla, así no salta al activarse.
+  protected flechaAsc(orden: OrdenPanel): boolean {
+    return (orden === this.orden() ? this.direccion() : DIRECCION_INICIAL[orden]) === 'asc';
   }
 
   protected cambiarVista(vista: VistaPanel): void {
@@ -355,11 +526,59 @@ export class ReclamosPanel {
     this.navegar({ filtros: { ...this.filtros(), buscar: texto }, pagina: 0 }, reemplazar);
   }
 
+  protected alternarFiltros(): void {
+    if (this.filtrosAbiertos()) {
+      this.cerrarFiltros(true);
+      return;
+    }
+    this.filtrosAbiertos.set(true);
+    // El foco va al primer control apenas el desplegable se ve.
+    afterNextRender(() => this.anfitrion.nativeElement.querySelector<HTMLElement>('#grupo-estado [role="radio"][tabindex="0"]')?.focus(), { injector: this.injector });
+  }
+
+  // Con Escape o "Listo" el foco vuelve al botón (para no perderlo); con el clic afuera no.
+  protected cerrarFiltros(devolverFoco: boolean): void {
+    if (!this.filtrosAbiertos()) {
+      return;
+    }
+    this.filtrosAbiertos.set(false);
+    if (devolverFoco) {
+      this.anfitrion.nativeElement.querySelector<HTMLElement>('#boton-filtros')?.focus();
+    }
+  }
+
+  protected clicAfuera(evento: Event): void {
+    if (this.filtrosAbiertos() && !this.zonaFiltros()?.nativeElement.contains(evento.target as Node)) {
+      this.filtrosAbiertos.set(false);
+    }
+  }
+
+  // La × de una etiqueta saca solo ese filtro.
+  protected quitarFiltro(clave: ClaveFiltro): void {
+    const definicion = definicionesActivas(this.filtros()).find((d) => d.clave === clave);
+    if (definicion) {
+      this.navegar({ filtros: definicion.quitar(this.filtros()), pagina: 0 });
+    }
+  }
+
+  // "Limpiar" y "Quitar filtros": sacan los filtros del desplegable y dejan la búsqueda como está.
+  protected quitarFiltrosActivos(): void {
+    this.navegar({ filtros: sinFiltrosDelDesplegable(this.filtros()), pagina: 0 });
+  }
+
   protected limpiarFiltros(): void {
     clearTimeout(this.temporizador);
     this.ultimoEnviado = '';
     this.busqueda.set('');
     this.navegar({ filtros: SIN_FILTROS, pagina: 0 });
+  }
+
+  // El tamaño de la página se guarda en la URL y vuelve a la primera.
+  protected cambiarTamanio(evento: Event): void {
+    const tamanio = Number((evento.target as HTMLSelectElement).value);
+    if (TAMANIOS_PAGINA.includes(tamanio) && tamanio !== this.tamanio()) {
+      this.navegar({ tamanio, pagina: 0 });
+    }
   }
 
   protected irAPagina(pagina: number): void {
@@ -431,6 +650,7 @@ export class ReclamosPanel {
   protected alAplicar(): void {
     this.recarga.update((n) => n + 1);
     this.cargarAgentes();
+    this.avisosPanel.cargar();
   }
 
   // ---- Mapa ----
@@ -444,8 +664,7 @@ export class ReclamosPanel {
   }
 
   protected textoSinUbicar(): string {
-    const n = this.sinUbicar();
-    return n === 1 ? '1 reclamo sin ubicar no aparece en el mapa' : `${n} reclamos sin ubicar no aparecen en el mapa`;
+    return textoSinUbicar(this.sinUbicar());
   }
 
   // La lista con los mismos filtros más "ubicación a confirmar".
@@ -459,7 +678,7 @@ export class ReclamosPanel {
 
   protected textoDuplicado(r: ReclamoPanelDto): string | null {
     if (r.numeroOriginal) {
-      return `Duplicado de n.º ${r.numeroOriginal}`;
+      return `Duplicado de N° ${r.numeroOriginal}`;
     }
     if (r.cantidadDuplicados > 0) {
       return r.cantidadDuplicados === 1 ? '1 duplicado vinculado' : `${r.cantidadDuplicados} duplicados vinculados`;

@@ -84,7 +84,7 @@ describe('DetalleReclamo', () => {
     http.expectOne('/api/reclamos/mios/12').flush(reclamo());
     f.detectChanges();
 
-    expect(el(f).querySelector('h1')?.textContent).toContain('Reclamo n.º 12');
+    expect(el(f).querySelector('h1')?.textContent).toContain('Reclamo N° 12');
     expect(texto(f)).toContain('Bache o calle rota');
     expect(texto(f)).toContain('Hay un pozo grande frente a la panadería.');
     expect(texto(f)).toContain('Frente a la panadería');
@@ -302,7 +302,7 @@ describe('DetalleReclamo', () => {
         ],
         descarte: {
           motivo: 'DUPLICADO',
-          observacion: 'Duplicado del n.º 7',
+          observacion: 'Duplicado del N° 7',
           estadoOriginal: 'ASIGNADO',
           historialOriginal: [
             { estado: 'RECIBIDO', fecha: '2026-11-01T08:00:00' },
@@ -373,7 +373,7 @@ describe('DetalleReclamo', () => {
     http.expectOne('/api/reclamos/mios/12').flush(reclamo());
     f.detectChanges();
 
-    expect(el(f).querySelector('h1')?.textContent).toContain('Reclamo n.º 12');
+    expect(el(f).querySelector('h1')?.textContent).toContain('Reclamo N° 12');
   });
 
   it('tieneElBotonVolverAlInicioArribaYAbajo', () => {

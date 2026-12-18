@@ -185,12 +185,12 @@ public class CambioDeEstadoService {
 		}
 	}
 
-	// "Duplicado del n.º N" (más ": <observación>" si la hay) o "<Motivo legible>: <observación>". Ya validado por
+	// "Duplicado del N° N" (más ": <observación>" si la hay) o "<Motivo legible>: <observación>". Ya validado por
 	// validarDescarte. Se recorta a lo que admite la columna.
 	public static String resumenDelDescarte(CambioDeEstado cambio) {
 		String observacion = textoOpcional(cambio.observacion(), OBSERVACION_DESCARTE_MAXIMA, "La observación");
 		String motivo = switch (cambio.motivo()) {
-			case DUPLICADO -> "Duplicado del n.º " + cambio.numeroOriginal();
+			case DUPLICADO -> "Duplicado del N° " + cambio.numeroOriginal();
 			case NO_ES_DE_LA_COMUNA -> "No es de la comuna";
 			case NO_SE_PUEDE_ATENDER -> "No se puede atender";
 			case OTRO -> "Otro motivo";

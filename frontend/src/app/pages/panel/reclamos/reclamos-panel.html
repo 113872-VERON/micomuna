@@ -1,6 +1,6 @@
 <div class="enc">
   <h1>Reclamos</h1>
-  <div class="vistas" role="group" aria-label="Cómo ver los reclamos">
+  <div class="vistas" [class.es-lista]="vista() === 'lista'" role="group" aria-label="Cómo ver los reclamos">
     <!-- Sin mapa no se usa disabled (no recibe mouse ni foco): aria-disabled, la acción bloqueada y el texto como ayuda flotante. -->
     <button type="button" class="vista" [class.on]="vista() === 'mapa'" [class.sin-mapa]="sinLimite()" [attr.aria-pressed]="vista() === 'mapa'" [attr.aria-disabled]="sinLimite() ? 'true' : null" [appAyuda]="textoSinMapa" [appAyudaActiva]="sinLimite()" (click)="cambiarVista('mapa')">Lista y mapa</button>
     <button type="button" class="vista" [class.on]="vista() === 'lista'" [attr.aria-pressed]="vista() === 'lista'" (click)="cambiarVista('lista')">Solo lista</button>
@@ -8,7 +8,7 @@
 </div>
 
 @if (aviso(); as texto) {
-  <div class="aviso alerta" role="status">
+  <div class="aviso alerta solo-angosto" role="status">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5" /><path d="M12 11v6M12 7.5v.5" /></svg>
     <span class="texto-aviso">{{ texto }}</span>
     <button type="button" class="cerrar" aria-label="Cerrar este aviso" (click)="avisoCerrado.set(true)">
@@ -18,59 +18,130 @@
 }
 
 <div class="filtros" role="search" aria-label="Filtrar reclamos">
-  <div class="f-estado">
-    <label for="filtro-estado">Estado</label>
-    <select id="filtro-estado" (change)="cambiarFiltro('estado', $event)">
-      <option value="" [selected]="!filtros().estado">Todos{{ resumen() ? ' ' + resumen()!.total : '' }}</option>
-      @for (e of estados; track e) {
-        <option [value]="e" [selected]="filtros().estado === e">{{ nombres[e] }}{{ resumen() ? ' ' + cantidadDeEstado(e) : '' }}</option>
-      }
-    </select>
-  </div>
   <div class="f-buscar">
     <label for="filtro-buscar">Buscar por número o dirección</label>
+    <span class="material-symbols-outlined lupa" aria-hidden="true">search</span>
     <input id="filtro-buscar" type="search" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" placeholder="Por ejemplo 42 o San Martín"
       [attr.maxlength]="maxBuscar" [value]="busqueda()" [attr.aria-describedby]="busquedaCorta() ? 'ayuda-buscar' : null" (input)="escribirBusqueda($event)" (keydown.enter)="buscar()" />
     @if (busquedaCorta(); as t) {
       <p id="ayuda-buscar" class="ayuda-c">{{ t }}</p>
     }
   </div>
-  <div class="f-tipo">
-    <label for="filtro-tipo">Tipo</label>
-    <select id="filtro-tipo" (change)="cambiarFiltro('tipo', $event)">
-      <option value="" [selected]="!filtros().tipo">Todos los tipos</option>
-      @for (t of tipos(); track t.codigo) {
-        <option [value]="t.codigo" [selected]="filtros().tipo === t.codigo">{{ t.nombre }}</option>
+  <!-- En escritorio: botón "Filtros" y desplegable. En el celular el botón no se ve y los campos quedan sueltos en la grilla, como siempre. -->
+  <div class="f-filtros" #zonaFiltros>
+    <button type="button" id="boton-filtros" class="boton-filtros" aria-controls="panel-filtros" [attr.aria-expanded]="filtrosAbiertos()" [attr.aria-label]="nombreBotonFiltros()" (click)="alternarFiltros()">
+      <span class="material-symbols-outlined" aria-hidden="true">tune</span>
+      Filtros
+      @if (cantidadActivos() > 0) {
+        <span class="insignia" aria-hidden="true">{{ cantidadActivos() }}</span>
       }
-    </select>
+      <span class="material-symbols-outlined flecha" aria-hidden="true">expand_more</span>
+    </button>
+    <div id="panel-filtros" class="desplegable panel-filtros" [class.abierto]="filtrosAbiertos()" role="group" aria-label="Filtros">
+      <header class="cabecera"><h2>Filtros</h2></header>
+      <div class="campos">
+        <div class="f-estado">
+          <label for="filtro-estado">Estado</label>
+          <!-- En escritorio, botones de selección única con la cantidad de cada estado; en el celular sigue el desplegable de siempre. -->
+          <div id="grupo-estado" class="grupo-estado" role="radiogroup" aria-label="Estado" (keydown)="teclaEnEstados($event)">
+            @for (o of opcionesEstado(); track $index) {
+              <button type="button" role="radio" class="opcion-estado" [id]="'estado-opcion-' + $index" [class.elegida]="o.elegida" [attr.aria-checked]="o.elegida" [attr.tabindex]="o.elegida ? 0 : -1"
+                [style.--e-fondo]="o.fondo" [style.--e-texto]="o.texto" (click)="elegirEstado(o.valor)">
+                {{ o.nombre }}
+                @if (o.cantidad !== null) {
+                  <span class="cuenta">{{ o.cantidad }}</span>
+                }
+              </button>
+            }
+          </div>
+          <select id="filtro-estado" (change)="cambiarFiltro('estado', $event)">
+            <option value="" [selected]="!filtros().estado">Todos{{ resumen() ? ' ' + resumen()!.total : '' }}</option>
+            @for (e of estados; track e) {
+              <option [value]="e" [selected]="filtros().estado === e">{{ nombres[e] }}{{ resumen() ? ' ' + cantidadDeEstado(e) : '' }}</option>
+            }
+          </select>
+        </div>
+        <div class="f-prioridad">
+          <label for="filtro-prioridad">Prioridad</label>
+          <select id="filtro-prioridad" (change)="cambiarFiltro('prioridad', $event)">
+            <option value="" [selected]="!filtros().prioridad">Todas las prioridades</option>
+            @for (p of prioridades; track p.valor) {
+              <option [value]="p.valor" [selected]="filtros().prioridad === p.valor">{{ p.nombre }}</option>
+            }
+          </select>
+        </div>
+        <div class="f-tipo">
+          <label for="filtro-tipo">Tipo</label>
+          <select id="filtro-tipo" (change)="cambiarFiltro('tipo', $event)">
+            <option value="" [selected]="!filtros().tipo">Todos los tipos</option>
+            @for (t of tipos(); track t.codigo) {
+              <option [value]="t.codigo" [selected]="filtros().tipo === t.codigo">{{ t.nombre }}</option>
+            }
+          </select>
+        </div>
+        <div class="f-agente">
+          <label for="filtro-agente">Agente</label>
+          <select id="filtro-agente" (change)="cambiarFiltro('agente', $event)">
+            <option value="" [selected]="filtros().agente === null">Todos los agentes</option>
+            @for (a of agentes(); track a.id) {
+              <option [value]="a.id" [selected]="filtros().agente === a.id">{{ a.nombre }}</option>
+            }
+          </select>
+        </div>
+        <div class="f-ubicacion">
+          <label class="casilla-filtro" for="filtro-ubicacion">
+            <input id="filtro-ubicacion" type="checkbox" [checked]="filtros().ubicacionAConfirmar" (change)="cambiarUbicacion($event)" />
+            Ubicación a confirmar
+          </label>
+        </div>
+      </div>
+      <div class="pie-panel">
+        <button type="button" class="btn texto chico" [disabled]="cantidadActivos() === 0" (click)="quitarFiltrosActivos()">Limpiar</button>
+        <button type="button" class="btn pri chico" (click)="cerrarFiltros(true)">Listo</button>
+      </div>
+    </div>
   </div>
-  <div class="f-orden">
+  <!-- "Ordenar por" es para las tarjetas y el celular: en escritorio, la tabla se ordena desde sus títulos (mismo orden y dirección). -->
+  <div class="f-orden" [class.solo-celular]="vista() === 'lista'">
     <label for="filtro-orden">Ordenar por</label>
-    <select id="filtro-orden" (change)="cambiarOrden($event)">
-      <option value="fecha" [selected]="orden() === 'fecha'">Fecha (más nuevos primero)</option>
-      <option value="prioridad" [selected]="orden() === 'prioridad'">Prioridad (alta primero)</option>
-    </select>
+    <div class="campos-orden">
+      <select id="filtro-orden" (change)="cambiarOrden($event)">
+        @for (o of ordenes; track o.valor) {
+          <option [value]="o.valor" [selected]="orden() === o.valor">{{ o.nombre }}</option>
+        }
+      </select>
+      <button type="button" id="direccion-orden" class="direccion-orden" [attr.aria-label]="'Invertir el orden. Ahora: ' + textoDireccionActual()" (click)="invertirOrden()">
+        <span class="material-symbols-outlined flecha-orden" [class.asc]="direccion() === 'asc'" aria-hidden="true">arrow_downward</span>
+        {{ textoDireccionActual() }}
+      </button>
+    </div>
   </div>
-  <div class="f-agente">
-    <label for="filtro-agente">Agente</label>
-    <select id="filtro-agente" (change)="cambiarFiltro('agente', $event)">
-      <option value="" [selected]="filtros().agente === null">Todos los agentes</option>
-      @for (a of agentes(); track a.id) {
-        <option [value]="a.id" [selected]="filtros().agente === a.id">{{ a.nombre }}</option>
+  <!-- Los filtros puestos como etiquetas (solo escritorio) y la cantidad de reclamos; en el celular queda solo la cantidad. -->
+  <div class="f-etiquetas">
+    <div class="etiquetas-activas">
+      @if (etiquetas().length > 0) {
+        <ul class="lista-etiquetas" aria-label="Filtros activos">
+          @for (e of etiquetas(); track e.clave) {
+            <li class="etiqueta" animate.leave="etiqueta-sale">
+              <span>{{ e.texto }}</span>
+              <button type="button" [attr.aria-label]="'Quitar el filtro ' + e.texto" (click)="quitarFiltro(e.clave)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+              </button>
+            </li>
+          }
+        </ul>
       }
-    </select>
-  </div>
-  <div class="f-ubicacion">
-    <label class="casilla-filtro" for="filtro-ubicacion">
-      <input id="filtro-ubicacion" type="checkbox" [checked]="filtros().ubicacionAConfirmar" (change)="cambiarUbicacion($event)" />
-      Ubicación a confirmar
-    </label>
+      @if (cantidadActivos() > 1) {
+        <button type="button" class="btn texto chico quitar-todos" (click)="quitarFiltrosActivos()">Quitar filtros</button>
+      }
+    </div>
+    @if (datos(); as d) {
+      <p class="cantidad">{{ d.total === 1 ? '1 reclamo' : d.total + ' reclamos' }}</p>
+    }
   </div>
 </div>
 
-@if (vista() === 'lista') {
-<div class="reserva-barra">
-@if (seleccionados().length > 0) {
+@if (vista() === 'lista' && seleccionados().length > 0) {
   <div class="barra-acciones" role="region" aria-label="Acciones para los reclamos elegidos">
     <b>{{ seleccionados().length === 1 ? '1 reclamo elegido' : seleccionados().length + ' reclamos elegidos' }}</b>
     <button type="button" class="btn pri chico" (click)="abrirEstado(seleccionados())">Cambiar estado</button>
@@ -80,8 +151,6 @@
       <span class="aplican">{{ t }}</span>
     }
   </div>
-}
-</div>
 }
 
 <div class="cuerpo" #cuerpo [class.con-mapa]="mostrarMapa()">
@@ -108,8 +177,7 @@
         }
       </div>
     } @else {
-      <p class="cantidad" aria-live="polite">{{ datos()?.total === 1 ? '1 reclamo' : datos()?.total + ' reclamos' }}</p>
-
+      <div class="lista-scroll" #listaScroll tabindex="0" role="region" aria-label="Reclamos de esta página, con desplazamiento">
       @if (vista() === 'lista') {
         <div class="tarjeta">
           <table>
@@ -118,26 +186,39 @@
                 <th scope="col" class="c-check">
                   <input type="checkbox" [checked]="todosElegidos()" [indeterminate]="algunosElegidos()" aria-label="Elegir todos los reclamos de esta página" (change)="alternarTodos()" />
                 </th>
-                <th scope="col">N.º</th>
-                <th scope="col">Tipo</th>
+                <th scope="col" [attr.aria-sort]="ariaSort('numero')">
+                  <button type="button" class="orden-col" [class.activo]="orden() === 'numero'" (click)="ordenarPor('numero')">N°<span class="material-symbols-outlined flecha-orden" [class.asc]="flechaAsc('numero')" aria-hidden="true">arrow_downward</span></button>
+                </th>
+                <th scope="col" [attr.aria-sort]="ariaSort('tipo')">
+                  <button type="button" class="orden-col" [class.activo]="orden() === 'tipo'" (click)="ordenarPor('tipo')">Tipo<span class="material-symbols-outlined flecha-orden" [class.asc]="flechaAsc('tipo')" aria-hidden="true">arrow_downward</span></button>
+                </th>
                 <th scope="col">Dirección</th>
-                <th scope="col">Estado</th>
-                <th scope="col">Prioridad</th>
-                <th scope="col">Agente</th>
-                <th scope="col">Fecha</th>
+                <th scope="col" [attr.aria-sort]="ariaSort('estado')">
+                  <button type="button" class="orden-col" [class.activo]="orden() === 'estado'" (click)="ordenarPor('estado')">Estado<span class="material-symbols-outlined flecha-orden" [class.asc]="flechaAsc('estado')" aria-hidden="true">arrow_downward</span></button>
+                </th>
+                <th scope="col" [attr.aria-sort]="ariaSort('prioridad')">
+                  <button type="button" class="orden-col" [class.activo]="orden() === 'prioridad'" (click)="ordenarPor('prioridad')">Prioridad<span class="material-symbols-outlined flecha-orden" [class.asc]="flechaAsc('prioridad')" aria-hidden="true">arrow_downward</span></button>
+                </th>
+                <th scope="col" [attr.aria-sort]="ariaSort('agente')">
+                  <button type="button" class="orden-col" [class.activo]="orden() === 'agente'" (click)="ordenarPor('agente')">Agente<span class="material-symbols-outlined flecha-orden" [class.asc]="flechaAsc('agente')" aria-hidden="true">arrow_downward</span></button>
+                </th>
+                <th scope="col" [attr.aria-sort]="ariaSort('fecha')">
+                  <button type="button" class="orden-col" [class.activo]="orden() === 'fecha'" (click)="ordenarPor('fecha')">Fecha<span class="material-symbols-outlined flecha-orden" [class.asc]="flechaAsc('fecha')" aria-hidden="true">arrow_downward</span></button>
+                </th>
                 <th scope="col">Acciones</th>
               </tr>
             </thead>
             <tbody>
-              @for (r of reclamos(); track r.numero) {
-                <tr [id]="'fila-' + r.numero" [class.activa]="filaActiva() === r.numero" [class.elegida]="estaElegido(r.numero)">
+              @for (f of filas(); track f.clave) {
+                @let r = f.reclamo;
+                <tr class="entra" [style.--i]="$index" [id]="'fila-' + r.numero" [class.activa]="filaActiva() === r.numero" [class.elegida]="estaElegido(r.numero)">
                   <td class="c-check">
-                    <input type="checkbox" [checked]="estaElegido(r.numero)" [attr.aria-label]="'Elegir el reclamo n.º ' + r.numero" (change)="alternar(r.numero)" />
+                    <input type="checkbox" [checked]="estaElegido(r.numero)" [attr.aria-label]="'Elegir el reclamo N° ' + r.numero" (change)="alternar(r.numero)" />
                   </td>
                   <td class="c-num"><b>{{ r.numero }}</b></td>
                   <td class="c-tipo"><span class="tipo"><app-icono-tipo [codigo]="r.tipo" [tamano]="22" />{{ r.tipoNombre }}</span></td>
                   <td class="c-dir">
-                    {{ r.direccion || 'Sin dirección' }}
+                    <div class="dir-texto" [attr.title]="r.direccion || null">{{ r.direccion || 'Sin dirección' }}</div>
                     @if (r.ubicacionAConfirmar) {
                       <app-etiqueta-ubicacion />
                     }
@@ -146,20 +227,20 @@
                     }
                   </td>
                   <td><app-chip-estado [estado]="r.estado" /></td>
-                  <td><app-chip-prioridad [prioridad]="r.prioridad" /></td>
+                  <td class="c-prio"><app-chip-prioridad [prioridad]="r.prioridad" /></td>
                   <td class="c-agente">{{ r.agente?.nombre || 'Sin asignar' }}</td>
                   <td class="c-fecha">{{ r.creadoEn | date: 'd/M/yyyy' }}</td>
                   <td>
                     <div class="iconos">
-                      <a class="icono" [routerLink]="['/', slug(), 'panel', 'reclamos', r.numero]" appAyuda="Ver detalle" [appAyudaDescribe]="false" [attr.aria-label]="'Ver detalle del reclamo n.º ' + r.numero">
+                      <a class="icono" [routerLink]="['/', slug(), 'panel', 'reclamos', r.numero]" appAyuda="Ver detalle" [appAyudaDescribe]="false" [attr.aria-label]="'Ver detalle del reclamo N° ' + r.numero">
                         <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
                       </a>
-                      <button type="button" class="icono" appAyuda="Cambiar estado" [appAyudaDescribe]="false" [attr.aria-label]="'Cambiar el estado del reclamo n.º ' + r.numero" (click)="abrirEstado([elegido(r)])">
+                      <button type="button" class="icono" appAyuda="Cambiar estado" [appAyudaDescribe]="false" [attr.aria-label]="'Cambiar el estado del reclamo N° ' + r.numero" (click)="abrirEstado([elegido(r)])">
                         <span class="material-symbols-outlined" aria-hidden="true">swap_horiz</span>
                       </button>
                       <button type="button" class="icono peligro" [attr.aria-disabled]="motivoSinDescarte(r) ? 'true' : null"
                         [appAyuda]="motivoSinDescarte(r) || 'Descartar'" [appAyudaDescribe]="false"
-                        [attr.aria-label]="motivoSinDescarte(r) ? 'Descartar el reclamo n.º ' + r.numero + ' (no disponible: ' + motivoSinDescarte(r)!.replace('No se puede descartar: ', '') + ')' : 'Descartar el reclamo n.º ' + r.numero" (click)="descartarFila(r)">
+                        [attr.aria-label]="motivoSinDescarte(r) ? 'Descartar el reclamo N° ' + r.numero + ' (no disponible: ' + motivoSinDescarte(r)!.replace('No se puede descartar: ', '') + ')' : 'Descartar el reclamo N° ' + r.numero" (click)="descartarFila(r)">
                         <span class="material-symbols-outlined" aria-hidden="true">block</span>
                       </button>
                     </div>
@@ -171,11 +252,12 @@
         </div>
       } @else {
         <ul class="filas">
-          @for (r of reclamos(); track r.numero) {
-            <li [id]="'fila-' + r.numero" [class.activa]="filaActiva() === r.numero" [attr.aria-current]="filaActiva() === r.numero ? 'true' : null">
+          @for (f of filas(); track f.clave) {
+            @let r = f.reclamo;
+            <li class="entra" [style.--i]="$index" [id]="'fila-' + r.numero" [class.activa]="filaActiva() === r.numero" [attr.aria-current]="filaActiva() === r.numero ? 'true' : null">
               <div class="fila-datos">
                 <div class="fila-arriba">
-                  <b class="num">N.º {{ r.numero }}</b>
+                  <b class="num">N° {{ r.numero }}</b>
                   <app-chip-estado [estado]="r.estado" />
                   <app-chip-prioridad [prioridad]="r.prioridad" />
                 </div>
@@ -189,7 +271,7 @@
                   <span class="meta">{{ d }}</span>
                 }
               </div>
-              <a class="icono" [routerLink]="['/', slug(), 'panel', 'reclamos', r.numero]" appAyuda="Ver detalle" [appAyudaDescribe]="false" [attr.aria-label]="'Ver detalle del reclamo n.º ' + r.numero">
+              <a class="icono" [routerLink]="['/', slug(), 'panel', 'reclamos', r.numero]" appAyuda="Ver detalle" [appAyudaDescribe]="false" [attr.aria-label]="'Ver detalle del reclamo N° ' + r.numero">
                 <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
               </a>
             </li>
@@ -197,13 +279,28 @@
         </ul>
       }
 
-      @if (totalPaginas() > 1) {
-        <nav class="paginas" aria-label="Páginas de reclamos">
-          <button type="button" class="btn sec chico" [disabled]="pagina() === 0" (click)="irAPagina(pagina() - 1)">Anterior</button>
-          <span aria-live="polite">Página {{ pagina() + 1 }} de {{ totalPaginas() }}</span>
-          <button type="button" class="btn sec chico" [disabled]="pagina() + 1 >= totalPaginas()" (click)="irAPagina(pagina() + 1)">Siguiente</button>
-        </nav>
-      }
+      </div>
+
+      <nav class="paginas" aria-label="Páginas de reclamos">
+        <span class="por-pagina">
+          <label for="tamanio-pagina">Mostrar</label>
+          <select id="tamanio-pagina" (change)="cambiarTamanio($event)">
+            @for (t of tamanios; track t) {
+              <option [value]="t" [selected]="tamanio() === t">{{ t }}</option>
+            }
+          </select>
+        </span>
+        <!-- Los botones siempre están: sin otra página quedan atenuados, así el bloque no salta. -->
+        <div class="grupo-paginas">
+          <button type="button" class="btn sec chico" [disabled]="pagina() === 0" (click)="irAPagina(pagina() - 1)">
+            <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>Anterior
+          </button>
+          <span class="pagina-actual" aria-live="polite">Página <b>{{ pagina() + 1 }}</b> de {{ totalPaginas() }}</span>
+          <button type="button" class="btn sec chico" [disabled]="pagina() + 1 >= totalPaginas()" (click)="irAPagina(pagina() + 1)">
+            Siguiente<span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+          </button>
+        </div>
+      </nav>
     }
   </section>
 
@@ -222,7 +319,7 @@
           </div>
         }
         @if (sinUbicar() > 0) {
-          <div class="aviso alerta" role="status">
+          <div class="aviso alerta solo-angosto" role="status">
             <span class="texto-aviso">{{ textoSinUbicar() }}</span>
             <a class="enlace-lista" [routerLink]="[]" [queryParams]="paramsListaSinUbicar()">Ver en la lista</a>
           </div>

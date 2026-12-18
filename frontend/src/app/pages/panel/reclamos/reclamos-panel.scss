@@ -2,12 +2,31 @@
 
 .enc { display: flex; justify-content: space-between; align-items: center; gap: 12px 16px; flex-wrap: wrap; }
 
-// Las dos vistas: el activo va relleno (aria-pressed).
-.vistas { display: inline-flex; border: 2px solid var(--p); border-radius: 14px; overflow: hidden; }
+// Las dos vistas: el activo va relleno (aria-pressed). El relleno es un indicador que se desliza de un botón al otro (los dos
+// botones miden lo mismo, así que alcanza con moverlo el 100% de su ancho). Solo transform: se puede interrumpir a mitad de camino.
+.vistas {
+  --salida: cubic-bezier(0.23, 1, 0.32, 1);
+  position: relative; isolation: isolate; display: inline-grid; grid-template-columns: 1fr 1fr; border: 2px solid var(--p); border-radius: 14px; overflow: hidden; background: #fff;
+  &::before {
+    content: ''; position: absolute; z-index: -1; inset: 0 50% 0 0; background: var(--p); transform: translateX(0);
+    transition: transform 210ms var(--salida);
+  }
+  &.es-lista::before { transform: translateX(100%); }
+}
 .vista {
-  min-height: 44px; padding: 0 18px; border: 0; background: #fff; color: var(--p); font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; touch-action: manipulation;
-  &.on { background: var(--p); color: #fff; }
+  min-height: 44px; padding: 0 18px; border: 0; background: transparent; color: var(--p); font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; touch-action: manipulation; user-select: none;
+  transition: color 200ms var(--salida), background-color 150ms var(--salida), transform 120ms var(--salida);
+  &.on { color: #fff; }
   &.sin-mapa { background: #e4e7eb; color: #52606d; }
+  &:active { transform: scale(0.97); }
+  // El borde redondeado del control recorta el contorno de foco: se lo mete hacia adentro.
+  &:focus-visible { outline-offset: -5px; }
+  &.on:focus-visible { outline-color: #fff; }
+}
+@media (hover: hover) and (pointer: fine) { .vista:not(.on):not(.sin-mapa):hover { background: var(--ayuda); } }
+@media (prefers-reduced-motion: reduce) {
+  .vistas::before { transition: none; }
+  .vista:active { transform: none; }
 }
 
 .aviso { align-items: center; }
@@ -17,39 +36,33 @@
   border: 0; border-radius: 12px; background: transparent; color: inherit; cursor: pointer; touch-action: manipulation;
 }
 
-// Todos los filtros en un solo renglón; en pantallas chicas pasan a una columna.
-.filtros { display: grid; grid-template-columns: minmax(170px, 1fr) minmax(220px, 2.4fr) minmax(170px, 1fr) minmax(170px, 1fr) minmax(190px, 1fr); gap: 12px; align-items: start; }
-.filtros > div { min-width: 0; }
-.f-buscar input { height: 56px; font-size: 19px; }
-.f-ubicacion { grid-column: 1 / -1; }
-.casilla-filtro { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: 17px; font-weight: 600; cursor: pointer; }
-.casilla-filtro input { width: 24px; height: 24px; flex: none; accent-color: var(--p); }
-.enlace-lista { flex: none; font-weight: 700; color: var(--p); text-decoration: underline; padding: 8px 4px; }
-.ayuda-c { margin-top: 6px; font-size: 15px; color: var(--sub); }
-@media (max-width: 900px) { .filtros { grid-template-columns: 1fr 1fr; } .f-buscar { grid-column: 1 / -1; order: -1; } }
-@media (max-width: 520px) { .filtros { grid-template-columns: 1fr; } }
-
-// El lugar de la barra está siempre reservado: al elegir un reclamo la barra aparece encima de ese lugar y la tabla
-// no se mueve (si hacía falta más alto, se superpone a las filas en vez de empujarlas).
-.reserva-barra { position: relative; min-height: 64px; }
+// La barra de acciones solo existe mientras haya reclamos elegidos: sin selección no deja ningún hueco entre los filtros y la tabla.
 .barra-acciones {
   display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 10px 14px; border: 2px solid var(--p); border-radius: 14px; background: var(--ayuda);
-  position: absolute; top: 0; left: 0; right: 0; z-index: 5; box-shadow: 0 4px 14px rgb(0 0 0 / 14%);
 }
 .aplican { flex: 1 1 100%; font-size: 16px; color: var(--tinta); }
 
 // Lista y mapa lado a lado; en pantallas angostas, una debajo de la otra.
-.cuerpo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.cuerpo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; isolation: isolate; }
 .cuerpo.con-mapa { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
-@media (max-width: 1000px) { .cuerpo.con-mapa { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1023px) { .cuerpo.con-mapa { grid-template-columns: minmax(0, 1fr); } }
 .lista, .mapa { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 // En angosto el mapa tiene alto fijo. En escritorio el componente mide lo que hay arriba y pisa --alto-mapa en línea
 // (entra justo bajo los filtros, mínimo 480px); este valor es el de respaldo hasta que mide. Queda fijo al bajar.
 .mapa { --alto-mapa: 560px; position: sticky; top: 8px; }
-@media (min-width: 1001px) { .mapa { --alto-mapa: max(480px, calc(100dvh - 112px)); } }
-@media (max-width: 1000px) { .mapa { position: static; } }
+@media (min-width: 1024px) { .mapa { --alto-mapa: max(480px, calc(100dvh - 112px)); } }
+@media (max-width: 1023px) { .mapa { position: static; } }
 
-.cantidad { color: var(--sub); font-size: 16px; }
+.lista-scroll { display: flex; flex-direction: column; gap: 12px; }
+.pagina-actual { font-size: 16px; color: var(--sub); white-space: nowrap; b { color: var(--tinta); } }
+.por-pagina { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; }
+.por-pagina select { width: auto; height: 40px; min-height: 40px; padding: 0 10px; font-size: 16px; }
+
+// Cada página entra con un fade corto y un desplazamiento de 4px; las primeras 6 filas se escalonan 25 ms, el resto sin demora.
+// Es una animación de entrada: corre cuando las filas se crean (al cambiar de página o de filtros), no al elegir una.
+@keyframes entra { from { opacity: 0; transform: translateY(4px); } }
+.entra { animation: entra 160ms cubic-bezier(0.23, 1, 0.32, 1) backwards; animation-delay: calc(min(var(--i, 0), 5) * 25ms); }
+@media (prefers-reduced-motion: reduce) { @keyframes entra { from { opacity: 0; } } }
 .estado-vacio { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 20px; border: 2px dashed #cbd2d9; border-radius: 16px; background: #fff; }
 
 .tarjeta { background: #fff; border: 2px solid #cbd2d9; border-radius: 16px; overflow-x: auto; }
@@ -62,6 +75,12 @@ td small { display: block; color: var(--sub); font-size: 15px; margin-top: 2px; 
 .c-num { white-space: nowrap; }
 .c-tipo { min-width: 150px; }
 .c-dir { min-width: 160px; overflow-wrap: anywhere; }
+// La dirección se corta a 2 líneas (el texto entero va en el title) y el ancho se acota: así una dirección de 300 caracteres no estira la tabla
+// y las filas quedan parejas. La etiqueta de ubicación y "Duplicado de N° …" quedan debajo, cada uno en su línea.
+.dir-texto { max-width: 340px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.c-dir small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 340px; }
+// La prioridad se mide por su contenido (la etiqueta, con "Sugerida", va en una sola línea).
+.c-prio { width: 1%; white-space: nowrap; }
 .c-dir app-etiqueta-ubicacion { display: flex; margin-top: 4px; }
 .c-agente { min-width: 120px; overflow-wrap: anywhere; }
 .c-fecha { white-space: nowrap; }
@@ -80,10 +99,56 @@ tr.activa td { box-shadow: inset 0 2px 0 var(--p), inset 0 -2px 0 var(--p); }
 .dir { overflow-wrap: anywhere; }
 .meta { font-size: 15px; color: var(--sub); overflow-wrap: anywhere; }
 
-.paginas { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; padding: 4px 0; }
+// "Mostrar" a la izquierda; Anterior, la página y Siguiente agrupados a la derecha. Botones y selector del mismo alto (40px).
+.paginas { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; padding: 4px 0; flex: none; }
+.grupo-paginas { display: inline-flex; align-items: center; gap: 12px; margin-left: auto; }
+.paginas .btn {
+  min-height: 40px; padding: 0 12px; gap: 2px; transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1), opacity 150ms ease;
+  &:disabled { opacity: 0.45; }
+  .material-symbols-outlined { font-size: 22px; }
+}
 
 .btn.texto { background: transparent; color: var(--p); text-decoration: underline; }
 
 @media (max-width: 700px) {
   th, td { padding: 10px; }
+}
+
+// En escritorio estos dos avisos están en la campanita de la barra; en el celular siguen acá.
+@media (min-width: 1024px) { .aviso.solo-angosto { display: none !important; } }
+
+// Pantalla de compu con alto suficiente: la página del panel no scrollea. Arriba quedan fijos la cabecera, el aviso y los filtros;
+// la lista scrollea sola y la paginación queda debajo. El alto del panel (--alto-panel) lo pone el componente al medir.
+// Con menos de 600px de alto no entra una lista útil: ahí la página scrollea como siempre.
+// El mismo criterio está en PANTALLA_FIJA (reclamos-panel.ts).
+@media (min-width: 1024px) and (min-height: 600px) {
+  // position: relative en el panel, la zona de lista y el mapa: los textos solo para lectores de pantalla de los chips son
+  // position: absolute; sin un ancestro posicionado quedaban fuera del recorte (overflow) y estiraban el documento entero.
+  :host { position: relative; height: var(--alto-panel, calc(100dvh - 160px)); overflow: hidden; }
+  :host > * { flex: none; }
+  .cuerpo { flex: 1 1 0; min-height: 0; align-items: stretch; grid-template-rows: minmax(0, 1fr); }
+  .lista { min-height: 0; overflow: hidden; }
+  .lista-scroll {
+    position: relative; flex: 1 1 0; min-height: 0; overflow: auto; overscroll-behavior: contain;
+    &:focus-visible { outline: 3px solid var(--p); outline-offset: -3px; }
+  }
+  // El mapa ocupa todo el alto de su columna y la columna no tiene barra: solo la lista scrollea.
+  .mapa { position: relative; min-height: 0; overflow: hidden; }
+  .tarjeta { overflow: visible; }
+  th { position: sticky; top: 0; z-index: 2; border-bottom: 0; box-shadow: inset 0 -2px 0 #cbd2d9; }
+}
+
+// Pantallas bajas (notebooks): se compacta lo de arriba para que la lista tenga lugar (al menos ~250px).
+@media (min-width: 1024px) and (min-height: 600px) and (max-height: 899px) {
+  :host { gap: 8px; }
+  .enc h1 { font-size: 24px; }
+  .vista { min-height: 36px; font-size: 16px; }
+  .aviso { padding: 6px 12px; font-size: 16px; }
+  .f-buscar input, .boton-filtros, .f-orden select { height: 42px; }
+  .direccion-orden { min-height: 42px; }
+  .lupa { top: 9px; }
+  .filtros { row-gap: 6px; }
+  .f-etiquetas { min-height: 30px; }
+  .etiqueta, .quitar-todos { min-height: 30px; }
+  .lista, .mapa { gap: 8px; }
 }

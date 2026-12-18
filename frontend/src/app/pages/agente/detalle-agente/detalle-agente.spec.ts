@@ -120,7 +120,7 @@ describe('DetalleAgente', () => {
     it('mostrarTipoDescripcionDireccionReferenciaYFecha', () => {
       const f = crear();
 
-      expect(el(f).querySelector('h1')?.textContent).toContain('Reclamo n.º 12');
+      expect(el(f).querySelector('h1')?.textContent).toContain('Reclamo N° 12');
       expect(el(f).querySelector('app-chip-estado')?.textContent?.trim()).toBe('Asignado');
       expect(texto(f)).toContain('Bache o calle rota');
       expect(texto(f)).toContain('Hay un pozo grande frente a la panadería.');
@@ -194,7 +194,7 @@ describe('DetalleAgente', () => {
       http.expectOne(URL_DETALLE).flush(reclamo());
       f.detectChanges();
 
-      expect(el(f).querySelector('h1')?.textContent).toContain('Reclamo n.º 12');
+      expect(el(f).querySelector('h1')?.textContent).toContain('Reclamo N° 12');
     });
   });
 

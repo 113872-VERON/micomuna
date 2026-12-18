@@ -20,6 +20,19 @@ export function mensajeDePrioridad(e: unknown, codigo: string | undefined): stri
   }
 }
 
+// Lo que explica el ícono "i" al lado del título "Prioridad", según de dónde viene la prioridad. Lo que el usuario
+// necesita ver sí o sí (quién la fijó y cuándo) queda visible en la tarjeta, no acá.
+export function ayudaDePrioridad(prioridad: PrioridadPanelDto | null | undefined): string {
+  switch ((prioridad ?? SIN_PRIORIDAD).origen) {
+    case 'PERSONAL':
+      return 'La prioridad la fijó el personal de la comuna. Si elegís otra abajo, la cambiás.';
+    case 'IA':
+      return 'Es la prioridad que sugirió la IA y todavía nadie la fijó. Si la elegís abajo, la confirmás.';
+    default:
+      return 'Todavía no tiene prioridad: la IA no sugirió una y nadie la fijó.';
+  }
+}
+
 // La prioridad del reclamo y el control para fijarla (MC-27). La IA solo sugiere: mientras nadie la fija se usa la
 // sugerida, y elegirla la confirma. Con el reclamo cerrado se ve, sin poder cambiarla.
 @Component({

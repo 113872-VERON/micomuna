@@ -192,8 +192,8 @@ class CambiosEnLoteTopeTests {
 		assertThat(estadoDe(1)).isEqualTo("ASIGNADO");
 		assertThat(filasDeHistorial(1)).isEqualTo(1);
 		for (int numero = 2; numero <= 4; numero++) {
-			assertThat(estadoDe(numero)).as("n.º " + numero).isEqualTo("RECIBIDO");
-			assertThat(filasDeHistorial(numero)).as("historial del n.º " + numero).isZero();
+			assertThat(estadoDe(numero)).as("N° " + numero).isEqualTo("RECIBIDO");
+			assertThat(filasDeHistorial(numero)).as("historial del N° " + numero).isZero();
 		}
 
 		// Con el bloqueo ya liberado, reintentar los tres funciona: no quedó ningún bloqueo colgado.

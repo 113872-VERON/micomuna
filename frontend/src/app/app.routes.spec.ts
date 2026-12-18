@@ -1,3 +1,4 @@
+import { AvisosPanelService } from './panel/avisos-panel.service';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -22,6 +23,8 @@ describe('Rutas de la aplicación', () => {
         provideRouter(routes, withComponentInputBinding(), withRouterConfig({ paramsInheritanceStrategy: 'always' })),
         provideHttpClient(),
         provideHttpClientTesting(),
+        // La campanita del panel pide sus propios datos: acá no, para no mezclar las llamadas de lo que se prueba.
+        { provide: AvisosPanelService, useValue: { cargar: () => undefined, limpiar: () => undefined, pendientes: () => [] } },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -184,7 +187,7 @@ describe('Rutas de la aplicación', () => {
       entrar('ADMIN_COMUNA');
       const navegacion = harness.navigateByUrl('/salsipuedes-cordoba/panel/usuarios');
       await vi.waitFor(() => http.expectOne('/api/comunas/salsipuedes-cordoba').flush(comuna));
-      await vi.waitFor(() => http.expectOne('/api/usuarios').flush([]));
+      await vi.waitFor(() => http.expectOne((r) => r.url === '/api/usuarios').flush({ usuarios: [], pagina: 0, tamanio: 25, total: 0, porEstado: { ACTIVO: 0, INACTIVO: 0, PENDIENTE: 0 }, porRol: { VECINO: 0, ADMINISTRATIVO: 0, AGENTE: 0, ADMIN_COMUNA: 0 } }));
       await navegacion;
       harness.detectChanges();
 

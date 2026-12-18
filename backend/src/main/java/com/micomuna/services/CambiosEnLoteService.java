@@ -122,24 +122,24 @@ public class CambiosEnLoteService {
 				transaccion.executeWithoutResult(estado -> cambios.cambiar(numero, cambio, idUsuario));
 				aplicados.add(numero);
 			} catch (RecursoNoEncontradoException e) {
-				omitidos.add(omitido(numero, CodigoOmitido.NO_ENCONTRADO, "No encontramos el n.º " + numero + "."));
+				omitidos.add(omitido(numero, CodigoOmitido.NO_ENCONTRADO, "No encontramos el N° " + numero + "."));
 			} catch (TransicionInvalidaException e) {
 				omitidos.add(porTransicion(numero, e, esDescarte, cambio));
 			} catch (UbicacionAConfirmarException e) {
 				omitidos.add(omitido(numero, CodigoOmitido.UBICACION_A_CONFIRMAR,
-						"Ubicá el reclamo en el mapa para poder asignarlo (n.º " + numero + ")."));
+						"Ubicá el reclamo en el mapa para poder asignarlo (N° " + numero + ")."));
 			} catch (PessimisticLockingFailureException | LockTimeoutException | PessimisticLockException
 					| TransactionTimedOutException | QueryTimeoutException e) {
 				omitidos.add(omitido(numero, CodigoOmitido.CONFLICTO,
-						"El n.º " + numero + " lo está cambiando otra persona. Probá de nuevo en unos segundos."));
+						"El N° " + numero + " lo está cambiando otra persona. Probá de nuevo en unos segundos."));
 			} catch (PeticionInvalidaException e) {
 				// El agente o el original eran válidos al empezar y dejaron de serlo (otra persona los cambió).
 				omitidos.add(porDatosInvalidos(numero, e));
 			} catch (DataAccessException e) {
-				log.error("Falló el acceso a datos al cambiar el n.º {} en un lote", numero, e);
+				log.error("Falló el acceso a datos al cambiar el N° {} en un lote", numero, e);
 				omitidos.add(error(numero));
 			} catch (RuntimeException e) {
-				log.error("Error inesperado al cambiar el n.º {} en un lote", numero, e);
+				log.error("Error inesperado al cambiar el N° {} en un lote", numero, e);
 				omitidos.add(error(numero));
 			}
 		}
@@ -149,23 +149,23 @@ public class CambiosEnLoteService {
 	private static OmitidoDto porDatosInvalidos(Integer numero, PeticionInvalidaException e) {
 		return switch (e.getCodigo()) {
 			case "AGENTE_INVALIDO" -> omitido(numero, CodigoOmitido.AGENTE_INVALIDO,
-					"No se pudo asignar el n.º " + numero + ": el agente ya no está disponible.");
+					"No se pudo asignar el N° " + numero + ": el agente ya no está disponible.");
 			case "ORIGINAL_INVALIDO" -> omitido(numero, CodigoOmitido.ORIGINAL_INVALIDO,
-					"No se pudo descartar el n.º " + numero + ": el reclamo original ya no es válido.");
+					"No se pudo descartar el N° " + numero + ": el reclamo original ya no es válido.");
 			default -> error(numero);
 		};
 	}
 
 	private static OmitidoDto error(Integer numero) {
 		return omitido(numero, CodigoOmitido.ERROR,
-				"No se pudo cambiar el n.º " + numero + " por un problema inesperado. Probá de nuevo.");
+				"No se pudo cambiar el N° " + numero + " por un problema inesperado. Probá de nuevo.");
 	}
 
 	private OmitidoDto porTransicion(Integer numero, TransicionInvalidaException e, boolean esDescarte,
 			CambioDeEstado cambio) {
 		EstadoReclamo desde = e.getDesde();
 		if (esDescarte && (desde == EstadoReclamo.RESUELTO || desde == EstadoReclamo.DESCARTADO)) {
-			return omitido(numero, CodigoOmitido.YA_CERRADO, "El n.º " + numero + " ya está cerrado.");
+			return omitido(numero, CodigoOmitido.YA_CERRADO, "El N° " + numero + " ya está cerrado.");
 		}
 		if (desde == e.getHacia()) {
 			// Asignar a otro agente un reclamo que ya está asignado: se dice a quién (reasignar se hace desde el detalle del reclamo, MC-19).
@@ -173,13 +173,13 @@ public class CambiosEnLoteService {
 				Usuario actual = reclamos.agenteDe(comunaActual.id(), numero).orElse(null);
 				if (actual != null && !actual.getId().equals(cambio.idAgente())) {
 					return omitido(numero, CodigoOmitido.YA_ESTABA_EN_ESE_ESTADO,
-							"El n.º " + numero + " ya está asignado a " + actual.getNombre() + ".");
+							"El N° " + numero + " ya está asignado a " + actual.getNombre() + ".");
 				}
 			}
 			return omitido(numero, CodigoOmitido.YA_ESTABA_EN_ESE_ESTADO,
-					"El n.º " + numero + " ya estaba en ese estado.");
+					"El N° " + numero + " ya estaba en ese estado.");
 		}
-		return omitido(numero, CodigoOmitido.TRANSICION_INVALIDA, "El n.º " + numero + " no puede pasar de «"
+		return omitido(numero, CodigoOmitido.TRANSICION_INVALIDA, "El N° " + numero + " no puede pasar de «"
 				+ nombre(desde) + "» a «" + nombre(e.getHacia()) + "».");
 	}
 

@@ -68,7 +68,7 @@
                 <li>
                   <a class="tarjeta" [routerLink]="['/', slug(), 'agente', 'reclamos', t.reclamo.numero]">
                     <span class="fila">
-                      <b class="n">Reclamo n.º {{ t.reclamo.numero }}</b>
+                      <b class="n">Reclamo N° {{ t.reclamo.numero }}</b>
                       <app-chip-estado [estado]="t.reclamo.estado" />
                     </span>
                     <app-chip-prioridad class="prioridad" [prioridad]="t.reclamo.prioridad" />

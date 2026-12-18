@@ -3,8 +3,6 @@ import { Router, provideRouter } from '@angular/router';
 import { AuthService } from '../../auth/auth.service';
 import { MenuUsuario } from './menu-usuario';
 
-const itemsDelMenu = () => Array.from(document.querySelectorAll<HTMLElement>('[role="menuitem"]'));
-
 describe('MenuUsuario', () => {
   let fixture: ComponentFixture<MenuUsuario>;
   let router: Router;
@@ -26,12 +24,18 @@ describe('MenuUsuario', () => {
 
   afterEach(() => vi.restoreAllMocks());
 
-  const disparador = () => (fixture.nativeElement as HTMLElement).querySelector('button.disparador') as HTMLButtonElement;
+  const raiz = () => fixture.nativeElement as HTMLElement;
+  const disparador = () => raiz().querySelector('button.disparador') as HTMLButtonElement;
+  const items = () => Array.from(raiz().querySelectorAll<HTMLElement>('[role="menuitem"]'));
+  const tecla = (key: string) => {
+    (document.activeElement ?? raiz()).dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    fixture.detectChanges();
+  };
 
   async function abrir(): Promise<void> {
     disparador().click();
     fixture.detectChanges();
-    await vi.waitFor(() => expect(itemsDelMenu().length).toBe(3));
+    await vi.waitFor(() => expect(items().length).toBe(3));
   }
 
   it('muestraElAvatarElNombreYElRolEnElBoton', () => {
@@ -43,35 +47,70 @@ describe('MenuUsuario', () => {
     expect(disparador().getAttribute('aria-expanded')).toBe('false');
   });
 
-  it('alTocarloAbreUnMenuConMisDatosCambiarContrasenaYSalir', async () => {
+  it('alTocarloAbreUnDesplegableConEncabezadoMisDatosCambiarContrasenaYSalir', async () => {
     await abrir();
 
     expect(disparador().getAttribute('aria-expanded')).toBe('true');
-    expect(itemsDelMenu().map((i) => i.textContent?.replace(/^\s*(person|lock|logout)/, '').replace(/\s+/g, ' ').trim())).toEqual(['Mis datos', 'Cambiar contraseña', 'Salir']);
+    const panel = raiz().querySelector('.desplegable') as HTMLElement;
+    expect(panel.getAttribute('role')).toBe('menu');
+    expect(panel.querySelector('.cabecera')?.textContent).toContain('Sergio Vera');
+    expect(panel.querySelector('.cabecera')?.textContent).toContain('Administrador');
+    expect(items().map((i) => i.querySelector('.texto')?.textContent?.trim())).toEqual(['Mis datos', 'Cambiar contraseña', 'Salir']);
+    expect(items().map((i) => i.querySelector('.material-symbols-outlined')?.textContent?.trim())).toEqual(['person', 'lock', 'logout']);
+  });
+
+  it('salirVaSeparadoAlFinalConTonoDeAdvertencia', async () => {
+    await abrir();
+
+    const salir = items()[2];
+    expect(salir.classList.contains('salir')).toBe(true);
+    expect(salir.closest('.pie')).not.toBeNull();
+    expect(items()[0].closest('.pie')).toBeNull();
   });
 
   it('losEnlacesLlevanALasPantallasDeLaZona', async () => {
     await abrir();
 
-    const hrefs = itemsDelMenu().map((i) => i.getAttribute('href'));
-    expect(hrefs).toEqual(['/salsipuedes-cordoba/panel/mi-cuenta', '/salsipuedes-cordoba/panel/cambiar-clave', null]);
+    expect(items().map((i) => i.getAttribute('href'))).toEqual(['/salsipuedes-cordoba/panel/mi-cuenta', '/salsipuedes-cordoba/panel/cambiar-clave', null]);
+  });
+
+  it('alAbrirElFocoVaALaPrimeraOpcionYLasFlechasLoMueven', async () => {
+    await abrir();
+    await vi.waitFor(() => expect(document.activeElement).toBe(items()[0]));
+
+    tecla('ArrowDown');
+    expect(document.activeElement).toBe(items()[1]);
+    tecla('End');
+    expect(document.activeElement).toBe(items()[2]);
+    tecla('ArrowDown');
+    expect(document.activeElement).toBe(items()[0]);
+    tecla('ArrowUp');
+    expect(document.activeElement).toBe(items()[2]);
   });
 
   it('seCierraConEscapeYElFocoVuelveAlBoton', async () => {
     await abrir();
 
-    document.querySelector('.mat-mdc-menu-panel')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }));
-    fixture.detectChanges();
-    await vi.waitFor(() => expect(itemsDelMenu().length).toBe(0));
+    tecla('Escape');
+    await vi.waitFor(() => expect(items().length).toBe(0));
 
     expect(disparador().getAttribute('aria-expanded')).toBe('false');
     expect(document.activeElement).toBe(disparador());
   });
 
+  it('unClicAfueraLoCierra', async () => {
+    await abrir();
+
+    document.body.click();
+    fixture.detectChanges();
+    await vi.waitFor(() => expect(items().length).toBe(0));
+    expect(disparador().getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('salirCierraLaSesionYVaAlLogin', async () => {
     await abrir();
 
-    itemsDelMenu().find((i) => i.textContent?.includes('Salir'))!.click();
+    items().find((i) => i.textContent?.includes('Salir'))!.click();
 
     expect(TestBed.inject(AuthService).estaAutenticado()).toBe(false);
     expect(router.navigateByUrl).toHaveBeenCalledWith('/salsipuedes-cordoba/login');

@@ -1,7 +1,5 @@
 package com.micomuna.controllers;
 
-import java.util.List;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -11,11 +9,13 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.micomuna.dtos.ActualizarUsuarioRequest;
 import com.micomuna.dtos.CrearUsuarioRequest;
+import com.micomuna.dtos.PaginaUsuariosDto;
 import com.micomuna.dtos.UsuarioComunaDto;
 import com.micomuna.dtos.UsuarioCreadoDto;
 import com.micomuna.security.UsuarioAutenticado;
@@ -23,10 +23,14 @@ import com.micomuna.services.UsuarioComunaService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 
 // Solo el administrador de la comuna. La comuna con la que se trabaja sale siempre del token (ComunaActual).
@@ -40,10 +44,19 @@ public class UsuarioController {
 
 	private final UsuarioComunaService usuarioService;
 
-	@Operation(operationId = "listarUsuarios", summary = "Listar los usuarios de mi comuna", description = "Solo el administrador de la comuna. Devuelve todos los usuarios de la comuna del token (vecinos y personal), ordenados por nombre. La comuna sale siempre del token, nunca de un parámetro.")
+	@Operation(operationId = "listarUsuarios", summary = "Listar los usuarios de mi comuna", description = "Solo el administrador de la comuna. Devuelve una página de los usuarios de la comuna del token (vecinos y personal), con filtros y orden. Trae también las cantidades por estado y por rol, con los demás filtros aplicados, para las insignias de los filtros. La comuna sale siempre del token, nunca de un parámetro. Un valor inválido en cualquier parámetro es un 400 (VALIDACION).")
+	@ApiResponse(responseCode = "200", description = "OK", content = @Content(schema = @Schema(implementation = PaginaUsuariosDto.class)))
+	@ApiResponse(responseCode = "400", description = "Algún parámetro es inválido (VALIDACION)")
 	@GetMapping
-	public List<UsuarioComunaDto> listar() {
-		return usuarioService.listar();
+	public PaginaUsuariosDto listar(
+			@Parameter(description = "Texto de 2 a 100 caracteres: busca en el nombre y en el correo, sin distinguir mayúsculas ni tildes") @RequestParam(required = false) String buscar,
+			@Parameter(description = "Rol del usuario", schema = @Schema(allowableValues = { "VECINO", "ADMINISTRATIVO", "AGENTE", "ADMIN_COMUNA" })) @RequestParam(required = false) String rol,
+			@Parameter(description = "PENDIENTE: todavía no eligió su contraseña. INACTIVO: desactivado (tiene prioridad sobre PENDIENTE). ACTIVO: el resto", schema = @Schema(allowableValues = { "ACTIVO", "INACTIVO", "PENDIENTE" })) @RequestParam(required = false) String estado,
+			@Parameter(description = "nombre (predeterminado), correo, rol (VECINO, AGENTE, ADMINISTRATIVO, ADMIN_COMUNA con asc), estado (ACTIVO, PENDIENTE, INACTIVO con asc) o creadoEn. A igual valor, desempata por nombre y después por id", schema = @Schema(allowableValues = { "nombre", "correo", "rol", "estado", "creadoEn" }, defaultValue = "nombre")) @RequestParam(defaultValue = "nombre") String orden,
+			@Parameter(description = "asc (predeterminado) o desc", schema = @Schema(allowableValues = { "asc", "desc" }, defaultValue = "asc")) @RequestParam(defaultValue = "asc") String direccion,
+			@RequestParam(defaultValue = "0") @Min(0) @Max(1000) int pagina,
+			@RequestParam(defaultValue = "25") @Min(1) @Max(100) int tamanio) {
+		return usuarioService.listar(buscar, rol, estado, orden, direccion, pagina, tamanio);
 	}
 
 	@Operation(operationId = "crearUsuario", summary = "Dar de alta a una persona del personal", description = "Solo el administrador de la comuna. Crea al usuario en la comuna del token, sin contraseña (queda PENDIENTE), y le manda una invitación por correo para que elija la suya. Los vecinos no se dan de alta por acá: se registran solos. Si el correo no sale, el usuario igual queda creado y la respuesta trae invitacionEnviada = false.")

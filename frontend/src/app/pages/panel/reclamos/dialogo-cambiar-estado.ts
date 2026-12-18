@@ -111,9 +111,9 @@ export class DialogoCambiarEstado {
   protected readonly quien = computed(() => {
     const lista = this.reclamos();
     if (lista.length === 1) {
-      return `Reclamo n.º ${lista[0].numero} (ahora: ${NOMBRE_ESTADO[lista[0].estado]})`;
+      return `Reclamo N° ${lista[0].numero} (ahora: ${NOMBRE_ESTADO[lista[0].estado]})`;
     }
-    return `${lista.length} reclamos: ${lista.map((r) => `n.º ${r.numero}`).join(', ')}`;
+    return `${lista.length} reclamos: ${lista.map((r) => `N° ${r.numero}`).join(', ')}`;
   });
   protected readonly errorEstado = computed(() => (this.intentado() && !this.estado() ? 'Elegí el estado nuevo.' : null));
   protected readonly errorAgente = computed(() =>

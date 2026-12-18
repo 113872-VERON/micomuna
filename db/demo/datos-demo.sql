@@ -75,13 +75,13 @@ DECLARE
 
     -- Alta del reclamo: queda RECIBIDO y con la primera fila del historial (como hace el backend).
     PROCEDURE nuevo_reclamo(p_num NUMBER, p_dias NUMBER, p_tipo VARCHAR2, p_vecino NUMBER, p_desc VARCHAR2,
-                            p_lat NUMBER, p_lng NUMBER, p_dir VARCHAR2) IS
+                            p_lat NUMBER, p_lng NUMBER, p_dir VARCHAR2, p_ref VARCHAR2 DEFAULT NULL) IS
         v_id NUMBER;
     BEGIN
         INSERT INTO reclamo (id_comuna, numero, id_vecino, id_tipo, descripcion, estado, latitud, longitud,
-                             direccion, creado_en, actualizado_en)
+                             direccion, referencia, creado_en, actualizado_en)
         VALUES (v_comuna, p_num, p_vecino, (SELECT id FROM tipo_reclamo WHERE codigo = p_tipo), p_desc, 'RECIBIDO',
-                p_lat, p_lng, p_dir, (v_ahora - NUMTODSINTERVAL(ROUND((p_dias) * 1440), 'MINUTE')), (v_ahora - NUMTODSINTERVAL(ROUND((p_dias) * 1440), 'MINUTE')))
+                p_lat, p_lng, p_dir, p_ref, (v_ahora - NUMTODSINTERVAL(ROUND((p_dias) * 1440), 'MINUTE')), (v_ahora - NUMTODSINTERVAL(ROUND((p_dias) * 1440), 'MINUTE')))
         RETURNING id INTO v_id;
         r(p_num) := v_id;
         INSERT INTO reclamo_estado (id_reclamo, estado_anterior, estado, id_usuario, cambiado_en)
@@ -535,7 +535,7 @@ BEGIN
     INSERT INTO comuna (nombre, provincia, slug, activa, color, departamento, telefono, whatsapp,
                         ultimo_numero_reclamo, limite, limite_cargado_en, creada_en, actualizada_en)
     VALUES ('Villa Demo', 'CORDOBA', 'villa-demo-cordoba', 1, 'VERDE_AZULADO', 'Calamuchita', '543546555010', '5493546555010',
-            15,
+            16,
             '{"type":"Polygon","coordinates":[[[-64.5690,-31.9720],[-64.5500,-31.9720],[-64.5500,-31.9900],[-64.5690,-31.9900],[-64.5690,-31.9720]]]}',
             (v_ahora - NUMTODSINTERVAL(ROUND((44) * 1440), 'MINUTE')), (v_ahora - NUMTODSINTERVAL(ROUND((45) * 1440), 'MINUTE')), (v_ahora - NUMTODSINTERVAL(ROUND((44) * 1440), 'MINUTE')))
     RETURNING id INTO v_comuna;
@@ -679,8 +679,15 @@ BEGIN
     foto(15, 1, 'VECINO', 'OTRO');
     ia_omitida(15, 0.8);
 
+    -- 16. SIN UBICAR (MC-75 / MC-101): el vecino no marcó el punto en el mapa, solo escribió una referencia.
+    -- RECIBIDO, sin latitud ni longitud ni dirección aproximada. Tiene sugerencia de la IA precargada.
+    nuevo_reclamo(16, 0.3, 'BACHE', v_vec3, 'Hay un pozo muy grande en el camino de tierra y ya se me enterró una rueda. No pude marcarlo en el mapa porque no tenía señal.',
+                  NULL, NULL, NULL, 'Camino de tierra de salida hacia el arroyo, unos 300 m después del puente, a la altura del corralón');
+    foto(16, 1, 'VECINO', 'BACHE');
+    ia(16, 0.3, 'BACHE', 'MEDIA', 'Pozo profundo en un camino de tierra, con riesgo para los vehículos; la ubicación es solo una referencia escrita.', 1198, 79);
+
     COMMIT;
-    DBMS_OUTPUT.PUT_LINE('Villa Demo cargada: comuna ' || v_comuna || ', 8 usuarios, 15 reclamos.');
+    DBMS_OUTPUT.PUT_LINE('Villa Demo cargada: comuna ' || v_comuna || ', 8 usuarios, 16 reclamos (uno sin ubicar).');
 END;
 /
 

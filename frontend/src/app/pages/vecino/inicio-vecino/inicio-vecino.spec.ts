@@ -86,7 +86,7 @@ describe('InicioVecino', () => {
       f.detectChanges();
 
       const ultimo = el(f).querySelector('.ultimo') as HTMLElement;
-      expect(ultimo.textContent).toContain('Reclamo n.º 12');
+      expect(ultimo.textContent).toContain('Reclamo N° 12');
       expect(ultimo.textContent).toContain('Bache o calle rota');
       expect(ultimo.textContent).toContain('Av. San Martín 120');
       expect(ultimo.querySelector('app-foto-reclamo img')?.getAttribute('src')).toBe('blob:foto');
@@ -120,14 +120,14 @@ describe('InicioVecino', () => {
 
       const tarjetas = Array.from(el(f).querySelectorAll<HTMLAnchorElement>('a.tarjeta'));
       expect(tarjetas.length).toBe(2);
-      expect(tarjetas[0].textContent).toContain('Reclamo n.º 9');
+      expect(tarjetas[0].textContent).toContain('Reclamo N° 9');
       expect(tarjetas[0].textContent).toContain('Resuelto');
       expect(tarjetas[0].textContent).toContain('03/11/2026 14:05');
       expect(tarjetas[0].getAttribute('href')).toBe('/salsipuedes-cordoba/reclamos/9');
       expect(tarjetas[1].textContent).toContain('Descartado');
       expect(tarjetas[1].textContent).toContain('Luz quemada');
       // El último no se repite entre los demás.
-      expect(tarjetas.some((t) => t.textContent?.includes('n.º 12'))).toBe(false);
+      expect(tarjetas.some((t) => t.textContent?.includes('N° 12'))).toBe(false);
     });
 
     it('tieneElBotonDestacadoParaReportarUnProblema', () => {
@@ -150,7 +150,7 @@ describe('InicioVecino', () => {
       // El 11 se corrió de página porque el vecino reportó otro: no tiene que aparecer dos veces.
       listaPedida(1).flush(pagina([resumen(11), resumen(10)], 4, 1));
       f.detectChanges();
-      expect(Array.from(el(f).querySelectorAll('a.tarjeta')).map((a) => a.textContent?.match(/n\.º (\d+)/)?.[1])).toEqual(['11', '10']);
+      expect(Array.from(el(f).querySelectorAll('a.tarjeta')).map((a) => a.textContent?.match(/N° (\d+)/)?.[1])).toEqual(['11', '10']);
 
       botonVerMas(f)?.click();
       listaPedida(2).flush(pagina([resumen(8)], 4, 2));
@@ -217,7 +217,7 @@ describe('InicioVecino', () => {
           estado: 'DESCARTADO',
           descarte: {
             motivo: 'DUPLICADO',
-            observacion: 'Duplicado del n.º 7',
+            observacion: 'Duplicado del N° 7',
             estadoOriginal: 'EN_REPARACION',
             historialOriginal: [
               { estado: 'RECIBIDO', fecha: '2026-11-03T14:05:00' },
@@ -236,7 +236,7 @@ describe('InicioVecino', () => {
       expect(caja.querySelectorAll('.pasos li').length).toBe(4);
       expect(texto).toContain('Asignado 04/11/2026 09:00');
       expect(texto).toContain('Resuelto Todavía no');
-      expect(texto).not.toContain('n.º');
+      expect(texto).not.toContain('N°');
       expect(el(f).querySelector('.descartado')).toBeNull();
       expect(caja.querySelector('a')).toBeNull();
     });
@@ -374,7 +374,7 @@ describe('InicioVecino', () => {
       http.expectOne('/api/reclamos/mios/1234567').flush(detalle({ numero: 1234567 }));
       f.detectChanges();
 
-      expect(texto(f)).toContain('Reclamo n.º 1234567');
+      expect(texto(f)).toContain('Reclamo N° 1234567');
       expect(el(f).querySelector('.direccion')?.textContent).toContain('Calle Presidente');
     });
   });

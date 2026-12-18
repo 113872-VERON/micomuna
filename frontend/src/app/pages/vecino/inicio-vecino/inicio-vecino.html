@@ -16,10 +16,10 @@
         <h2 id="titulo-ultimo">Tu último reclamo</h2>
         <div class="cabeza">
           @if (u.idFotoPrincipal !== null) {
-            <app-foto-reclamo class="miniatura" [numero]="u.numero" [idFoto]="u.idFotoPrincipal" alt="Foto del reclamo n.º {{ u.numero }}" />
+            <app-foto-reclamo class="miniatura" [numero]="u.numero" [idFoto]="u.idFotoPrincipal" alt="Foto del reclamo N° {{ u.numero }}" />
           }
           <div class="datos">
-            <p class="numero">Reclamo n.º {{ u.numero }}</p>
+            <p class="numero">Reclamo N° {{ u.numero }}</p>
             <p class="tipo"><app-icono-tipo [codigo]="u.tipo" [tamano]="22" /> {{ u.tipoNombre }}</p>
             @if (u.direccion) {
               <p class="direccion">{{ u.direccion }}</p>
@@ -55,7 +55,7 @@
             <li>
               <a class="tarjeta" [routerLink]="['/', slug(), 'reclamos', r.numero]">
                 <span class="fila">
-                  <b class="n">Reclamo n.º {{ r.numero }}</b>
+                  <b class="n">Reclamo N° {{ r.numero }}</b>
                   <app-chip-estado [estado]="r.estado" />
                 </span>
                 <span class="tipo"><app-icono-tipo [codigo]="r.tipo" [tamano]="20" /> {{ r.tipoNombre }}</span>

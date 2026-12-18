@@ -1,9 +1,37 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, of, switchMap } from 'rxjs';
-import { ActualizarUsuarioRequest, CrearUsuarioRequest, UsuarioComunaDto, UsuarioCreadoDto } from '../auth/modelos';
+import {
+  ActualizarUsuarioRequest,
+  CrearUsuarioRequest,
+  EstadoUsuario,
+  RolDeComuna,
+  UsuarioComunaDto,
+  UsuarioCreadoDto,
+} from '../auth/modelos';
 
 const BASE = '/api/usuarios';
+
+// Lo que se le pide al servidor para la lista (GET /api/usuarios). `buscar` va de 2 a 100 caracteres; `pagina` empieza en 0.
+export interface ParametrosUsuarios {
+  buscar: string;
+  rol: RolDeComuna | null;
+  estado: EstadoUsuario | null;
+  orden: 'nombre' | 'correo' | 'rol' | 'estado' | 'creadoEn';
+  direccion: 'asc' | 'desc';
+  pagina: number;
+  tamanio: number;
+}
+
+// Una página de la lista, con cuántos usuarios hay de cada estado y de cada rol (para las opciones de los filtros).
+export interface PaginaUsuariosDto {
+  usuarios: UsuarioComunaDto[];
+  pagina: number;
+  tamanio: number;
+  total: number;
+  porEstado: Record<EstadoUsuario, number>;
+  porRol: Record<RolDeComuna, number>;
+}
 
 // Resultado de corregir el correo de un pendiente: el correo nuevo ya quedó guardado aunque el envío falle.
 export interface CorreoCorregido {
@@ -18,8 +46,19 @@ export interface CorreoCorregido {
 export class UsuariosService {
   private readonly http = inject(HttpClient);
 
-  listar(): Observable<UsuarioComunaDto[]> {
-    return this.http.get<UsuarioComunaDto[]>(BASE);
+  // Una página de usuarios. Los filtros, el orden y la página los resuelve el servidor; solo se mandan los que están puestos.
+  listar(p: ParametrosUsuarios): Observable<PaginaUsuariosDto> {
+    let params = new HttpParams().set('orden', p.orden).set('direccion', p.direccion).set('pagina', p.pagina).set('tamanio', p.tamanio);
+    if (p.buscar) {
+      params = params.set('buscar', p.buscar);
+    }
+    if (p.rol) {
+      params = params.set('rol', p.rol);
+    }
+    if (p.estado) {
+      params = params.set('estado', p.estado);
+    }
+    return this.http.get<PaginaUsuariosDto>(BASE, { params });
   }
 
   crear(pedido: CrearUsuarioRequest): Observable<UsuarioCreadoDto> {

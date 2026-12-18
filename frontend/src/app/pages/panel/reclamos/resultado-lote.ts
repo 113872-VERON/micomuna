@@ -52,5 +52,5 @@ export class ResultadoLote {
     }
     return n === 1 ? 'Cambió 1 reclamo:' : `Cambiaron ${n} reclamos:`;
   });
-  protected readonly aplicados = computed(() => this.resultado().aplicados.map((n) => `n.º ${n}`).join(', '));
+  protected readonly aplicados = computed(() => this.resultado().aplicados.map((n) => `N° ${n}`).join(', '));
 }

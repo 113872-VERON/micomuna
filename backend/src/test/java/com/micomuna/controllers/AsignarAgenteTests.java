@@ -437,7 +437,7 @@ class AsignarAgenteTests {
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.aplicados", contains(1)))
 				.andExpect(jsonPath("$.omitidos[0].numero").value(2))
-				.andExpect(jsonPath("$.omitidos[0].motivo").value("El n.º 2 ya está asignado a Álvaro Agente."));
+				.andExpect(jsonPath("$.omitidos[0].motivo").value("El N° 2 ya está asignado a Álvaro Agente."));
 
 		pedir(RUTA + "/1").andExpect(jsonPath("$.historial[1].agente.id").value(otroAgenteA.getId().intValue()))
 				.andExpect(jsonPath("$.historial[1].agenteAnterior").value(nullValue()));

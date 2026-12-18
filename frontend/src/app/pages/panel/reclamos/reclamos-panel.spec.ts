@@ -8,6 +8,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { AuthService } from '../../../auth/auth.service';
 import { ComunaDto } from '../../../auth/modelos';
 import { PuntoReclamoDto, ReclamoPanelDto, ResumenPanelDto } from '../../../reclamos/modelos-panel';
+import { AvisosPanelService } from '../../../panel/avisos-panel.service';
 import { MapaReclamos } from './mapa-reclamos';
 import { ALTO_MINIMO_MAPA, ReclamosPanel, altoDelMapa, textoDelAviso } from './reclamos-panel';
 
@@ -64,6 +65,8 @@ describe('Panel de reclamos', () => {
         provideRouter(RUTAS, withComponentInputBinding(), withRouterConfig({ paramsInheritanceStrategy: 'always' })),
         provideHttpClient(),
         provideHttpClientTesting(),
+        // La campanita pide sus propios datos: acá no, para no mezclar las llamadas de la pantalla.
+        { provide: AvisosPanelService, useValue: { cargar: () => undefined } },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -135,7 +138,7 @@ describe('Panel de reclamos', () => {
   }
 
   const boton = (nombre: string) =>
-    Array.from(el().querySelectorAll('button')).find((b) => b.textContent?.replace(/\s+/g, ' ').trim().startsWith(nombre)) as HTMLButtonElement;
+    Array.from(el().querySelectorAll('button')).find((b) => b.textContent?.replace(/chevron_(left|right)/g, '').replace(/\s+/g, ' ').trim().startsWith(nombre)) as HTMLButtonElement;
   const mapaFalso = () => harness.fixture.debugElement.query(By.directive(MapaFalso))?.componentInstance as MapaFalso | undefined;
 
   describe('alto del mapa en escritorio', () => {
@@ -159,13 +162,15 @@ describe('Panel de reclamos', () => {
         window.dispatchEvent(new Event('resize'));
         await esperar();
         const seccion = el().querySelector<HTMLElement>('section.mapa')!;
-        const arriba = el().querySelector('.cuerpo')!.getBoundingClientRect().top + window.scrollY;
-        expect(seccion.style.getPropertyValue('--alto-mapa')).toBe(`${altoDelMapa(window.innerHeight, arriba)}px`);
+        const altoCuerpo = el().querySelector('.cuerpo')!.getBoundingClientRect().height;
+        expect(seccion.style.getPropertyValue('--alto-mapa')).toBe(`${altoDelMapa(altoCuerpo, 0, 240, 0)}px`);
+        expect(el().querySelector<HTMLElement>('app-reclamos-panel')!.style.getPropertyValue('--alto-panel')).not.toBe('');
 
         escritorio = false;
         window.dispatchEvent(new Event('resize'));
         await esperar();
         expect(seccion.style.getPropertyValue('--alto-mapa')).toBe('');
+        expect(el().querySelector<HTMLElement>('app-reclamos-panel')!.style.getPropertyValue('--alto-panel')).toBe('');
       } finally {
         window.matchMedia = original as typeof window.matchMedia;
       }
@@ -454,6 +459,160 @@ describe('Panel de reclamos', () => {
     });
   });
 
+  describe('desplegable de filtros y etiquetas', () => {
+    const botonFiltros = () => el().querySelector('#boton-filtros') as HTMLButtonElement;
+    const panelFiltros = () => el().querySelector('#panel-filtros') as HTMLElement;
+    const etiquetas = () => Array.from(el().querySelectorAll('.lista-etiquetas .etiqueta span')).map((e) => e.textContent?.trim());
+    const quitar = (nombre: string) => el().querySelector<HTMLButtonElement>(`.etiqueta button[aria-label="Quitar el filtro ${nombre}"]`)!;
+    // Contesta lo que pide la pantalla después de cambiar un filtro (el resumen solo si hace falta).
+    const responderTodo = () => {
+      http.match((p) => p.url === '/api/panel/reclamos').forEach((m) => m.flush(pagina([])));
+      http.match((p) => p.url === '/api/panel/reclamos/resumen').forEach((m) => m.flush(RESUMEN));
+      http.match((p) => p.url === '/api/panel/reclamos/mapa').forEach((m) => m.flush({ puntos: [], recortado: false }));
+    };
+
+    it('laInsigniaCuentaEstadoTipoAgenteYUbicacionPeroNoLaBusquedaNiElOrden', async () => {
+      await abrir('?estado=RECIBIDO&tipo=LUZ&agente=4&ubicacionAConfirmar=true&buscar=luz&orden=prioridad', {}, false);
+      expect(el().querySelector('#boton-filtros .insignia')?.textContent?.trim()).toBe('4');
+      expect(botonFiltros().getAttribute('aria-label')).toBe('Filtros, 4 activos');
+    });
+
+    it('conBusquedaYOrdenSolosNoHayInsigniaYElNombreDiceNingunoActivo', async () => {
+      await abrir('?buscar=luz&orden=fecha');
+      expect(el().querySelector('#boton-filtros .insignia')).toBeNull();
+      expect(botonFiltros().getAttribute('aria-label')).toBe('Filtros, ninguno activo');
+      expect(el().querySelector('.lista-etiquetas')).toBeNull();
+    });
+
+    it('conUnFiltroElNombreDiceUnoActivo', async () => {
+      await abrir('?estado=RECIBIDO');
+      expect(botonFiltros().getAttribute('aria-label')).toBe('Filtros, 1 activo');
+    });
+
+    it('elBotonAbreYCierraElPanelYLoDeclaraParaLosLectores', async () => {
+      await abrir();
+      expect(botonFiltros().getAttribute('aria-controls')).toBe('panel-filtros');
+      expect(botonFiltros().getAttribute('aria-expanded')).toBe('false');
+      expect(panelFiltros().classList.contains('abierto')).toBe(false);
+
+      botonFiltros().click();
+      await esperar();
+      expect(botonFiltros().getAttribute('aria-expanded')).toBe('true');
+      expect(panelFiltros().classList.contains('abierto')).toBe(true);
+      expect(document.activeElement?.id).toBe('estado-opcion-0');
+
+      boton('Listo').click();
+      await esperar();
+      expect(botonFiltros().getAttribute('aria-expanded')).toBe('false');
+      expect(panelFiltros().classList.contains('abierto')).toBe(false);
+      expect(document.activeElement).toBe(botonFiltros());
+    });
+
+    it('conEscapeSeCierraYElFocoVuelveAlBoton', async () => {
+      await abrir();
+      botonFiltros().click();
+      await esperar();
+
+      (el().querySelector('#filtro-tipo') as HTMLElement).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await esperar();
+
+      expect(panelFiltros().classList.contains('abierto')).toBe(false);
+      expect(botonFiltros().getAttribute('aria-expanded')).toBe('false');
+      expect(document.activeElement).toBe(botonFiltros());
+    });
+
+    it('unClicAfueraLoCierraPeroUnoAdentroNo', async () => {
+      await abrir();
+      botonFiltros().click();
+      await esperar();
+
+      (el().querySelector('#filtro-tipo') as HTMLElement).click();
+      await esperar();
+      expect(panelFiltros().classList.contains('abierto')).toBe(true);
+
+      document.body.click();
+      await esperar();
+      expect(panelFiltros().classList.contains('abierto')).toBe(false);
+    });
+
+    it('cambiarUnFiltroAdentroActualizaLaUrlYElPanelSigueAbierto', async () => {
+      await abrir();
+      botonFiltros().click();
+      await esperar();
+
+      await cambiarSelect('filtro-tipo', 'LUZ');
+
+      expect(url()).toBe(`${BASE}?tipo=LUZ`);
+      expect(panelFiltros().classList.contains('abierto')).toBe(true);
+      responderTodo();
+    });
+
+    it('cadaFiltroPuestoApareceComoEtiqueta', async () => {
+      await abrir('?estado=RECIBIDO&tipo=BACHE&agente=4&ubicacionAConfirmar=true', {}, false);
+      expect(etiquetas()).toEqual(['Estado: Recibido', 'Tipo: Bache o calle rota', 'Agente: Marcos Díaz', 'Ubicación a confirmar']);
+    });
+
+    it('lasEtiquetasNoIncluyenLaBusquedaNiElOrden', async () => {
+      await abrir('?buscar=luz&orden=prioridad&tipo=LUZ');
+      expect(etiquetas()).toEqual(['Tipo: Luz quemada']);
+    });
+
+    it('losEnlacesDeLaCampanitaLlegaranComoEtiquetas', async () => {
+      await abrir('?estado=RECIBIDO&vista=lista', {}, false);
+      expect(etiquetas()).toEqual(['Estado: Recibido']);
+    });
+
+    it('elEnlaceDeUbicacionAConfirmarDeLaCampanitaLlegaComoEtiqueta', async () => {
+      await abrir('?ubicacionAConfirmar=true&vista=lista', {}, false);
+      expect(etiquetas()).toEqual(['Ubicación a confirmar']);
+    });
+
+    it('laXSacaSoloEseFiltroYDejaLosDemas', async () => {
+      await abrir('?estado=RECIBIDO&tipo=BACHE&agente=4');
+
+      quitar('Estado: Recibido').click();
+      await esperar();
+
+      expect(url()).toBe(`${BASE}?tipo=BACHE&agente=4`);
+      responderTodo();
+    });
+
+    it('conUnSoloFiltroNoHayQuitarFiltros', async () => {
+      await abrir('?estado=RECIBIDO');
+      expect(boton('Quitar filtros')).toBeUndefined();
+    });
+
+    it('quitarFiltrosSacaTodosLosFiltrosPeroDejaLaBusqueda', async () => {
+      await abrir('?estado=RECIBIDO&tipo=BACHE&buscar=luz&orden=prioridad');
+
+      boton('Quitar filtros').click();
+      await esperar();
+
+      expect(url()).toBe(`${BASE}?buscar=luz&orden=prioridad`);
+      responderTodo();
+    });
+
+    it('limpiarDelPanelSacaLosFiltrosYEstaApagadoSiNoHay', async () => {
+      await abrir();
+      expect(boton('Limpiar').disabled).toBe(true);
+    });
+
+    it('limpiarDelPanelSacaLosFiltros', async () => {
+      await abrir('?tipo=LUZ&agente=9');
+
+      boton('Limpiar').click();
+      await esperar();
+
+      expect(url()).toBe(BASE);
+      responderTodo();
+    });
+
+    it('laCantidadSeVeEnLaFilaDeEtiquetasConYSinFiltros', async () => {
+      await abrir('?tipo=LUZ', { reclamos: [fila(1)], total: 1 });
+      expect(el().querySelector('.f-etiquetas .cantidad')?.textContent?.trim()).toBe('1 reclamo');
+    });
+  });
+
   describe('aviso de reclamos sin asignar', () => {
     it('diceCuantosEsperanYDesdeCuandoElMasAntiguo', async () => {
       await abrir();
@@ -499,21 +658,21 @@ describe('Panel de reclamos', () => {
       await abrir('', { reclamos: FILAS });
 
       const primera = el().querySelector('#fila-42') as HTMLElement;
-      expect(primera.textContent).toContain('N.º 42');
+      expect(primera.textContent).toContain('N° 42');
       expect(primera.textContent).toContain('Bache o calle rota');
       expect(primera.textContent).toContain('San Martín 450');
       expect(primera.textContent).toContain('Asignado');
       expect(primera.textContent).toContain('Marcos Díaz');
       expect(primera.textContent).toContain('3/11/2026');
       expect(primera.querySelector('a')?.getAttribute('href')).toBe('/salsipuedes-cordoba/panel/reclamos/42');
-      expect(primera.querySelector('a')?.getAttribute('aria-label')).toBe('Ver detalle del reclamo n.º 42');
+      expect(primera.querySelector('a')?.getAttribute('aria-label')).toBe('Ver detalle del reclamo N° 42');
     });
 
     it('marcaLosDuplicadosYLosOriginales', async () => {
       await abrir('', { reclamos: FILAS });
 
       expect(el().querySelector('#fila-42')?.textContent).toContain('1 duplicado vinculado');
-      expect(el().querySelector('#fila-43')?.textContent).toContain('Duplicado de n.º 42');
+      expect(el().querySelector('#fila-43')?.textContent).toContain('Duplicado de N° 42');
       expect(el().querySelector('#fila-43')?.textContent).toContain('Sin dirección');
       expect(el().querySelector('#fila-44')?.textContent).toContain('3 duplicados vinculados');
     });
@@ -573,10 +732,94 @@ describe('Panel de reclamos', () => {
       expect(texto()).toContain('Página 2 de 2');
     });
 
-    it('unaListaDeUnaSolaPaginaNoMuestraLosBotonesDePagina', async () => {
-      await abrir();
+    it('unaListaDeUnaSolaPaginaMuestraPagina1De1SinLosBotones', async () => {
+      await abrir('', { reclamos: [fila(1)], total: 16 });
 
-      expect(el().querySelector('nav.paginas')).toBeNull();
+      const nav = el().querySelector('nav.paginas') as HTMLElement;
+      expect(nav.textContent).toContain('Página 1 de 1');
+      expect(nav.textContent).not.toContain('16 reclamos');
+      // Los botones no se ocultan: quedan atenuados para que el bloque no salte.
+      expect((boton('Anterior')).disabled).toBe(true);
+      expect((boton('Siguiente')).disabled).toBe(true);
+      expect(nav.querySelector('.pagina-actual')?.getAttribute('aria-live')).toBe('polite');
+    });
+
+    it('laPaginacionVaConMostrarALaIzquierdaYDespuesAnteriorPaginaYSiguiente', async () => {
+      await abrir('', { reclamos: [fila(1)], total: 60 });
+
+      const nav = el().querySelector('nav.paginas') as HTMLElement;
+      const orden = Array.from(nav.querySelectorAll('label, button, .pagina-actual')).map((n) => n.textContent?.replace(/\s+/g, ' ').replace(/chevron_(left|right)/, '').trim());
+      expect(orden).toEqual(['Mostrar', 'Anterior', 'Página 1 de 3', 'Siguiente']);
+    });
+
+    it('laCantidadDeReclamosVaEnLaFilaDeEtiquetasYNoEnLaPaginacion', async () => {
+      await abrir('', { reclamos: [fila(1)], total: 67 });
+
+      const cantidad = el().querySelector('.f-etiquetas .cantidad') as HTMLElement;
+      expect(cantidad.textContent?.trim()).toBe('67 reclamos');
+      expect(el().querySelector('.f-ubicacion .cantidad')).toBeNull();
+      expect(el().querySelector('nav.paginas .cantidad')).toBeNull();
+    });
+
+    it('laListaTieneSuPropioDesplazamientoEnfocableYLaPaginacionQuedaAfuera', async () => {
+      await abrir('', { reclamos: [fila(1)], total: 60 });
+
+      const zona = el().querySelector('.lista-scroll') as HTMLElement;
+      expect(zona.getAttribute('tabindex')).toBe('0');
+      expect(zona.getAttribute('aria-label')).toBeTruthy();
+      expect(zona.contains(el().querySelector('nav.paginas'))).toBe(false);
+      expect(zona.querySelector('.fila-datos, table')).not.toBeNull();
+    });
+
+    it('elSelectorMostrarTieneLosTamaniosFijosYCambiarloVuelveALaPagina1', async () => {
+      await abrir('?pagina=2', { reclamos: [fila(1)], total: 60 });
+      const select = el().querySelector('#tamanio-pagina') as HTMLSelectElement;
+      expect(Array.from(select.options).map((o) => o.value)).toEqual(['10', '25', '50']);
+      expect(select.value).toBe('25');
+
+      await cambiarSelect('tamanio-pagina', '50');
+
+      expect(url()).toBe(`${BASE}?tamanio=50`);
+      const l = lista();
+      expect(l.request.params.get('tamanio')).toBe('50');
+      expect(l.request.params.get('pagina')).toBe('0');
+      l.flush({ reclamos: [fila(1)], pagina: 0, tamanio: 50, total: 60 });
+      await esperar();
+      expect(texto()).toContain('Página 1 de 2');
+    });
+
+    it('elTamanioDePaginaDeLaUrlSeUsaEnLaListaYEnElTotalDePaginas', async () => {
+      await harness.navigateByUrl(BASE + '?tamanio=10');
+      http.expectOne('/api/panel/agentes').flush([]);
+      http.expectOne('/api/tipos-reclamo').flush([]);
+      limiteConMapa();
+      resumen().flush(RESUMEN);
+      const l = lista();
+      expect(l.request.params.get('tamanio')).toBe('10');
+      l.flush({ reclamos: [fila(1)], pagina: 0, tamanio: 10, total: 35 });
+      mapa().flush({ puntos: [], recortado: false });
+      harness.detectChanges();
+      expect(texto()).toContain('Página 1 de 4');
+    });
+
+    it('losAvisosDeArribaQuedanSoloParaElCelular', async () => {
+      await abrir('', { resumen: { ...RESUMEN, sinAsignar: 2, sinAsignarMasAntiguo: null }, sinUbicar: 3 });
+      const avisos = Array.from(el().querySelectorAll('.aviso.solo-angosto'));
+      expect(avisos.length).toBe(2);
+    });
+
+    it('alCambiarDePaginaLaListaVuelveArriba', async () => {
+      await abrir('', { reclamos: [fila(1)], total: 60 });
+      const zona = el().querySelector('.lista-scroll') as HTMLElement;
+      let scroll = 300;
+      Object.defineProperty(zona, 'scrollTop', { configurable: true, get: () => scroll, set: (v: number) => (scroll = v) });
+
+      boton('Siguiente').click();
+      await esperar();
+      lista().flush({ reclamos: [fila(2)], pagina: 1, tamanio: 25, total: 60 });
+      await esperar();
+
+      expect(scroll).toBe(0);
     });
 
     it('siFallaLaListaLoAvisaYReintenta', async () => {
@@ -667,16 +910,17 @@ describe('Panel de reclamos', () => {
   });
 
   describe('orden y prioridad (MC-27)', () => {
-    it('porDefectoOrdenaPorFechaYNoMandaElParametro', async () => {
+    it('porDefectoOrdenaPorNumeroDeMayorAMenorYNoMandaNada', async () => {
       await abrir();
 
       const select = el().querySelector('#filtro-orden') as HTMLSelectElement;
-      expect(select.value).toBe('fecha');
-      expect(Array.from(select.options).map((o) => o.textContent?.trim())).toEqual(['Fecha (más nuevos primero)', 'Prioridad (alta primero)']);
+      expect(select.value).toBe('numero');
+      expect(Array.from(select.options).map((o) => o.textContent?.trim())).toEqual(['N°', 'Tipo', 'Estado', 'Prioridad', 'Agente', 'Fecha']);
       expect(el().querySelector('label[for="filtro-orden"]')?.textContent).toBe('Ordenar por');
+      expect(el().querySelector('#direccion-orden')?.textContent?.replace('arrow_downward', '').trim()).toBe('Más nuevos primero');
     });
 
-    it('elegirPrioridadLoGuardaEnLaUrlVuelveALaPrimeraPaginaYPideElOrden', async () => {
+    it('elegirPrioridadEnElSelectLaGuardaEnLaUrlVuelveALaPrimeraPaginaYPideElOrden', async () => {
       await abrir('?pagina=2', { total: 60 });
 
       await cambiarSelect('filtro-orden', 'prioridad');
@@ -684,32 +928,35 @@ describe('Panel de reclamos', () => {
       expect(url()).toBe(`${BASE}?orden=prioridad`);
       const l = lista();
       expect(l.request.params.get('orden')).toBe('prioridad');
+      expect(l.request.params.has('direccion')).toBe(false);
       expect(l.request.params.get('pagina')).toBe('0');
       l.flush(pagina([fila(12)]));
       // El orden no cambia el resumen ni el mapa: no se vuelven a pedir (http.verify lo comprueba).
       http.expectNone((p) => p.url.endsWith("/mapa") || p.url.endsWith("/resumen"));
     });
 
-    it('abreConElOrdenDeLaUrlYRespetaLosFiltros', async () => {
-      await harness.navigateByUrl(`${BASE}?orden=prioridad&tipo=LUZ`);
+    it('abreConElOrdenYLaDireccionDeLaUrlYRespetaLosFiltros', async () => {
+      await harness.navigateByUrl(`${BASE}?orden=agente&direccion=asc&tipo=LUZ`);
       http.expectOne('/api/panel/agentes').flush([]);
       http.expectOne('/api/tipos-reclamo').flush([{ codigo: 'LUZ', nombre: 'Luz quemada', consejoFoto: '' }]);
       limiteConMapa();
       resumen().flush(RESUMEN);
       const l = lista();
-      expect(l.request.params.get('orden')).toBe('prioridad');
+      expect(l.request.params.get('orden')).toBe('agente');
+      expect(l.request.params.get('direccion')).toBe('asc');
       expect(l.request.params.get('tipo')).toBe('LUZ');
       l.flush(pagina([fila(12)]));
       mapa().flush({ puntos: [], recortado: false });
       harness.detectChanges();
 
-      expect((el().querySelector('#filtro-orden') as HTMLSelectElement).value).toBe('prioridad');
+      expect((el().querySelector('#filtro-orden') as HTMLSelectElement).value).toBe('agente');
+      expect(el().querySelector('#direccion-orden')?.textContent).toContain('De la A a la Z');
     });
 
-    it('volverAFechaSacaElParametroDeLaUrl', async () => {
+    it('volverAlNumeroSacaElParametroDeLaUrl', async () => {
       await abrir('?orden=prioridad');
 
-      await cambiarSelect('filtro-orden', 'fecha');
+      await cambiarSelect('filtro-orden', 'numero');
 
       expect(url()).toBe(BASE);
       const l = lista();
@@ -737,7 +984,7 @@ describe('Panel de reclamos', () => {
     it('enSoloListaLaTablaTieneLaColumnaPrioridad', async () => {
       await abrir('?vista=lista', { reclamos: [fila(1, { prioridad: { valor: 'MEDIA', origen: 'PERSONAL' } })] }, false);
 
-      const titulos = Array.from(el().querySelectorAll('th')).map((t) => t.textContent?.trim());
+      const titulos = Array.from(el().querySelectorAll('th')).map((t) => t.textContent?.replace('arrow_downward', '').trim());
       expect(titulos).toContain('Prioridad');
       expect(el().querySelector('#fila-1 td app-chip-prioridad')?.textContent?.trim()).toBe('Media');
     });
@@ -891,13 +1138,13 @@ describe('comuna sin mapa (sin límite cargado)', () => {
       const botones = Array.from(el().querySelectorAll('#fila-37 .iconos > *'));
       expect(botones.length).toBe(3);
       expect(botones.map((b) => b.getAttribute('aria-label'))).toEqual([
-        'Ver detalle del reclamo n.º 37',
-        'Cambiar el estado del reclamo n.º 37',
-        'Descartar el reclamo n.º 37',
+        'Ver detalle del reclamo N° 37',
+        'Cambiar el estado del reclamo N° 37',
+        'Descartar el reclamo N° 37',
       ]);
       // Solo ícono: ningún texto visible adentro (el ícono es decorativo).
       expect(botones.every((b) => b.querySelector('.material-symbols-outlined')?.getAttribute('aria-hidden') === 'true')).toBe(true);
-      expect(casilla(37).getAttribute('aria-label')).toBe('Elegir el reclamo n.º 37');
+      expect(casilla(37).getAttribute('aria-label')).toBe('Elegir el reclamo N° 37');
     });
 
     it('descartarEstaApagadoEnEnReparacionResueltosYDescartadosYNoAbreLaVentana', async () => {
@@ -908,7 +1155,7 @@ describe('comuna sin mapa (sin límite cargado)', () => {
       expect(descartar(40).getAttribute('aria-disabled')).toBe('true');
       expect(descartar(41).getAttribute('aria-disabled')).toBeNull();
       expect(descartar(42).getAttribute('aria-disabled')).toBe('true');
-      expect(descartar(42).getAttribute('aria-label')).toBe('Descartar el reclamo n.º 42 (no disponible: el reclamo está en reparación)');
+      expect(descartar(42).getAttribute('aria-label')).toBe('Descartar el reclamo N° 42 (no disponible: el reclamo está en reparación)');
 
       descartar(39).click();
       harness.detectChanges();
@@ -926,7 +1173,7 @@ describe('comuna sin mapa (sin límite cargado)', () => {
       harness.detectChanges();
 
       expect(el().querySelector('app-dialogo-cambiar-estado')).not.toBeNull();
-      expect(texto()).toContain('Reclamo n.º 38 (ahora: En reparación)');
+      expect(texto()).toContain('Reclamo N° 38 (ahora: En reparación)');
     });
 
     it('aparecenLasAccionesAlElegirYDesaparecenAlQuitar', async () => {
@@ -947,20 +1194,18 @@ describe('comuna sin mapa (sin límite cargado)', () => {
       expect(el().querySelector('.barra-acciones')).toBeNull();
     });
 
-    it('laBarraTieneSuLugarReservadoYNoMueveLaTabla', async () => {
+    it('laBarraNoReservaLugarSinSeleccionYApareceEncimaDeLaTablaAlElegir', async () => {
       await abrir('?vista=lista', { reclamos: FILAS }, false);
-      const reserva = el().querySelector('.reserva-barra') as HTMLElement;
-      expect(reserva).not.toBeNull();
-      const tabla = el().querySelector('.tarjeta') as HTMLElement;
-      const antes = Array.from(reserva.parentElement!.children).indexOf(reserva);
+      const cuerpo = el().querySelector('.cuerpo') as HTMLElement;
+      // Sin selección no hay ningún bloque entre los filtros y la tabla (era un hueco de 64 px).
+      expect(el().querySelector('.reserva-barra')).toBeNull();
+      expect(cuerpo.previousElementSibling?.classList.contains('filtros')).toBe(true);
 
       casilla(37).click();
       harness.detectChanges();
 
-      // La barra aparece adentro del lugar reservado (y no como un bloque nuevo que empuje la tabla).
-      expect(reserva.querySelector('.barra-acciones')).not.toBeNull();
-      expect(Array.from(reserva.parentElement!.children).indexOf(reserva)).toBe(antes);
-      expect(reserva.nextElementSibling?.contains(tabla)).toBe(true);
+      // Al elegir, la barra se inserta entre los filtros y la tabla.
+      expect(cuerpo.previousElementSibling?.classList.contains('barra-acciones')).toBe(true);
     });
 
     it('elegirTodosEligeTodaLaPaginaYDeNuevoLaQuita', async () => {
@@ -982,11 +1227,11 @@ describe('comuna sin mapa (sin límite cargado)', () => {
       todas().click();
       harness.detectChanges();
 
-      expect(el().querySelector('.barra-acciones .aplican')?.textContent).toContain('Descartar aplica a 1 de 3: el n.º 38 está en reparación y el n.º 39 ya está cerrado.');
+      expect(el().querySelector('.barra-acciones .aplican')?.textContent).toContain('Descartar aplica a 1 de 3: el N° 38 está en reparación y el N° 39 ya está cerrado.');
 
       boton('Descartar').click();
       harness.detectChanges();
-      expect(el().querySelector('app-dialogo-descartar')?.textContent).toContain('Descartar aplica a 1 de 3: el n.º 38 está en reparación y el n.º 39 ya está cerrado.');
+      expect(el().querySelector('app-dialogo-descartar')?.textContent).toContain('Descartar aplica a 1 de 3: el N° 38 está en reparación y el N° 39 ya está cerrado.');
     });
 
     it('cambiarEstadoDeVariosLoAbreConTodosLosElegidos', async () => {
@@ -998,7 +1243,7 @@ describe('comuna sin mapa (sin límite cargado)', () => {
       boton('Cambiar estado').click();
       harness.detectChanges();
 
-      expect(el().querySelector('app-dialogo-cambiar-estado')?.textContent).toContain('2 reclamos: n.º 37, n.º 38');
+      expect(el().querySelector('app-dialogo-cambiar-estado')?.textContent).toContain('2 reclamos: N° 37, N° 38');
     });
 
     it('cambiarDeFiltroOPaginaLimpiaLaSeleccion', async () => {
@@ -1035,11 +1280,386 @@ describe('comuna sin mapa (sin límite cargado)', () => {
       lista().flush(pagina([fila(37, { estado: 'EN_REPARACION' })]));
       resumen().flush(RESUMEN);
       harness.detectChanges();
-      expect(el().querySelector('app-dialogo-cambiar-estado')?.textContent).toContain('Cambió 1 reclamo: n.º 37');
+      expect(el().querySelector('app-dialogo-cambiar-estado')?.textContent).toContain('Cambió 1 reclamo: N° 37');
 
       (Array.from(el().querySelectorAll('app-dialogo-cambiar-estado button')).find((b) => b.textContent?.trim() === 'Cerrar') as HTMLButtonElement).click();
       harness.detectChanges();
       expect(el().querySelector('app-dialogo-cambiar-estado')).toBeNull();
     });
   });
+  // Contesta lo que pida la pantalla después de un cambio (lista, resumen y mapa, si se pidieron).
+  const responderTodo = () => {
+    http.match((p) => p.url === '/api/panel/reclamos').forEach((m) => m.flush(pagina([fila(12)])));
+    http.match((p) => p.url === '/api/panel/reclamos/resumen').forEach((m) => m.flush(RESUMEN));
+    http.match((p) => p.url === '/api/panel/reclamos/mapa').forEach((m) => m.flush({ puntos: [], recortado: false }));
+  };
+
+  describe('títulos ordenables de la tabla', () => {
+    const titulo = (nombre: string) =>
+      Array.from(el().querySelectorAll('th')).find((t) => t.textContent?.replace('arrow_downward', '').trim() === nombre) as HTMLTableCellElement;
+    const botonTitulo = (nombre: string) => titulo(nombre).querySelector('button') as HTMLButtonElement;
+
+    // [título, orden, dirección del primer toque, URL que queda]. N° ya está ordenando por defecto: su primer toque lo invierte.
+    const CASOS: [string, string, string | null, string][] = [
+      ['N°', 'numero', 'asc', `${BASE}?vista=lista&direccion=asc`],
+      ['Tipo', 'tipo', 'asc', `${BASE}?vista=lista&orden=tipo&direccion=asc`],
+      ['Estado', 'estado', 'asc', `${BASE}?vista=lista&orden=estado&direccion=asc`],
+      ['Prioridad', 'prioridad', null, `${BASE}?vista=lista&orden=prioridad`],
+      ['Agente', 'agente', 'asc', `${BASE}?vista=lista&orden=agente&direccion=asc`],
+      ['Fecha', 'fecha', null, `${BASE}?vista=lista&orden=fecha`],
+    ];
+
+    it('seisTitulosSonBotonesYDireccionYAccionesNo', async () => {
+      await abrir('?vista=lista', {}, false);
+
+      for (const [nombre] of CASOS) {
+        expect(botonTitulo(nombre), nombre).not.toBeNull();
+      }
+      expect(titulo('Dirección').querySelector('button')).toBeNull();
+      expect(titulo('Acciones').querySelector('button')).toBeNull();
+      expect(titulo('Dirección').hasAttribute('aria-sort')).toBe(false);
+      expect(titulo('Acciones').hasAttribute('aria-sort')).toBe(false);
+    });
+
+    it('porDefectoElNumeroVaDeMayorAMenorYLosDemasSinOrden', async () => {
+      await abrir('?vista=lista', {}, false);
+
+      expect(titulo('N°').getAttribute('aria-sort')).toBe('descending');
+      for (const nombre of ['Tipo', 'Estado', 'Prioridad', 'Agente', 'Fecha']) {
+        expect(titulo(nombre).getAttribute('aria-sort'), nombre).toBe('none');
+      }
+    });
+
+    for (const [nombre, orden, direccion, urlEsperada] of CASOS) {
+      it(`elPrimerToqueEn_${orden}_ordena${direccion ? 'AscendenteYLoManda' : 'DescendenteYNoMandaDireccion'}`, async () => {
+        await abrir('?vista=lista', {}, false);
+
+        botonTitulo(nombre).click();
+        await esperar();
+
+        expect(url()).toBe(urlEsperada);
+        const l = lista();
+        if (orden === 'numero') {
+          expect(l.request.params.has('orden')).toBe(false);
+        } else {
+          expect(l.request.params.get('orden')).toBe(orden);
+        }
+        expect(l.request.params.get('direccion')).toBe(direccion);
+        expect(l.request.params.get('pagina')).toBe('0');
+        l.flush(pagina([fila(12)]));
+        await esperar();
+        expect(titulo(nombre).getAttribute('aria-sort')).toBe(direccion === 'asc' ? 'ascending' : 'descending');
+        // El orden anterior ya no figura como ordenado.
+        if (orden !== 'numero') {
+          expect(titulo('N°').getAttribute('aria-sort')).toBe('none');
+        }
+      });
+    }
+
+    it('elSegundoToqueInvierteLaDireccion', async () => {
+      await abrir('?vista=lista&orden=tipo&direccion=asc', {}, false);
+      expect(titulo('Tipo').getAttribute('aria-sort')).toBe('ascending');
+
+      botonTitulo('Tipo').click();
+      await esperar();
+      expect(url()).toBe(`${BASE}?vista=lista&orden=tipo`);
+      const l = lista();
+      expect(l.request.params.get('orden')).toBe('tipo');
+      expect(l.request.params.has('direccion')).toBe(false);
+      l.flush(pagina([fila(12)]));
+      await esperar();
+      expect(titulo('Tipo').getAttribute('aria-sort')).toBe('descending');
+
+      botonTitulo('Tipo').click();
+      await esperar();
+      expect(url()).toBe(`${BASE}?vista=lista&orden=tipo&direccion=asc`);
+      lista().flush(pagina([fila(12)]));
+    });
+
+    it('laFlechaDeLaColumnaActivaGiraAlInvertirYLaInactivaYaMiraHaciaDondeVa', async () => {
+      await abrir('?vista=lista&orden=prioridad', {}, false);
+      const flecha = (nombre: string) => titulo(nombre).querySelector('.flecha-orden') as HTMLElement;
+
+      expect(flecha('Prioridad').classList.contains('asc')).toBe(false);
+      expect(flecha('Tipo').classList.contains('asc')).toBe(true);
+      expect(flecha('Fecha').classList.contains('asc')).toBe(false);
+
+      botonTitulo('Prioridad').click();
+      await esperar();
+      expect(flecha('Prioridad').classList.contains('asc')).toBe(true);
+      lista().flush(pagina([fila(12)]));
+    });
+
+    it('alCambiarElOrdenVuelveALaPaginaUnoYLasFilasSeVuelvenACrearParaQueEntrenConElDesvanecido', async () => {
+      await abrir('?vista=lista&pagina=3', { reclamos: [fila(1), fila(2)], total: 100 }, false);
+      const antes = el().querySelector('#fila-1');
+      expect(antes).not.toBeNull();
+
+      botonTitulo('Fecha').click();
+      await esperar();
+
+      expect(url()).toBe(`${BASE}?vista=lista&orden=fecha`);
+      const l = lista();
+      expect(l.request.params.get('pagina')).toBe('0');
+      l.flush(pagina([fila(2), fila(1)], 100));
+      await esperar();
+
+      const despues = el().querySelector('#fila-1');
+      expect(despues).not.toBeNull();
+      expect(despues).not.toBe(antes);
+      expect(despues?.classList.contains('entra')).toBe(true);
+    });
+
+    it('recargarSinCambiarElOrdenNoRecreaLasFilas', async () => {
+      await abrir('?vista=lista', { reclamos: [fila(1)] }, false);
+      const antes = el().querySelector('#fila-1');
+
+      boton('Solo lista').click();
+      await esperar();
+
+      expect(el().querySelector('#fila-1')).toBe(antes);
+    });
+  });
+
+  describe('"Ordenar por" de las tarjetas', () => {
+    const select = () => el().querySelector('#filtro-orden') as HTMLSelectElement;
+    const direccion = () => el().querySelector('#direccion-orden') as HTMLButtonElement;
+    const textoDireccion = () => direccion().textContent?.replace('arrow_downward', '').trim();
+    const titulo = (nombre: string) =>
+      Array.from(el().querySelectorAll('th')).find((t) => t.textContent?.replace('arrow_downward', '').trim() === nombre) as HTMLTableCellElement;
+
+    it('estaEnLaVistaDeTarjetasYEnSoloListaQuedaSoloParaElCelular', async () => {
+      await abrir();
+      expect(el().querySelector('.f-orden')?.classList.contains('solo-celular')).toBe(false);
+      expect(el().querySelector('table')).toBeNull();
+
+      boton('Solo lista').click();
+      await esperar();
+      expect(el().querySelector('.f-orden')?.classList.contains('solo-celular')).toBe(true);
+      expect(select()).not.toBeNull();
+    });
+
+    it('elBotonInvierteLaDireccionYLoDiceConPalabras', async () => {
+      await abrir('?orden=fecha');
+      expect(textoDireccion()).toBe('Más nuevos primero');
+      expect(direccion().getAttribute('aria-label')).toBe('Invertir el orden. Ahora: Más nuevos primero');
+
+      direccion().click();
+      await esperar();
+
+      expect(url()).toBe(`${BASE}?orden=fecha&direccion=asc`);
+      expect(lista().request.params.get('direccion')).toBe('asc');
+      responderTodo();
+      await esperar();
+      expect(textoDireccion()).toBe('Más viejos primero');
+      expect(direccion().querySelector('.flecha-orden')?.classList.contains('asc')).toBe(true);
+    });
+
+    it('elegirUnaOpcionNuevaUsaSuDireccionInicial', async () => {
+      await abrir('?orden=fecha&direccion=asc');
+
+      await cambiarSelect('filtro-orden', 'tipo');
+
+      expect(url()).toBe(`${BASE}?orden=tipo&direccion=asc`);
+      expect(textoDireccion()).toBe('De la A a la Z');
+      expect(lista().request.params.get('direccion')).toBe('asc');
+      responderTodo();
+    });
+
+    it('lasTarjetasYLaTablaComparten', async () => {
+      await abrir('?vista=lista&orden=agente&direccion=asc', {}, false);
+
+      expect(select().value).toBe('agente');
+      expect(textoDireccion()).toBe('De la A a la Z');
+      expect(titulo('Agente').getAttribute('aria-sort')).toBe('ascending');
+
+      // Cambiar desde la tabla se ve en "Ordenar por".
+      titulo('Fecha').querySelector('button')!.click();
+      await esperar();
+      lista().flush(pagina([fila(12)]));
+      await esperar();
+      expect(select().value).toBe('fecha');
+      expect(textoDireccion()).toBe('Más nuevos primero');
+
+      // Y cambiar desde "Ordenar por" se ve en la tabla.
+      direccion().click();
+      await esperar();
+      lista().flush(pagina([fila(12)]));
+      await esperar();
+      expect(titulo('Fecha').getAttribute('aria-sort')).toBe('ascending');
+    });
+  });
+
+  describe('filtro por prioridad', () => {
+    it('tieneLasCuatroOpcionesYAlElegirUnaVaALaUrlALaListaAlResumenYAlMapa', async () => {
+      await abrir('?pagina=3');
+      const opciones = Array.from(el().querySelectorAll('#filtro-prioridad option')).map((o) => o.textContent?.trim());
+      expect(opciones).toEqual(['Todas las prioridades', 'Alta', 'Media', 'Baja', 'Sin prioridad']);
+
+      await cambiarSelect('filtro-prioridad', 'NINGUNA');
+
+      expect(url()).toBe(`${BASE}?prioridad=NINGUNA`);
+      const l = lista();
+      expect(l.request.params.get('prioridad')).toBe('NINGUNA');
+      expect(l.request.params.get('pagina')).toBe('0');
+      expect(resumen().request.params.get('prioridad')).toBe('NINGUNA');
+      expect(mapa().request.params.get('prioridad')).toBe('NINGUNA');
+      l.flush(pagina([]));
+      responderTodo();
+    });
+
+    it('cuentaEnLaInsigniaTieneSuEtiquetaYLaXLaSaca', async () => {
+      await abrir('?prioridad=ALTA&tipo=LUZ');
+
+      expect(el().querySelector('#boton-filtros .insignia')?.textContent?.trim()).toBe('2');
+      const etiquetas = Array.from(el().querySelectorAll('.lista-etiquetas .etiqueta span')).map((e) => e.textContent?.trim());
+      expect(etiquetas).toEqual(['Prioridad: Alta', 'Tipo: Luz quemada']);
+      expect((el().querySelector('#filtro-prioridad') as HTMLSelectElement).value).toBe('ALTA');
+
+      el().querySelector<HTMLButtonElement>('.etiqueta button[aria-label="Quitar el filtro Prioridad: Alta"]')!.click();
+      await esperar();
+
+      expect(url()).toBe(`${BASE}?tipo=LUZ`);
+      responderTodo();
+    });
+
+    it('sinPrioridadSeLlamaAsiEnLaEtiqueta', async () => {
+      await abrir('?prioridad=NINGUNA');
+      const etiquetas = Array.from(el().querySelectorAll('.lista-etiquetas .etiqueta span')).map((e) => e.textContent?.trim());
+      expect(etiquetas).toEqual(['Prioridad: Sin prioridad']);
+    });
+  });
+
+  describe('grupo de estados con insignias', () => {
+    const grupo = () => el().querySelector('#grupo-estado') as HTMLElement;
+    const radios = () => Array.from(grupo().querySelectorAll<HTMLButtonElement>('[role="radio"]'));
+    const nombresRadios = () => radios().map((r) => r.textContent?.replace(/\s+/g, ' ').trim());
+    const tecla = (radio: HTMLElement, key: string) => radio.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+
+    it('muestraCadaEstadoConSuCantidadEnUnaInsigniaYEsUnGrupoDeOpciones', async () => {
+      await abrir();
+
+      expect(grupo().getAttribute('role')).toBe('radiogroup');
+      expect(grupo().getAttribute('aria-label')).toBe('Estado');
+      expect(nombresRadios()).toEqual(['Todos 26', 'Recibido 6', 'Asignado 5', 'En reparación 8', 'Resuelto 5', 'Descartado 2']);
+      expect(radios().every((r) => r.querySelector('.cuenta') !== null)).toBe(true);
+    });
+
+    it('sinFiltroEstaElegidoTodosYSoloEseEsTabulable', async () => {
+      await abrir();
+
+      expect(radios().map((r) => r.getAttribute('aria-checked'))).toEqual(['true', 'false', 'false', 'false', 'false', 'false']);
+      expect(radios().map((r) => r.getAttribute('tabindex'))).toEqual(['0', '-1', '-1', '-1', '-1', '-1']);
+    });
+
+    it('conUnEstadoEnLaUrlEsEseElElegidoYSeResaltaConElColorDeSuEtiqueta', async () => {
+      await abrir('?estado=EN_REPARACION');
+
+      const elegido = radios()[3];
+      expect(elegido.getAttribute('aria-checked')).toBe('true');
+      expect(elegido.classList.contains('elegida')).toBe(true);
+      expect(elegido.getAttribute('tabindex')).toBe('0');
+      // Los mismos colores que la etiqueta de estado (guía de diseño, sección 6).
+      expect(elegido.style.getPropertyValue('--e-fondo').toLowerCase()).toBe('#fcebcf');
+      expect(elegido.style.getPropertyValue('--e-texto').toLowerCase()).toBe('#7a4300');
+      expect(radios().filter((r) => r.classList.contains('elegida')).length).toBe(1);
+    });
+
+    it('unClicElegiUnEstadoLoPoneEnLaUrlYVuelveALaPrimeraPagina', async () => {
+      await abrir('?pagina=3');
+
+      radios()[2].click();
+      await esperar();
+
+      expect(url()).toBe(`${BASE}?estado=ASIGNADO`);
+      const l = lista();
+      expect(l.request.params.get('estado')).toBe('ASIGNADO');
+      expect(l.request.params.get('pagina')).toBe('0');
+      responderTodo();
+      await esperar();
+      expect(radios()[2].getAttribute('aria-checked')).toBe('true');
+      expect(radios()[0].getAttribute('aria-checked')).toBe('false');
+    });
+
+    it('elegirTodosSacaElFiltro', async () => {
+      await abrir('?estado=RESUELTO');
+
+      radios()[0].click();
+      await esperar();
+
+      expect(url()).toBe(BASE);
+      responderTodo();
+    });
+
+    it('elegirElQueYaEstaPuestoNoPideNada', async () => {
+      await abrir('?estado=RESUELTO');
+
+      radios()[4].click();
+      await esperar();
+
+      expect(url()).toBe(`${BASE}?estado=RESUELTO`);
+      http.expectNone((p) => p.url === '/api/panel/reclamos');
+    });
+
+    it('conElTecladoLasFlechasMuevenLaSeleccionYElFocoYInicioYFinVanALosExtremos', async () => {
+      await abrir();
+      radios()[0].focus();
+
+      tecla(radios()[0], 'ArrowRight');
+      await esperar();
+      expect(url()).toBe(`${BASE}?estado=RECIBIDO`);
+      expect(document.activeElement).toBe(radios()[1]);
+      responderTodo();
+      await esperar();
+      expect(radios()[1].getAttribute('tabindex')).toBe('0');
+
+      tecla(radios()[1], 'ArrowDown');
+      await esperar();
+      expect(url()).toBe(`${BASE}?estado=ASIGNADO`);
+      expect(document.activeElement).toBe(radios()[2]);
+      responderTodo();
+      await esperar();
+
+      tecla(radios()[2], 'End');
+      await esperar();
+      expect(url()).toBe(`${BASE}?estado=DESCARTADO`);
+      expect(document.activeElement).toBe(radios()[5]);
+      responderTodo();
+      await esperar();
+
+      // Al pasar del último vuelve al primero (Todos).
+      tecla(radios()[5], 'ArrowRight');
+      await esperar();
+      expect(url()).toBe(BASE);
+      responderTodo();
+      await esperar();
+
+      tecla(radios()[0], 'ArrowLeft');
+      await esperar();
+      expect(url()).toBe(`${BASE}?estado=DESCARTADO`);
+      responderTodo();
+      await esperar();
+
+      tecla(radios()[5], 'Home');
+      await esperar();
+      expect(url()).toBe(BASE);
+      responderTodo();
+    });
+
+    it('otrasTeclasNoHacenNada', async () => {
+      await abrir();
+      const evento = new KeyboardEvent('keydown', { key: 'a', bubbles: true, cancelable: true });
+      radios()[0].dispatchEvent(evento);
+      await esperar();
+
+      expect(evento.defaultPrevented).toBe(false);
+      expect(url()).toBe(BASE);
+    });
+
+    it('elDesplegableDeEstadoSigueParaElCelularYEstaSincronizado', async () => {
+      await abrir('?estado=ASIGNADO');
+      expect((el().querySelector('#filtro-estado') as HTMLSelectElement).value).toBe('ASIGNADO');
+    });
+  });
+
 });
