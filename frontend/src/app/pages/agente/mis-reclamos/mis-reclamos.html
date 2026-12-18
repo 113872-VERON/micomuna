@@ -5,7 +5,7 @@
     <button type="button" class="btn sec chico" [disabled]="carga() === 'cargando'" (click)="actualizar()">Actualizar</button>
   }
 
-<div class="pestanas" role="tablist" aria-label="Qué reclamos ver" (keydown)="teclaEnPestanas($event)">
+<div class="pestanas" [class.es-resueltos]="!paraHacer()" role="tablist" aria-label="Qué reclamos ver" (keydown)="teclaEnPestanas($event)">
   <button type="button" role="tab" id="pestana-para-hacer" class="pestana" aria-controls="panel-reclamos" [attr.aria-selected]="paraHacer()"
     [attr.tabindex]="paraHacer() ? 0 : -1" [class.on]="paraHacer()" (click)="elegirGrupo('PARA_HACER')">Para hacer</button>
   <button type="button" role="tab" id="pestana-resueltos" class="pestana" aria-controls="panel-reclamos" [attr.aria-selected]="!paraHacer()"
@@ -78,32 +78,32 @@
           @if (hayFiltro()) {
             <button type="button" class="btn sec chico" (click)="limpiarFiltro()">Limpiar filtro</button>
           }
-          <span class="cuantos" aria-live="polite">{{ filas().length }} de {{ reclamos().length }}</span>
         </div>
+        <p class="cantidad" aria-live="polite">{{ filas().length === 1 ? '1 reclamo' : filas().length + ' reclamos' }}@if (hayFiltro()) { de {{ reclamos().length }}}</p>
         <div class="tabla-marco">
           <table class="tabla">
             <caption class="solo-lectores">{{ paraHacer() ? 'Reclamos para hacer' : 'Reclamos resueltos' }}. Los encabezados ordenan la tabla.</caption>
             <thead>
               <tr>
-                <th scope="col" [attr.aria-sort]="ariaSort('numero')"><button type="button" class="orden-col" (click)="ordenarPor('numero')">N°<span class="flecha" aria-hidden="true">{{ ariaSort('numero') === 'ascending' ? '▲' : ariaSort('numero') === 'descending' ? '▼' : '' }}</span></button></th>
-                <th scope="col" [attr.aria-sort]="ariaSort('estado')"><button type="button" class="orden-col" (click)="ordenarPor('estado')">Estado<span class="flecha" aria-hidden="true">{{ ariaSort('estado') === 'ascending' ? '▲' : ariaSort('estado') === 'descending' ? '▼' : '' }}</span></button></th>
-                <th scope="col" [attr.aria-sort]="ariaSort('prioridad')"><button type="button" class="orden-col" (click)="ordenarPor('prioridad')">Prioridad<span class="flecha" aria-hidden="true">{{ ariaSort('prioridad') === 'ascending' ? '▲' : ariaSort('prioridad') === 'descending' ? '▼' : '' }}</span></button></th>
-                <th scope="col" [attr.aria-sort]="ariaSort('tipo')"><button type="button" class="orden-col" (click)="ordenarPor('tipo')">Tipo<span class="flecha" aria-hidden="true">{{ ariaSort('tipo') === 'ascending' ? '▲' : ariaSort('tipo') === 'descending' ? '▼' : '' }}</span></button></th>
-                <th scope="col" [attr.aria-sort]="ariaSort('direccion')"><button type="button" class="orden-col" (click)="ordenarPor('direccion')">Dirección<span class="flecha" aria-hidden="true">{{ ariaSort('direccion') === 'ascending' ? '▲' : ariaSort('direccion') === 'descending' ? '▼' : '' }}</span></button></th>
+                <th scope="col" [attr.aria-sort]="ariaSort('numero')"><button type="button" class="orden-col" [class.activo]="ariaSort('numero') !== 'none'" (click)="ordenarPor('numero')">N°<span class="material-symbols-outlined flecha-orden" [class.asc]="ariaSort('numero') === 'ascending'" aria-hidden="true">arrow_downward</span></button></th>
+                <th scope="col" [attr.aria-sort]="ariaSort('estado')"><button type="button" class="orden-col" [class.activo]="ariaSort('estado') !== 'none'" (click)="ordenarPor('estado')">Estado<span class="material-symbols-outlined flecha-orden" [class.asc]="ariaSort('estado') === 'ascending'" aria-hidden="true">arrow_downward</span></button></th>
+                <th scope="col" [attr.aria-sort]="ariaSort('prioridad')"><button type="button" class="orden-col" [class.activo]="ariaSort('prioridad') !== 'none'" (click)="ordenarPor('prioridad')">Prioridad<span class="material-symbols-outlined flecha-orden" [class.asc]="ariaSort('prioridad') === 'ascending'" aria-hidden="true">arrow_downward</span></button></th>
+                <th scope="col" [attr.aria-sort]="ariaSort('tipo')"><button type="button" class="orden-col" [class.activo]="ariaSort('tipo') !== 'none'" (click)="ordenarPor('tipo')">Tipo<span class="material-symbols-outlined flecha-orden" [class.asc]="ariaSort('tipo') === 'ascending'" aria-hidden="true">arrow_downward</span></button></th>
+                <th scope="col" [attr.aria-sort]="ariaSort('direccion')"><button type="button" class="orden-col" [class.activo]="ariaSort('direccion') !== 'none'" (click)="ordenarPor('direccion')">Dirección<span class="material-symbols-outlined flecha-orden" [class.asc]="ariaSort('direccion') === 'ascending'" aria-hidden="true">arrow_downward</span></button></th>
                 @if (paraHacer()) {
-                  <th scope="col" [attr.aria-sort]="ariaSort('distancia')"><button type="button" class="orden-col" (click)="ordenarPor('distancia')">Distancia<span class="flecha" aria-hidden="true">{{ ariaSort('distancia') === 'ascending' ? '▲' : ariaSort('distancia') === 'descending' ? '▼' : '' }}</span></button></th>
+                  <th scope="col" [attr.aria-sort]="ariaSort('distancia')"><button type="button" class="orden-col" [class.activo]="ariaSort('distancia') !== 'none'" (click)="ordenarPor('distancia')">Distancia<span class="material-symbols-outlined flecha-orden" [class.asc]="ariaSort('distancia') === 'ascending'" aria-hidden="true">arrow_downward</span></button></th>
                 }
-                <th scope="col" [attr.aria-sort]="ariaSort('fecha')"><button type="button" class="orden-col" (click)="ordenarPor('fecha')">{{ paraHacer() ? 'Reportado' : 'Resuelto' }}<span class="flecha" aria-hidden="true">{{ ariaSort('fecha') === 'ascending' ? '▲' : ariaSort('fecha') === 'descending' ? '▼' : '' }}</span></button></th>
+                <th scope="col" [attr.aria-sort]="ariaSort('fecha')"><button type="button" class="orden-col" [class.activo]="ariaSort('fecha') !== 'none'" (click)="ordenarPor('fecha')">{{ paraHacer() ? 'Reportado' : 'Resuelto' }}<span class="material-symbols-outlined flecha-orden" [class.asc]="ariaSort('fecha') === 'ascending'" aria-hidden="true">arrow_downward</span></button></th>
               </tr>
             </thead>
             <tbody>
-              @for (t of filas(); track t.reclamo.numero) {
+              @for (t of filasVisibles(); track t.reclamo.numero) {
                 <tr (click)="abrir(t.reclamo.numero, $event)">
                   <td><a class="n" [routerLink]="['/', slug(), 'agente', 'reclamos', t.reclamo.numero]">{{ t.reclamo.numero }}</a></td>
                   <td><app-chip-estado [estado]="t.reclamo.estado" /></td>
                   <td><app-chip-prioridad [prioridad]="t.reclamo.prioridad" /></td>
                   <td><span class="tipo"><app-icono-tipo [codigo]="t.reclamo.tipo" [tamano]="20" />{{ t.reclamo.tipoNombre }}</span></td>
-                  <td class="direccion">{{ t.reclamo.direccion || 'Sin dirección' }}</td>
+                  <td class="direccion"><span class="recorte" [attr.title]="t.reclamo.direccion || null">{{ t.reclamo.direccion || 'Sin dirección' }}</span></td>
                   @if (paraHacer()) {
                     <td class="distancia">{{ distanciaDe(t.metros) ?? '—' }}</td>
                   }
@@ -115,12 +115,25 @@
             </tbody>
           </table>
         </div>
-        @if (hayMas()) {
-          <button type="button" class="btn sec mas" [disabled]="cargandoMas()" (click)="verMas()">{{ cargandoMas() ? 'Cargando…' : 'Ver más' }}</button>
-        }
-        @if (errorMas()) {
-          <p class="error-mas" role="alert">No pudimos traer más reclamos. Probá de nuevo.</p>
-        }
+        <nav class="paginas" aria-label="Páginas de mis reclamos">
+          <span class="por-pagina">
+            <label for="tamanio-tabla">Mostrar</label>
+            <select id="tamanio-tabla" (change)="cambiarTamanio($event)">
+              @for (t of tamanios; track t) {
+                <option [value]="t" [selected]="tamanioTabla() === t">{{ t }}</option>
+              }
+            </select>
+          </span>
+          <div class="grupo-paginas">
+            <button type="button" class="btn sec chico" [disabled]="paginaTabla() === 0" (click)="irAPaginaTabla(paginaTabla() - 1)">
+              <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>Anterior
+            </button>
+            <span class="pagina-actual" aria-live="polite">Página <b>{{ paginaTabla() + 1 }}</b> de {{ totalPaginasTabla() }}</span>
+            <button type="button" class="btn sec chico" [disabled]="paginaTabla() + 1 >= totalPaginasTabla()" (click)="irAPaginaTabla(paginaTabla() + 1)">
+              Siguiente<span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+            </button>
+          </div>
+        </nav>
       } @else {
         @for (g of grupos(); track $index) {
           <section [attr.aria-label]="g.titulo ?? null">

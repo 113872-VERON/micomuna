@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, input, linkedSignal, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { EMPTY, expand, toArray } from 'rxjs';
 import { ComunaDto } from '../../../auth/modelos';
@@ -29,6 +29,8 @@ type EstadoUbicacion = 'pidiendo' | 'ok' | 'permiso' | 'no-disponible' | 'otro';
 // En la computadora (desde 900 px) los reclamos van en una tabla: cada encabezado ordena y hay un filtro arriba.
 // En el teléfono siguen las tarjetas con "Ordenar por".
 export const ESCRITORIO = '(min-width: 900px)';
+// Cuántos reclamos por página puede elegir el agente, como en las demás tablas del sistema.
+export const TAMANIOS_TABLA: readonly number[] = [10, 25, 50];
 export type ColumnaAgente = 'numero' | 'estado' | 'prioridad' | 'tipo' | 'direccion' | 'distancia' | 'fecha';
 export interface OrdenDeTabla { columna: ColumnaAgente; sentido: 'asc' | 'desc' }
 
@@ -94,6 +96,13 @@ export class MisReclamos {
   protected readonly ordenTabla = signal<OrdenDeTabla>({ columna: 'fecha', sentido: 'asc' });
   protected readonly filtroTexto = signal('');
   protected readonly filtroTipo = signal('');
+  protected readonly tamanios = TAMANIOS_TABLA;
+  protected readonly tamanioTabla = signal(10);
+  // Vuelve a la primera página cuando cambia la pestaña, el filtro, el orden o la cantidad por página.
+  protected readonly paginaTabla = linkedSignal<unknown[], number>({
+    source: () => [this.grupo(), this.filtroTexto(), this.filtroTipo(), this.ordenTabla(), this.tamanioTabla()],
+    computation: () => 0,
+  });
 
   protected readonly carga = signal<'cargando' | 'lista' | 'error'>('cargando');
   protected readonly reclamos = signal<readonly ReclamoAgenteDto[]>([]);
@@ -118,6 +127,7 @@ export class MisReclamos {
   );
   // "Ver más" es solo de Resueltos: Para hacer ya viene completo.
   protected readonly hayMas = computed(() => !this.paraHacer() && this.reclamos().length < this.total());
+  // En la computadora Resueltos también viene completo y se pagina en la tabla.
   protected readonly sinUbicacion = computed(() => this.paraHacer() && this.estadoUbicacion() !== 'ok' && this.estadoUbicacion() !== 'pidiendo');
   protected readonly textoDeDistancia = textoDeDistancia;
   protected readonly nombreDeEstado = nombreDeEstado;
@@ -136,6 +146,11 @@ export class MisReclamos {
     return conDistancias(this.reclamos(), resueltos ? null : this.ubicacion())
       .filter(({ reclamo: r }) => (!tipo || r.tipo === tipo) && (!busca || sinTildes(`${r.numero} ${r.tipoNombre} ${r.direccion ?? ''} ${nombreDeEstado(r.estado)}`).includes(busca)))
       .sort((a, b) => compararFilas(a, b, this.ordenTabla(), resueltos));
+  });
+  protected readonly totalPaginasTabla = computed(() => Math.max(1, Math.ceil(this.filas().length / this.tamanioTabla())));
+  protected readonly filasVisibles = computed(() => {
+    const desde = Math.min(this.paginaTabla(), this.totalPaginasTabla() - 1) * this.tamanioTabla();
+    return this.filas().slice(desde, desde + this.tamanioTabla());
   });
 
   constructor() {
@@ -156,11 +171,12 @@ export class MisReclamos {
         this.errorMas.set(false);
       });
       // "Para hacer" se carga entera (de a 100 hasta completar el total): así ordenar por distancia o por tipo es sobre
-      // todos los reclamos del agente. "Resueltos" sigue paginado con "Ver más".
+      // todos los reclamos del agente. "Resueltos" sigue paginado con "Ver más" en el teléfono; en la computadora también se
+      // carga entero, porque la tabla ordena, filtra y pagina sobre todos.
       const sub = this.api
         .listar(grupo, 0, POR_PAGINA)
         .pipe(
-          expand((p, i) => (grupo === 'PARA_HACER' && p.reclamos.length > 0 && (i + 1) * POR_PAGINA < p.total ? this.api.listar(grupo, i + 1, POR_PAGINA) : EMPTY)),
+          expand((p, i) => ((grupo === 'PARA_HACER' || untracked(this.escritorio)) && p.reclamos.length > 0 && (i + 1) * POR_PAGINA < p.total ? this.api.listar(grupo, i + 1, POR_PAGINA) : EMPTY)),
           toArray(),
         )
         .subscribe({
@@ -213,6 +229,19 @@ export class MisReclamos {
   protected ariaSort(columna: ColumnaAgente): 'ascending' | 'descending' | 'none' {
     const o = this.ordenTabla();
     return o.columna !== columna ? 'none' : o.sentido === 'asc' ? 'ascending' : 'descending';
+  }
+
+  protected irAPaginaTabla(pagina: number): void {
+    if (pagina >= 0 && pagina < this.totalPaginasTabla()) {
+      this.paginaTabla.set(pagina);
+    }
+  }
+
+  protected cambiarTamanio(evento: Event): void {
+    const tamanio = Number((evento.target as HTMLSelectElement).value);
+    if (TAMANIOS_TABLA.includes(tamanio)) {
+      this.tamanioTabla.set(tamanio);
+    }
   }
 
   protected limpiarFiltro(): void {

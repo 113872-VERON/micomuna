@@ -127,6 +127,33 @@ describe('MisReclamos', () => {
       expect(filas(f)).toEqual(['3', '1', '2']);
     });
 
+    it('paginaDeADiezYPermiteElegirCuantosVer', async () => {
+      const pag = (f: ComponentFixture<unknown>, nombre: string) => Array.from(el(f).querySelectorAll<HTMLButtonElement>('nav.paginas button')).find((b) => b.textContent?.includes(nombre)) as HTMLButtonElement;
+      const doce = Array.from({ length: 12 }, (_, i) => reclamo(i + 1, { creadoEn: `2026-11-${String(i + 1).padStart(2, '0')}T10:00:00` }));
+      const f = await crear(doce);
+      expect(filas(f).length).toBe(10);
+      expect(texto(f)).toContain('12 reclamos');
+      expect(texto(f)).toContain('Página 1 de 2');
+      expect(pag(f, 'Anterior').disabled).toBe(true);
+
+      pag(f, 'Siguiente').click();
+      f.detectChanges();
+      expect(filas(f)).toEqual(['11', '12']);
+      expect(pag(f, 'Siguiente').disabled).toBe(true);
+
+      // Cambiar el orden vuelve a la primera página.
+      encabezado(f, 'N°').click();
+      f.detectChanges();
+      expect(texto(f)).toContain('Página 1 de 2');
+
+      const mostrar = el(f).querySelector<HTMLSelectElement>('#tamanio-tabla') as HTMLSelectElement;
+      mostrar.value = '25';
+      mostrar.dispatchEvent(new Event('change'));
+      f.detectChanges();
+      expect(filas(f).length).toBe(12);
+      expect(texto(f)).toContain('Página 1 de 1');
+    });
+
     it('elFiltroPorTextoYPorTipoAchicaLaLista', async () => {
       const f = await crear();
       const buscar = el(f).querySelector<HTMLInputElement>('input[type="search"]') as HTMLInputElement;
@@ -134,7 +161,7 @@ describe('MisReclamos', () => {
       buscar.dispatchEvent(new Event('input'));
       f.detectChanges();
       expect(filas(f)).toEqual(['2']);
-      expect(texto(f)).toContain('1 de 3');
+      expect(texto(f)).toContain('1 reclamo de 3');
 
       boton(f, 'Limpiar filtro').click();
       f.detectChanges();
